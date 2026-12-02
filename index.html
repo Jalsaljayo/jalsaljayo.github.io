@@ -52,12 +52,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v10') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v11') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261203_3d8', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261203_tut9', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -807,7 +807,7 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261203_3d8">
+  <link rel="stylesheet" href="./theme.css?v=20261203_tut9">
 </head>
 <body>
 
@@ -1772,6 +1772,10 @@
         appPlugin.addListener('backButton', function() {
           if (window.MadeVocaGacha && typeof window.MadeVocaGacha.isOpen === 'function' && window.MadeVocaGacha.isOpen()) {
             window.MadeVocaGacha.closeStage();
+            return;
+          }
+          if (window.MadeVocaTutorial && typeof window.MadeVocaTutorial.isActive === 'function' && window.MadeVocaTutorial.isActive()) {
+            window.MadeVocaTutorial.skipTutorial();
             return;
           }
           if (typeof window.isAvatarStudioOpen === 'function' && window.isAvatarStudioOpen()) {
@@ -6989,12 +6993,13 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261203_3d8"></script>
-  <script src="./avatar-3d-core.js?v=20261203_3d8"></script>
-  <script src="./avatar-3d-parts.js?v=20261203_3d8"></script>
-  <script src="./avatar-gacha.js?v=20261203_3d8"></script>
-  <script src="./league.js?v=20261203_3d8"></script>
-  <script src="./ui-minimal.js?v=20261203_3d8"></script>
-  <script src="./avatar-ui.js?v=20261203_3d8"></script>
+  <script src="./avatar-parts.js?v=20261203_tut9"></script>
+  <script src="./avatar-3d-core.js?v=20261203_tut9"></script>
+  <script src="./avatar-3d-parts.js?v=20261203_tut9"></script>
+  <script src="./avatar-gacha.js?v=20261203_tut9"></script>
+  <script src="./league.js?v=20261203_tut9"></script>
+  <script src="./ui-minimal.js?v=20261203_tut9"></script>
+  <script src="./avatar-ui.js?v=20261203_tut9"></script>
+  <script src="./tutorial.js?v=20261203_tut9"></script>
 </body>
 </html>
