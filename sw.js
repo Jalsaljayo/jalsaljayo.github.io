@@ -1,5 +1,9 @@
-const CACHE_NAME = 'madevoca-pwa-v3';
+const CACHE_NAME = 'madevoca-pwa-v5';
 const PRECACHE_ASSETS = [
+  './index.html',
+  './theme.css',
+  './league.js',
+  './ui-minimal.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
@@ -25,13 +29,31 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // HTML 문서는 항상 최신 버전을 네트워크 우선 조회하고 오프라인 시에만 캐시 사용
-  if (event.request.mode === 'navigate' || (url.pathname.endsWith('.html') || url.pathname.endsWith('league.js')) || url.pathname === '/') {
+  // 1) CSS · JS 모듈(theme.css, league.js, ui-minimal.js): 네트워크 최신본 우선 조회, 오프라인 시 동일 파일 캐시 반환
+  if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css')) {
     event.respondWith(
       fetch(event.request)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
+  // 2) HTML 문서: 최신본 네트워크 우선 조회, 오프라인 시 캐시 반환
+  if (event.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname === '/') {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+          }
           return res;
         })
         .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
@@ -39,6 +61,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // 3) 아이콘 등 정적 자산: 캐시 우선 조회
   event.respondWith(
     caches.match(event.request).then((cached) => cached || fetch(event.request))
   );

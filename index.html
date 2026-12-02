@@ -797,6 +797,7 @@
     }
     #toast.show { visibility: visible; }
   </style>
+  <link rel="stylesheet" href="./theme.css">
 </head>
 <body>
 
@@ -1759,6 +1760,16 @@
           }).catch(function() {});
         }
         appPlugin.addListener('backButton', function() {
+          const cerOv = document.getElementById('weeklyCeremonyOverlay');
+          if (cerOv && cerOv.classList.contains('open') && typeof window.finishWeeklyCeremonyModal === 'function') {
+            window.finishWeeklyCeremonyModal();
+            return;
+          }
+          const openOv = document.getElementById('openingVideoOverlay');
+          if (openOv && openOv.classList.contains('open')) {
+            finishOpeningVideo();
+            return;
+          }
           const openModals = Array.from(document.querySelectorAll('.modal-overlay.open'));
           if (openModals.length > 0) {
             const topModal = openModals[openModals.length - 1];
@@ -6961,5 +6972,6 @@
     }
   </script>
   <script src="./league.js"></script>
+  <script src="./ui-minimal.js"></script>
 </body>
 </html>
