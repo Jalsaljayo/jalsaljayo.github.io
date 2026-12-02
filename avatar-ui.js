@@ -135,7 +135,7 @@
       }
       .mv-header-avatar-dot.show { display: block; }
 
-      /* 활동·기록 탭 상단 쇼룸 배너 (캐릭터 터치 시 곧바로 전체화면 3D 의상실 진입!) */
+      /* 활동·기록 탭 상단 쇼룸 배너 (캐릭터 터치 시 곧바로 전체화면 아틀리에 의상실 진입!) */
       .mv-mascot-stage-card {
         background: linear-gradient(135deg, #FFFFFF 0%, #FAF7F0 65%, #F2ECE1 100%);
         border-radius: 24px;
@@ -596,7 +596,7 @@
           <div class="mv-3d-top-hud">
             <div style="display:flex; align-items:center; gap:6px;">
               <button type="button" class="mv-hud-glass-pill" onclick="closeAvatarStudio()">
-                <span>←</span><span id="mvHudStageTitle">3D 의상실</span>
+                <span>←</span><span id="mvHudStageTitle">아틀리에 의상실</span>
               </button>
               <button type="button" class="mv-hud-help-circle" onclick="openStudio3DHelpToast()" title="3D 조작 안내">?</button>
             </div>
@@ -622,14 +622,14 @@
             </button>
           </div>
 
-          <div id="mvStageBottomHint" class="mv-stage-bottom-pill">↔ 드래그해 360° 회전 · 두 손가락 줌</div>
+          <div id="mvStageBottomHint" class="mv-stage-bottom-pill">↔ 드래그해 입체 기울기 · 두 손가락 줌</div>
         </div>
 
         <!-- 하단: 순백색 웜 미니멀 의상실 / 소환 / 도감 시트 -->
         <div class="mv-wardrobe-sheet">
           <div class="mv-sheet-top-row">
             <div class="mv-studio-tabs">
-              <button type="button" id="mvTabCloset" class="mv-studio-tab active" onclick="switchAvatarStudioTab('CLOSET')">👗 3D 의상실</button>
+              <button type="button" id="mvTabCloset" class="mv-studio-tab active" onclick="switchAvatarStudioTab('CLOSET')">👗 의상실</button>
               <button type="button" id="mvTabRoulette" class="mv-studio-tab" onclick="switchAvatarStudioTab('ROULETTE')">✨ 별빛 소환</button>
               <button type="button" id="mvTabCodex" class="mv-studio-tab" onclick="switchAvatarStudioTab('CODEX')">📖 도감</button>
             </div>
@@ -691,12 +691,12 @@
   async function ensure3DSceneMounted() {
     if (avatarState.studio3d || avatarState.mounting3d) return avatarState.studio3d;
     const host = document.getElementById('mv3DViewportHost');
-    if (!host || !window.MadeVoca3DCore || typeof window.MadeVoca3DCore.mountStudioScene !== 'function') {
+    if (!host || !window.MadeVoca25DStudio || typeof window.MadeVoca25DStudio.mountStudioScene !== 'function') {
       return null;
     }
     avatarState.mounting3d = true;
     try {
-      const api = await window.MadeVoca3DCore.mountStudioScene(host, getDisplayEquipped());
+      const api = await window.MadeVoca25DStudio.mountStudioScene(host, getDisplayEquipped());
       avatarState.studio3d = api;
       if (api) {
         api.setCameraFocus(getCameraPresetForSlot(avatarState.activeSlot));
@@ -752,16 +752,16 @@
     if (!pill) return;
     if (avatarState.previewEquipped) {
       pill.className = 'mv-stage-bottom-pill previewing';
-      pill.innerHTML = '✨ 미보유 코디 3D 피팅 중 · 획득 시 정식 장착 가능';
+      pill.innerHTML = '✨ 미보유 원화 코디 피팅 중 · 소환에서 획득 가능';
     } else {
       pill.className = 'mv-stage-bottom-pill';
-      pill.innerText = '↔ 좌우 드래그해 360° 회전 · 캐릭터 터치 리액션';
+      pill.innerText = '↔ 상하좌우 드래그 입체 시차 · 터치 리액션';
     }
   }
 
   window.openStudio3DHelpToast = function () {
     if (typeof window.showToast === 'function') {
-      window.showToast('손가락으로 드래그해 옆·뒷모습을 360° 돌려보고, 부위를 누르면 자동 줌인됩니다!');
+      window.showToast('화면을 드래그하면 원화 파츠가 입체적으로 기울어지고, 부위를 누르면 자동 클로즈업됩니다!');
     }
   };
 
@@ -821,7 +821,7 @@
       sync3DSceneEquipped(true);
       renderStudioActivePane();
       if (typeof window.showToast === 'function') {
-        window.showToast('🎲 랜덤 3D 풀코디 피팅! (드래그해 뒷모습도 확인해 보세요)');
+        window.showToast('🎲 랜덤 풀코디 피팅! (드래그해 입체감을 확인해 보세요)');
       }
     }
     if (avatarState.studio3d) {
@@ -862,13 +862,13 @@
       stageCard.id = 'mvMascotStageCard';
       stageCard.className = 'mv-mascot-stage-card';
       stageCard.innerHTML = `
-        <div class="mv-mascot-stage-figure" onclick="openAvatarStudio('CLOSET')" title="터치하여 전체화면 3D 의상실 열기">
+        <div class="mv-mascot-stage-figure" onclick="openAvatarStudio('CLOSET')" title="터치하여 전체화면 아틀리에 의상실 열기">
           <div id="mvQuizStageMascot"></div>
-          <span class="mv-stage-3d-badge">360° 3D</span>
+          <span class="mv-stage-3d-badge">LIVE</span>
         </div>
         <div class="mv-mascot-stage-info">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:15.5px; font-weight:800; color:var(--text-main); letter-spacing:-0.02em;">햇살 서재 3D 의상실</span>
+            <span style="font-size:15.5px; font-weight:800; color:var(--text-main); letter-spacing:-0.02em;">햇살 서재 의상실</span>
             <span class="mv-stage-chip" id="mvStageCodexPct">📖 0/50</span>
           </div>
           <div class="mv-stage-pill-row">
@@ -876,7 +876,7 @@
             <span class="mv-stage-chip xp" id="mvStageAvailXpPill">✦ 가용 0 XP</span>
           </div>
           <div class="mv-stage-btn-row">
-            <button type="button" class="mv-stage-btn closet" onclick="openAvatarStudio('CLOSET')">👗 3D 의상실</button>
+            <button type="button" class="mv-stage-btn closet" onclick="openAvatarStudio('CLOSET')">👗 의상실</button>
             <button type="button" class="mv-stage-btn roulette" onclick="openAvatarStudio('ROULETTE')">✨ 별빛 소환</button>
           </div>
         </div>
@@ -1041,7 +1041,7 @@
       const eng = getEngine();
       if (avatarState.activeTab === 'CLOSET') {
         const sName = (eng && eng.SLOT_META[avatarState.activeSlot]) ? eng.SLOT_META[avatarState.activeSlot].name : '의상';
-        hudTitle.innerText = `3D 의상실 · ${sName}`;
+        hudTitle.innerText = `아틀리에 의상실 · ${sName}`;
       } else if (avatarState.activeTab === 'ROULETTE') {
         hudTitle.innerText = '별빛 소환 제단';
       } else {
@@ -1082,7 +1082,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // [모드 1] 👗 풀스크린 3D 의상실 (부위별 자동 카메라 줌 + 4열 그리드 + 선택 완료 바)
+  // [모드 1] 👗 풀스크린 아틀리에 의상실 (부위별 자동 카메라 줌 + 4열 그리드 + 선택 완료 바)
   // --------------------------------------------------------------------------
   function renderClosetPane(slotWrap, body, footerWrap, eng) {
     const displayEq = getDisplayEquipped();
@@ -1336,7 +1336,7 @@
         <div style="margin-top:4px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <span style="font-size:13.5px; font-weight:800;">최근 소환 획득 파츠</span>
-            <span style="font-size:11px; color:var(--text-muted); font-weight:700;">터치해 바로 3D 착용</span>
+            <span style="font-size:11px; color:var(--text-muted); font-weight:700;">터치해 바로 착용</span>
           </div>
           <div class="mv-wardrobe-grid-4">${cards}</div>
         </div>
@@ -1367,7 +1367,7 @@
         </div>
 
         <div style="font-size:16.5px; font-weight:900; letter-spacing:-0.03em; color:#FFFFFF;">별빛 아스트롤라베 소환</div>
-        <div style="font-size:11.5px; color:#CBD5E1; margin-top:3px;">10대 테마 · 50종 3D 마스코트 의상과 배경 컬렉션</div>
+        <div style="font-size:11.5px; color:#CBD5E1; margin-top:3px;">10대 테마 · 50종 고화질 원화 의상과 배경 컬렉션</div>
 
         <div class="mv-summon-cta-grid">
           <button type="button" class="mv-summon-trigger-btn one" ${tickets < 1 || avatarState.isBusy ? 'disabled' : ''} onclick="spinMascotRoulette(1)">
@@ -1488,7 +1488,7 @@
             window.spinMascotRoulette(nextCount);
           },
           onClose: function () {
-            // 소환 결과 확인 후 곧바로 3D 의상실로 전환해 새 옷을 360도로 감상!
+            // 소환 결과 확인 후 곧바로 아틀리에 의상실로 전환해 새 옷을 360도로 감상!
             window.switchAvatarStudioTab('CLOSET');
           }
         });
@@ -1572,7 +1572,7 @@
                   ${esc(th.desc || '')}
                 </div>
                 <div style="display:flex; gap:6px; margin-top:6px;">
-                  <button type="button" class="mv-mini-action-btn" style="background:#FFFFFF; height:25px; font-size:10.5px;" onclick="previewFullThemeSet('${th.key}')">👗 3D 풀세트 피팅</button>
+                  <button type="button" class="mv-mini-action-btn" style="background:#FFFFFF; height:25px; font-size:10.5px;" onclick="previewFullThemeSet('${th.key}')">👗 풀세트 피팅</button>
                   ${ownedInTheme > 0
                     ? `<button type="button" class="mv-mini-action-btn" style="background:var(--primary); color:#FFFFFF; height:25px; font-size:10.5px;" onclick="equipThemeOwnedSet('${th.key}')">보유분 일괄착용</button>`
                     : ''

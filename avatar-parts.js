@@ -1,7 +1,7 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 실사 일러스트 아바타 & 11종 표정 & 50종 파츠 엔진 (avatar-parts.js v3)
-// - 직접 제작한 고해상도 일러스트(.webp) 62종 픽셀 정밀 레이어링 엔진
-// - 기본 표정 + 10종 감정 표정 상시 무료 선택 지원 & 의상 착용 시 목선 자동 클리핑
+// 메이드보카 (MadeVoca) 고화질 원화 아바타 & 11종 표정 & 50종 파츠 엔진 (avatar-parts.js v4)
+// - 3중 샌드위치 옷깃 마스킹([의상 뒷깃] -> [마스코트 얼굴·턱선] -> [의상 앞깃·넥타이·퍼 칼라])
+// - 안경 코받침·모자 챙·선비 갓끈 픽셀 정밀 캘리브레이션 + 상단 여유 뷰박스(0 -185 600 845)
 // ============================================================================
 (function () {
   'use strict';
@@ -80,57 +80,58 @@
   });
 
   // --------------------------------------------------------------------------
-  // 600×660 마스코트 기준 픽셀 정밀 피팅 좌표 테이블 (viewBox: "0 -90 600 740")
-  // - 마스코트 머리: x=116..484 (w=368, cx=300), top_y=74, 눈 중심 y=241 (좌 235 / 우 354), 목선 y=374, 발끝 y=620
+  // 600×660 마스코트 기준 전수 계측 피팅 좌표 (viewBox: "0 -185 600 845")
+  // - 머리: x=116..483 (w=368, cx=300), 정수리 y=74, 눈썹 y=183, 눈 중심 y=241 (좌 235 / 우 354, 미간 295)
+  // - 턱·목선 y=365..374, 발끝 y=620
   // --------------------------------------------------------------------------
   const PART_LAYOUT = {
-    // [모자 10종]
-    casual_hat:   { x: 68,  y: -16, w: 424, h: 276 },
-    school_hat:   { x: 102, y: -22, w: 396, h: 279 },
-    camping_hat:  { x: 82,  y: -20, w: 428, h: 292 },
-    cafe_hat:     { x: 106, y: -64, w: 388, h: 334 },
-    knight_hat:   { x: 174, y: -88, w: 256, h: 340 },
-    seonbi_hat:   { x: 82,  y: -64, w: 436, h: 458 },
-    wizard_hat:   { x: 86,  y: -86, w: 420, h: 373 },
-    cyber_hat:    { x: 76,  y: 26,  w: 448, h: 388 },
-    royal_hat:    { x: 158, y: -66, w: 284, h: 241 },
-    cosmic_hat:   { x: 126, y: -48, w: 348, h: 263 },
+    // [모자 10종 — 눈썹(y=183)과 눈망울을 가리지 않고 이마·정수리에 자연스럽게 안착]
+    casual_hat:   { x: 72,  y: -58,  w: 420, h: 273 },
+    school_hat:   { x: 100, y: -74,  w: 400, h: 282 },
+    camping_hat:  { x: 84,  y: -84,  w: 432, h: 295 },
+    cafe_hat:     { x: 104, y: -136, w: 392, h: 337 },
+    knight_hat:   { x: 170, y: -142, w: 264, h: 350, rot: -4 },
+    seonbi_hat:   { x: 42,  y: -34,  w: 516, h: 500 },
+    wizard_hat:   { x: 82,  y: -178, w: 436, h: 387 },
+    cyber_hat:    { x: 64,  y: 56,   w: 472, h: 318 },
+    royal_hat:    { x: 162, y: -96,  w: 276, h: 234 },
+    cosmic_hat:   { x: 108, y: -38,  w: 384, h: 290 },
 
-    // [한벌 의상 10종 — 마스코트 목선 y=374 & 발끝 y=626 기준 맞춤]
-    casual_outfit:  { x: 148, y: 334, w: 296, h: 308 },
-    school_outfit:  { x: 153, y: 338, w: 286, h: 306 },
-    camping_outfit: { x: 143, y: 334, w: 306, h: 307 },
-    cafe_outfit:    { x: 158, y: 340, w: 276, h: 305 },
-    knight_outfit:  { x: 152, y: 332, w: 290, h: 314 },
-    seonbi_outfit:  { x: 149, y: 338, w: 294, h: 314 },
-    wizard_outfit:  { x: 145, y: 334, w: 302, h: 312 },
-    cyber_outfit:   { x: 156, y: 330, w: 280, h: 314 },
-    royal_outfit:   { x: 150, y: 326, w: 294, h: 330 },
-    cosmic_outfit:  { x: 151, y: 336, w: 290, h: 317 },
+    // [한벌 의상 10종 — 목선 y=365 & 발끝 y=640 완벽 일체형 핏]
+    casual_outfit:  { x: 145, y: 326, w: 302, h: 316 },
+    school_outfit:  { x: 150, y: 330, w: 292, h: 314 },
+    camping_outfit: { x: 139, y: 326, w: 314, h: 315 },
+    cafe_outfit:    { x: 155, y: 332, w: 282, h: 313 },
+    knight_outfit:  { x: 149, y: 324, w: 296, h: 320 },
+    seonbi_outfit:  { x: 146, y: 330, w: 300, h: 320 },
+    wizard_outfit:  { x: 142, y: 326, w: 308, h: 318 },
+    cyber_outfit:   { x: 153, y: 324, w: 286, h: 320 },
+    royal_outfit:   { x: 146, y: 318, w: 300, h: 334, highCollar: true },
+    cosmic_outfit:  { x: 148, y: 328, w: 296, h: 322 },
 
-    // [얼굴 악세서리 10종 — 안경 다리 원근 중심 보정 포함]
-    casual_face:  { x: 170, y: 179, w: 296, h: 127 },
-    school_face:  { x: 168, y: 180, w: 296, h: 125 },
-    camping_face: { x: 242, y: 244, w: 116, h: 47 },
-    cafe_face:    { x: 150, y: 204, w: 300, h: 168 },
-    knight_face:  { x: 302, y: 180, w: 138, h: 212 },
-    seonbi_face:  { x: 358, y: 136, w: 136, h: 106 },
-    wizard_face:  { x: 306, y: 175, w: 124, h: 233 },
-    cyber_face:   { x: 146, y: 162, w: 308, h: 166 },
-    royal_face:   { x: 168, y: 54,  w: 264, h: 258 },
-    cosmic_face:  { x: 145, y: 212, w: 310, h: 144 },
+    // [얼굴 악세서리 10종 — 반측면 안경다리 원근 코받침(0.385W -> x=296) 정밀 정렬]
+    casual_face:  { x: 172, y: 176, w: 328, h: 141 },
+    school_face:  { x: 170, y: 177, w: 328, h: 139 },
+    camping_face: { x: 240, y: 242, w: 118, h: 48 },
+    cafe_face:    { x: 148, y: 202, w: 304, h: 170 },
+    knight_face:  { x: 296, y: 176, w: 142, h: 218 },
+    seonbi_face:  { x: 356, y: 130, w: 138, h: 107 },
+    wizard_face:  { x: 302, y: 172, w: 126, h: 237 },
+    cyber_face:   { x: 144, y: 162, w: 312, h: 168 },
+    royal_face:   { x: 166, y: 52,  w: 268, h: 262 },
+    cosmic_face:  { x: 144, y: 210, w: 312, h: 145 },
 
-    // [손소품 10종 — 오른손 파지 위치 x=435..575, y=320..585]
-    casual_hand:  { x: 432, y: 405, w: 96,  h: 189, rot: -6 },
-    school_hand:  { x: 426, y: 396, w: 126, h: 186, rot: 8 },
-    camping_hand: { x: 428, y: 342, w: 114, h: 255, rot: 14 },
-    cafe_hand:    { x: 440, y: 368, w: 78,  h: 228, rot: 6 },
-    knight_hand:  { x: 436, y: 304, w: 92,  h: 277, rot: 10 },
-    seonbi_hand:  { x: 428, y: 366, w: 112, h: 228, rot: -5 },
-    wizard_hand:  { x: 430, y: 298, w: 108, h: 283, rot: 9,  float: true },
-    cyber_hand:   { x: 454, y: 294, w: 54,  h: 296, rot: 12 },
-    royal_hand:   { x: 432, y: 296, w: 108, h: 281, rot: 10, float: true },
-    cosmic_hand:  { x: 418, y: 298, w: 144, h: 279, rot: 10, float: true }
+    // [손소품 10종 — 오른손 파지 위치 & 마법 무기 부유 모션]
+    casual_hand:  { x: 432, y: 402, w: 98,  h: 192, rot: -6 },
+    school_hand:  { x: 424, y: 392, w: 128, h: 189, rot: 8 },
+    camping_hand: { x: 426, y: 338, w: 116, h: 259, rot: 14 },
+    cafe_hand:    { x: 438, y: 364, w: 80,  h: 232, rot: 6 },
+    knight_hand:  { x: 434, y: 300, w: 94,  h: 282, rot: 10 },
+    seonbi_hand:  { x: 426, y: 362, w: 114, h: 232, rot: -5 },
+    wizard_hand:  { x: 428, y: 292, w: 110, h: 288, rot: 9,  float: true },
+    cyber_hand:   { x: 452, y: 290, w: 56,  h: 300, rot: 12 },
+    royal_hand:   { x: 430, y: 290, w: 110, h: 286, rot: 10, float: true },
+    cosmic_hand:  { x: 416, y: 292, w: 146, h: 284, rot: 10, float: true }
   };
 
   function getAssetUrl(name) {
@@ -138,22 +139,30 @@
   }
 
   function injectAvatarStylesOnce() {
-    if (document.getElementById('mvAvatarPartsV3Style')) return;
+    if (document.getElementById('mvAvatarPartsV4Style')) return;
 
     const defsWrap = document.createElement('div');
-    defsWrap.id = 'mvAvatarPartsV3Defs';
+    defsWrap.id = 'mvAvatarPartsV4Defs';
     defsWrap.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;';
     defsWrap.innerHTML = `
       <svg width="0" height="0" aria-hidden="true">
         <defs>
-          <clipPath id="mvStageRoundClip">
-            <rect x="0" y="-90" width="600" height="740" rx="76" ry="76"/>
+          <clipPath id="mvStageRoundClipV4">
+            <rect x="0" y="-185" width="600" height="845" rx="84" ry="84"/>
           </clipPath>
-          <!-- 의상 착용 시 기본 맨몸 팔·다리를 깔끔하게 가리고 둥근 얼굴·턱선만 남기는 정밀 마스크 -->
-          <clipPath id="mvMascotHeadClip">
-            <ellipse cx="300" cy="221" rx="190" ry="154"/>
+          <!-- [2층 마스크] 맨몸 팔·다리는 깔끔히 숨기고 얼굴 외곽선과 턱선만 남기는 실루엣 클립 -->
+          <clipPath id="mvMascotHeadSeamlessClip">
+            <path d="M 70,-180 H 530 V 324 C 530,353 438,366 300,366 C 162,366 70,353 70,324 Z"/>
           </clipPath>
-          <radialGradient id="mvDefaultStudioBg" cx="50%" cy="38%" r="70%">
+          <!-- [3층 마스크] 턱 양옆 어깨깃·후드·망토 앞섶이 자연스럽게 턱선을 감싸는 샌드위치 앞깃 클립 -->
+          <clipPath id="mvOutfitFrontCollarClip">
+            <path d="M 120,350 Q 300,376 480,350 L 500,520 L 100,520 Z"/>
+          </clipPath>
+          <!-- 황제 어민 퍼 숄처럼 풍성한 하이칼라 전용 앞깃 클립 -->
+          <clipPath id="mvOutfitHighFurCollarClip">
+            <path d="M 120,340 Q 300,372 480,340 L 500,520 L 100,520 Z"/>
+          </clipPath>
+          <radialGradient id="mvDefaultStudioBgV4" cx="50%" cy="38%" r="70%">
             <stop offset="0%" stop-color="#FFFDF9"/>
             <stop offset="68%" stop-color="#F5F1E8"/>
             <stop offset="100%" stop-color="#EAE3D5"/>
@@ -164,15 +173,15 @@
     document.body.appendChild(defsWrap);
 
     const st = document.createElement('style');
-    st.id = 'mvAvatarPartsV3Style';
+    st.id = 'mvAvatarPartsV4Style';
     st.textContent = `
-      @keyframes mvMascotBreathV3 {
+      @keyframes mvMascotBreathV4 {
         0%, 100% { transform: translateY(0px); }
         50% { transform: translateY(-8px); }
       }
-      @keyframes mvFloatPropV3 {
-        0%, 100% { transform: translateY(0px); }
-        50% { transform: translateY(-12px); }
+      @keyframes mvFloatPropV4 {
+        0%, 100% { transform: translateY(0px) rotate(0deg); }
+        50% { transform: translateY(-13px) rotate(1.8deg); }
       }
       .mv-avatar-svg {
         display: block;
@@ -180,11 +189,12 @@
         -webkit-user-drag: none;
       }
       .mv-avatar-svg .mv-anim-bob {
-        animation: mvMascotBreathV3 3.1s ease-in-out infinite;
-        transform-origin: 300px 560px;
+        animation: mvMascotBreathV4 3.1s ease-in-out infinite;
+        transform-origin: 300px 580px;
       }
       .mv-avatar-svg .mv-float-prop {
-        animation: mvFloatPropV3 2.4s ease-in-out infinite;
+        animation: mvFloatPropV4 2.5s ease-in-out infinite;
+        transform-origin: 480px 440px;
       }
       .mv-part-img-thumb {
         width: 100%; height: 100%;
@@ -202,61 +212,75 @@
     document.head.appendChild(st);
   }
 
-  function renderPartImageLayer(itemId) {
+  function renderPartImageLayer(itemId, extraClipId) {
     if (!itemId || !PART_LAYOUT[itemId]) return '';
     const p = PART_LAYOUT[itemId];
     const cx = (p.x + p.w / 2).toFixed(1);
     const cy = (p.y + p.h / 2).toFixed(1);
     const rotAttr = p.rot ? ` transform="rotate(${p.rot} ${cx} ${cy})"` : '';
-    const imgTag = `<image href="${getAssetUrl(itemId)}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="xMidYMid meet"${rotAttr}/>`;
-    if (p.float) {
+    const clipAttr = extraClipId ? ` clip-path="url(#${extraClipId})"` : '';
+    const imgTag = `<image href="${getAssetUrl(itemId)}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="xMidYMid meet"${rotAttr}${clipAttr}/>`;
+    if (p.float && !extraClipId) {
       return `<g class="mv-float-prop">${imgTag}</g>`;
     }
     return imgTag;
   }
 
+  function renderOutfitSandwichLayers(outfitId, exprKey) {
+    const hasOutfit = Boolean(outfitId && PART_LAYOUT[outfitId]);
+    if (!hasOutfit) {
+      return {
+        bodySvg: `<image href="${getAssetUrl(exprKey)}" x="0" y="0" width="600" height="660"/>`,
+        headSvg: '',
+        frontCollarSvg: ''
+      };
+    }
+    const p = PART_LAYOUT[outfitId];
+    const collarClip = p.highCollar ? 'mvOutfitHighFurCollarClip' : 'mvOutfitFrontCollarClip';
+    return {
+      bodySvg: renderPartImageLayer(outfitId),
+      headSvg: `<image href="${getAssetUrl(exprKey)}" x="0" y="0" width="600" height="660" clip-path="url(#mvMascotHeadSeamlessClip)"/>`,
+      frontCollarSvg: renderPartImageLayer(outfitId, collarClip)
+    };
+  }
+
   // --------------------------------------------------------------------------
-  // 메인 마스코트 합성 렌더러 (어디서나 호출 호환: 활동·기록, 의상실, 주간리그, Top 3 단상)
+  // 메인 마스코트 2D 컴포지터 (활동·기록 배너, 주간리그 랭킹, Top 3 단상 공용)
   // --------------------------------------------------------------------------
   function renderMadeVocaAvatar(equippedObj, opts) {
     injectAvatarStylesOnce();
     const eq = equippedObj || {};
     const o = opts || {};
     const size = Number(o.size) || 140;
-    const h = Math.round(size * 1.16);
+    const h = Math.round(size * 1.18);
     const showBg = (o.showBg !== false);
     const animate = (o.animate !== false);
 
-    // 터치 리액션(o.happy) 시 하트눈/활짝웃음 표정 우선 표시, 평소에는 장착 표정(eq.expr) 표시
     let exprKey = (eq.expr && EXPR_MAP[eq.expr]) ? eq.expr : 'expr_default';
     if (o.happy) {
       exprKey = (exprKey === 'expr_happy') ? 'expr_love' : 'expr_happy';
     }
 
-    const hasOutfit = Boolean(eq.outfit && PART_LAYOUT[eq.outfit]);
     const bobCls = animate ? ' class="mv-anim-bob"' : '';
-
     let bgLayer = '';
     if (showBg) {
       if (eq.bg && CATALOG_MAP[eq.bg]) {
-        bgLayer = `<image href="${getAssetUrl(eq.bg)}" x="0" y="-90" width="600" height="740" preserveAspectRatio="xMidYMid slice"/>`;
+        bgLayer = `<image href="${getAssetUrl(eq.bg)}" x="0" y="-185" width="600" height="845" preserveAspectRatio="xMidYMid slice"/>`;
       } else {
-        bgLayer = `<rect x="0" y="-90" width="600" height="740" fill="url(#mvDefaultStudioBg)"/>`;
+        bgLayer = `<rect x="0" y="-185" width="600" height="845" fill="url(#mvDefaultStudioBgV4)"/>`;
       }
-      bgLayer += `<ellipse cx="298" cy="624" rx="162" ry="26" fill="rgba(15,23,42,0.13)"/>`;
+      bgLayer += `<ellipse cx="298" cy="632" rx="160" ry="25" fill="rgba(15,23,42,0.13)"/>`;
     }
 
-    // 의상 착용 시: [1. 의상 전체] -> [2. 둥근 얼굴·턱 클리핑된 마스코트 헤드] 순서로 얹어 목선이 옷깃 안으로 완벽히 쏙 들어감!
-    const bodyAndHeadLayers = hasOutfit
-      ? `${renderPartImageLayer(eq.outfit)}
-         <image href="${getAssetUrl(exprKey)}" x="0" y="0" width="600" height="660" clip-path="url(#mvMascotHeadClip)"/>`
-      : `<image href="${getAssetUrl(exprKey)}" x="0" y="0" width="600" height="660"/>`;
+    const sw = renderOutfitSandwichLayers(eq.outfit || '', exprKey);
 
-    return `<svg class="mv-avatar-svg" width="${size}" height="${h}" viewBox="0 -90 600 740" xmlns="http://www.w3.org/2000/svg">
-      <g clip-path="url(#mvStageRoundClip)">
+    return `<svg class="mv-avatar-svg" width="${size}" height="${h}" viewBox="0 -185 600 845" xmlns="http://www.w3.org/2000/svg">
+      <g clip-path="url(#mvStageRoundClipV4)">
         ${bgLayer}
         <g${bobCls}>
-          ${bodyAndHeadLayers}
+          ${sw.bodySvg}
+          ${sw.headSvg}
+          ${sw.frontCollarSvg}
           ${renderPartImageLayer(eq.face || '')}
           ${renderPartImageLayer(eq.hat || '')}
           ${renderPartImageLayer(eq.hand || '')}
@@ -273,7 +297,6 @@
     const sz = Number(sizePx) || 60;
 
     if (EXPR_MAP[itemId]) {
-      // 표정 아이콘은 얼굴 부분만 큼직하게 클로즈업해서 보여줌
       return `<svg class="mv-avatar-svg" width="${sz}" height="${sz}" viewBox="95 55 410 350" xmlns="http://www.w3.org/2000/svg">
         <image href="${getAssetUrl(itemId)}" x="0" y="0" width="600" height="660"/>
       </svg>`;
@@ -297,6 +320,11 @@
     THEMES: AVATAR_THEMES,
     CATALOG: AVATAR_CATALOG,
     CATALOG_MAP,
+    PART_LAYOUT,
+    injectStyles: injectAvatarStylesOnce,
+    getAssetUrl,
+    renderPartImageLayer,
+    renderOutfitSandwichLayers,
     getTarotBackUrl: function () { return getAssetUrl('tarot_back'); },
     getItem: function (id) { return CATALOG_MAP[id] || EXPR_MAP[id] || null; },
     renderAvatar: renderMadeVocaAvatar,
