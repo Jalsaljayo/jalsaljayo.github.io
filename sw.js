@@ -1,12 +1,14 @@
-const CACHE_NAME = 'madevoca-pwa-v8';
+const CACHE_NAME = 'madevoca-pwa-v9';
 const PRECACHE_ASSETS = [
   './index.html',
-  './theme.css?v=20261202_hd6',
-  './avatar-parts.js?v=20261202_hd6',
-  './avatar-gacha.js?v=20261202_hd6',
-  './league.js?v=20261202_hd6',
-  './ui-minimal.js?v=20261202_hd6',
-  './avatar-ui.js?v=20261202_hd6',
+  './theme.css?v=20261202_hd7',
+  './avatar-parts.js?v=20261202_hd7',
+  './avatar-gacha.js?v=20261202_hd7',
+  './league.js?v=20261202_hd7',
+  './ui-minimal.js?v=20261202_hd7',
+  './avatar-ui.js?v=20261202_hd7',
+  './assets/avatar/expr_default.webp?v=20261202_hd7',
+  './assets/avatar/tarot_back.webp?v=20261202_hd7',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
@@ -32,7 +34,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // CSS · JS 모듈: 브라우저 디스크 캐시(max-age)까지 우회하여 항상 최신 서버 파일 우선 조회
+  // 대용량 비디오(.mp4)는 Range 스트리밍이 깨지지 않도록 브라우저 기본 네트워크 처리
+  if (url.pathname.endsWith('.mp4')) return;
+
   if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css')) {
     event.respondWith(
       fetch(event.request, { cache: 'no-cache' })
@@ -48,7 +52,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML 문서: 항상 최신본 우선 조회, 오프라인일 때만 캐시 폴백
   if (event.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname === '/') {
     event.respondWith(
       fetch(event.request, { cache: 'no-cache' })
@@ -65,6 +68,14 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    caches.match(event.request).then((cached) =>
+      cached || fetch(event.request).then((res) => {
+        if (res && res.ok && url.pathname.endsWith('.webp')) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        }
+        return res;
+      })
+    )
   );
 });

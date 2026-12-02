@@ -272,7 +272,7 @@
         flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px;
       }
       .mv-loadout-5slots {
-        display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+        display: grid; grid-template-columns: repeat(6, 1fr); gap: 3.5px;
       }
       .mv-loadout-mini {
         background: rgba(255, 255, 255, 0.82); border-radius: 10px;
@@ -684,6 +684,12 @@
         avatarState.tickets = Number(data.tickets != null ? data.tickets : 1);
         avatarState.dupStamp = Number(data.dupStamp) || 0;
         avatarState.equipped = (data.equipped && typeof data.equipped === 'object') ? data.equipped : {};
+        try {
+          const savedLocalExpr = localStorage.getItem('madevoca_expr_' + myUser.userId);
+          if (!avatarState.equipped.expr && savedLocalExpr) {
+            avatarState.equipped.expr = savedLocalExpr;
+          }
+        } catch (e) {}
         avatarState.ownedMap = {};
         if (Array.isArray(data.owned)) {
           data.owned.forEach((row) => {
@@ -754,7 +760,7 @@
     const displayEq = avatarState.previewEquipped || avatarState.equipped || {};
     const isPreviewing = Boolean(avatarState.previewEquipped);
     const curSlot = avatarState.activeSlot || 'outfit';
-    const slots = ['outfit', 'hat', 'face', 'hand', 'bg'];
+    const slots = ['expr', 'outfit', 'hat', 'face', 'hand', 'bg'];
     const rarityRank = { LEGEND: 5, ELITE: 4, RARE: 3, UNCOMMON: 2, COMMON: 1 };
 
     const slotItems = eng.CATALOG
@@ -769,7 +775,7 @@
     const curEquippedId = (avatarState.equipped || {})[curSlot] || '';
 
     const loadoutStripHtml = slots.map((sKey) => {
-      const eqId = displayEq[sKey] || '';
+      const eqId = sKey === 'expr' ? (displayEq.expr || 'expr_default') : (displayEq[sKey] || '');
       const sMeta = eng.SLOT_META[sKey];
       return `
         <div class="mv-loadout-mini ${curSlot === sKey ? 'active' : ''}" onclick="selectClosetSlot('${sKey}')" title="${sMeta.name}">
@@ -781,26 +787,39 @@
       `;
     }).join('');
 
-    const cardsHtml = slotItems.map((it) => {
-      const cnt = avatarState.ownedMap[it.itemId] || 0;
-      const owned = cnt > 0;
-      const isEq = (curEquippedId === it.itemId) && !isPreviewing;
-      const rMeta = eng.RARITY_META[it.rarity] || eng.RARITY_META.COMMON;
-      let cornerBadge = '';
-      if (isEq) cornerBadge = '<span class="mv-part-corner">착용중</span>';
-      else if (!owned) cornerBadge = '<span class="mv-part-corner" style="background:#94A3B8;">피팅</span>';
-      else if (cnt > 1) cornerBadge = `<span class="mv-part-corner" style="background:#475569;">×${cnt}</span>`;
+    const curExprId = displayEq.expr || 'expr_default';
+    const cardsHtml = (curSlot === 'expr')
+      ? (eng.EXPRESSIONS || []).map((ex) => {
+          const isEq = (curExprId === ex.itemId);
+          return `
+            <div class="mv-boutique-card ${isEq ? 'equipped' : ''}" onclick="selectAvatarExpression('${ex.itemId}')">
+              ${isEq ? '<span class="mv-part-corner">선택중</span>' : ''}
+              <div class="mv-part-thumb">${eng.renderPartThumb(ex.itemId, 54)}</div>
+              <span class="mv-rarity-tag" style="background:#FEF3C7; color:#B45309;">${ex.emoji} 무료 표정</span>
+              <div class="mv-part-name">${esc(ex.name)}</div>
+            </div>
+          `;
+        }).join('')
+      : slotItems.map((it) => {
+          const cnt = avatarState.ownedMap[it.itemId] || 0;
+          const owned = cnt > 0;
+          const isEq = (curEquippedId === it.itemId) && !isPreviewing;
+          const rMeta = eng.RARITY_META[it.rarity] || eng.RARITY_META.COMMON;
+          let cornerBadge = '';
+          if (isEq) cornerBadge = '<span class="mv-part-corner">착용중</span>';
+          else if (!owned) cornerBadge = '<span class="mv-part-corner" style="background:#94A3B8;">피팅</span>';
+          else if (cnt > 1) cornerBadge = `<span class="mv-part-corner" style="background:#475569;">×${cnt}</span>`;
 
-      return `
-        <div class="mv-boutique-card rar-${it.rarity} ${isEq ? 'equipped' : ''} ${owned ? '' : 'locked'}" onclick="onClickClosetItem('${it.itemId}')">
-          <div class="mv-card-foil"></div>
-          ${cornerBadge}
-          <div class="mv-part-thumb">${eng.renderPartThumb(it.itemId, 54)}</div>
-          <span class="mv-rarity-tag" style="background:${rMeta.bg}; color:${rMeta.color};">${rMeta.name}</span>
-          <div class="mv-part-name">${esc(it.itemName)}</div>
-        </div>
-      `;
-    }).join('');
+          return `
+            <div class="mv-boutique-card rar-${it.rarity} ${isEq ? 'equipped' : ''} ${owned ? '' : 'locked'}" onclick="onClickClosetItem('${it.itemId}')">
+              <div class="mv-card-foil"></div>
+              ${cornerBadge}
+              <div class="mv-part-thumb">${eng.renderPartThumb(it.itemId, 54)}</div>
+              <span class="mv-rarity-tag" style="background:${rMeta.bg}; color:${rMeta.color};">${rMeta.name}</span>
+              <div class="mv-part-name">${esc(it.itemName)}</div>
+            </div>
+          `;
+        }).join('');
 
     body.innerHTML = `
       <div class="mv-atelier-stage">
@@ -846,11 +865,12 @@
       </div>
 
       <div class="mv-part-grid">
+        ${curSlot === 'expr' ? '' : `
         <div class="mv-boutique-card ${!curEquippedId && !isPreviewing ? 'equipped' : ''}" onclick="unequipAvatarSlot('${curSlot}')">
           <div class="mv-part-thumb" style="font-size:19px; color:var(--text-muted);">✕</div>
           <span class="mv-rarity-tag" style="background:#E2E8F0; color:#475569;">기본</span>
           <div class="mv-part-name">착용 해제</div>
-        </div>
+        </div>`}
         ${cardsHtml}
       </div>
     `;
@@ -859,6 +879,26 @@
   window.selectClosetSlot = function (slotKey) {
     avatarState.activeSlot = slotKey;
     renderStudioActivePane();
+  };
+
+  window.selectAvatarExpression = async function (exprId) {
+    const eng = getEngine();
+    const exMeta = (eng && eng.EXPR_MAP) ? eng.EXPR_MAP[exprId] : null;
+    if (!exMeta) return;
+    if (avatarState.previewEquipped) {
+      avatarState.previewEquipped = { ...avatarState.previewEquipped, expr: exprId };
+      playAtelierChime('EQUIP');
+      renderStudioActivePane();
+      return;
+    }
+    const nextEq = { ...(avatarState.equipped || {}), expr: exprId };
+    try {
+      if (typeof myUser !== 'undefined' && myUser && myUser.userId) {
+        localStorage.setItem('madevoca_expr_' + myUser.userId, exprId);
+      }
+    } catch (e) {}
+    playAtelierChime('EQUIP');
+    await persistEquippedToServer(nextEq, `${exMeta.emoji} '${exMeta.name}' 표정으로 변경했어요!`);
   };
 
   window.clearAvatarPreview = function () {
@@ -917,9 +957,13 @@
 
     if (typeof sb !== 'undefined' && avatarState.sqlReady) {
       try {
+        const chosenExpr = nextEq.expr || '';
         const { data, error } = await sb.rpc('save_avatar_equipped', { p_equipped: nextEq });
         if (!error && data && data.equipped) {
           avatarState.equipped = data.equipped;
+          if (chosenExpr && !avatarState.equipped.expr) {
+            avatarState.equipped.expr = chosenExpr;
+          }
           refreshAllAvatarWidgets();
         }
       } catch (e) {}
@@ -1112,7 +1156,7 @@
       if (!window.MadeVocaGacha) {
         await new Promise((resolve) => {
           const s = document.createElement('script');
-          s.src = './avatar-gacha.js?v=20261202_hd6';
+          s.src = './avatar-gacha.js?v=20261202_hd7';
           s.onload = resolve;
           s.onerror = resolve;
           document.body.appendChild(s);
@@ -1295,7 +1339,7 @@
   };
 
   window.previewFullThemeSet = function (themeKey) {
-    const previewEq = {};
+    const previewEq = { expr: (avatarState.equipped && avatarState.equipped.expr) || 'expr_default' };
     ['hat', 'outfit', 'face', 'hand', 'bg'].forEach((s) => {
       previewEq[s] = `${themeKey}_${s}`;
     });
