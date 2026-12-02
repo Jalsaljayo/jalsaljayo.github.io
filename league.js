@@ -249,14 +249,19 @@
       .podium-col.p3 .podium-spotlight {
         background: linear-gradient(180deg, rgba(253, 186, 116, 0.18) 0%, rgba(253, 186, 116, 0.02) 85%, transparent 100%);
       }
+      .league-member-avatar {
+        width: 38px; height: 40px; border-radius: 12px; flex-shrink: 0;
+        background: var(--surface-muted, #F3F1EC);
+        display: flex; align-items: center; justify-content: center; overflow: hidden;
+      }
       .podium-avatar {
-        position: relative; z-index: 2; width: 48px; height: 48px; border-radius: 50%;
+        position: relative; z-index: 2; width: 58px; height: 64px; border-radius: 18px;
         display: flex; align-items: center; justify-content: center;
-        font-size: 18px; font-weight: 900; margin-bottom: 6px;
-        box-shadow: 0 6px 14px rgba(0,0,0,0.4);
+        font-size: 18px; font-weight: 900; margin-bottom: 6px; overflow: hidden;
+        box-shadow: 0 8px 18px rgba(0,0,0,0.45);
       }
       .podium-col.p1 .podium-avatar {
-        width: 56px; height: 56px; font-size: 21px;
+        width: 68px; height: 74px; font-size: 21px;
         background: linear-gradient(135deg, #FEF08A, #F59E0B); color: #78350F; border: 2.5px solid #FFFFFF;
       }
       .podium-col.p2 .podium-avatar {
@@ -581,7 +586,21 @@
 
     const setSlot = (num, data) => {
       const nameStr = String(data.userName || '-');
-      document.getElementById('cerAvatar' + num).innerText = nameStr && nameStr !== '-' ? nameStr.slice(0, 1) : String(num);
+      const avEl = document.getElementById('cerAvatar' + num);
+      if (avEl) {
+        if (nameStr !== '-' && window.MadeVocaAvatar && typeof window.MadeVocaAvatar.renderAvatar === 'function') {
+          const eqData = (data.isMe && typeof window.getMyEquippedAvatar === 'function')
+            ? window.getMyEquippedAvatar()
+            : (data.avatar || {});
+          avEl.innerHTML = window.MadeVocaAvatar.renderAvatar(eqData, {
+            size: num === 1 ? 64 : 54,
+            animate: true,
+            showBg: true
+          });
+        } else {
+          avEl.innerText = nameStr && nameStr !== '-' ? nameStr.slice(0, 1) : String(num);
+        }
+      }
       document.getElementById('cerName' + num).innerText = nameStr !== '-' ? nameStr : '대기 중';
       document.getElementById('cerXp' + num).innerText = `${Number(data.weeklyXp) || 0} XP`;
       document.getElementById('cerPodium' + num).classList.remove('reveal');
@@ -746,10 +765,18 @@
       const schoolTag = m.schoolInfo ? ` · ${safeEsc(m.schoolInfo)}` : '';
       const rClass = r === 1 ? 'r1' : (r === 2 ? 'r2' : (r === 3 ? 'r3' : ''));
 
+      const rowAvatarEq = (isMe && typeof window.getMyEquippedAvatar === 'function')
+        ? window.getMyEquippedAvatar()
+        : (m.avatar || {});
+      const rowAvatarHtml = (window.MadeVocaAvatar && typeof window.MadeVocaAvatar.renderAvatar === 'function')
+        ? `<div class="league-member-avatar">${window.MadeVocaAvatar.renderAvatar(rowAvatarEq, { size: 36, animate: false, showBg: true })}</div>`
+        : '';
+
       listHtml += `
         <div class="league-member-card ${isMe ? 'me' : ''} ${isDemote ? 'demote-risk' : ''}">
-          <div style="display:flex; align-items:center; gap:11px; min-width:0;">
+          <div style="display:flex; align-items:center; gap:10px; min-width:0;">
             <div class="league-rank-badge ${rClass}">${r}</div>
+            ${rowAvatarHtml}
             <div style="min-width:0;">
               <div style="font-size:14.5px; font-weight:800; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                 ${safeEsc(m.userName || '익명')}<span style="font-size:11.5px; color:var(--text-muted); font-weight:600;">${schoolTag}</span>
