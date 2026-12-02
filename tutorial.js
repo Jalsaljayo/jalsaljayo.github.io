@@ -1,7 +1,7 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 인터랙티브 스포트라이트 코치마크 튜토리얼 모듈 (tutorial.js)
-// - 타겟 외 영역 30% 암전(rgba(0,0,0,0.32)) + 오작동 터치 차단 + 타겟 영역 실터치 통과
-// - 고화질 마스코트(표정 변화) 말풍선 가이드 + [✨ 예시 자동 채우기] 원터치 도우미
+// 메이드보카 (MadeVoca) 인터랙티브 스포트라이트 코치마크 튜토리얼 모듈 (tutorial.js v2)
+// - 주간리그 Top 3 하이라이트와의 충돌 완전 방지 (튜토리얼 완주 후 일반 화면 복귀 시에만 하이라이트 재생)
+// - 상단 텍스트 확장 · 스크롤 · 모바일 키보드(visualViewport.offsetTop) 완벽 대응 60fps 정밀 스포트라이트
 // - 첫 단어 추가(+) -> 1·2단계 의미(+10 XP) -> 3단계 유·반의어(+10 XP) -> 4단계 마스터 금별(+20 XP) 완주!
 // ============================================================================
 (function () {
@@ -19,10 +19,15 @@
 
   const tutState = {
     active: false,
+    pendingAutoStart: false,
     step: 0, // 1..6
     autoCheckDoneForUser: '',
     autoLaunchTimer: null,
     syncInterval: null,
+    rafId: null,
+    resizeObs: null,
+    lastBuilderBodyH: 0,
+    lastAutoScrollAt: 0,
     step12FilledHint: false,
     step4FilledHint: false,
     transitionLock: false,
@@ -49,29 +54,31 @@
     } catch (e) {}
   }
 
+  function shouldAutoRunTutorialNow() {
+    const uid = getMyUid();
+    if (!uid || hasCompletedTutorial(uid)) return false;
+    const nonCsvWords = (typeof myWords !== 'undefined' && Array.isArray(myWords))
+      ? myWords.filter((w) => !w.isCsv)
+      : [];
+    return nonCsvWords.length === 0;
+  }
+
   function getExprImgUrl(exprKey) {
     const key = exprKey || 'expr_default';
     return `${ASSET_EXPR_BASE}${key}.webp${ASSET_EXPR_VER}`;
   }
 
-  // 모바일/태블릿 CSS zoom 배율 환경에서도 1픽셀 오차 없는 좌표 변환 비율 계산
-  function getBcrScale() {
-    const docEl = document.documentElement;
-    if (!docEl || !docEl.offsetWidth) return 1;
-    const ratio = docEl.getBoundingClientRect().width / docEl.offsetWidth;
-    return (ratio && isFinite(ratio) && ratio > 0.1) ? ratio : 1;
+  function blurActiveBuilderInput() {
+    const ae = document.activeElement;
+    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) {
+      try { ae.blur(); } catch (e) {}
+    }
   }
 
-  function getViewportSizeCss() {
-    const scale = getBcrScale();
-    const docEl = document.documentElement;
-    const vw = docEl && docEl.clientWidth ? docEl.clientWidth : Math.round((window.innerWidth || 390) / scale);
-    let vh = docEl && docEl.clientHeight ? docEl.clientHeight : Math.round((window.innerHeight || 780) / scale);
-    if (window.visualViewport && window.visualViewport.height) {
-      const vvh = Math.round(window.visualViewport.height / scale);
-      if (vvh > 220 && vvh < vh) vh = vvh;
-    }
-    return { vw, vh, scale };
+  function isBuilderInputFocused() {
+    const ae = document.activeElement;
+    if (!ae) return false;
+    return ae.id === 'inpW' || ae.id === 'inpSrc' || ae.id === 'inpMy';
   }
 
   function playCoachSound(kind) {
@@ -108,6 +115,11 @@
     const styleEl = document.createElement('style');
     styleEl.id = 'mvTutorialStyle';
     styleEl.textContent = `
+      /* 튜토리얼 진행 중 #screen-builder 하단에 넉넉한 스크롤 여백 확보 (위 텍스트가 길어져도 4단계 카드가 완벽히 올라오도록 보장) */
+      body.mv-tut-body-pad #screen-builder .builder-body {
+        padding-bottom: 240px !important;
+      }
+
       /* 상단 네비게이션 '?' 가이드 미니 버튼 */
       .mv-top-guide-btn {
         width: 32px; height: 32px; border-radius: 10px;
@@ -123,36 +135,38 @@
 
       #mvTutorialRoot {
         position: fixed; inset: 0; z-index: 820;
-        pointer-events: none; display: none;
+        pointer-events: none; display: none; overflow: hidden;
       }
       #mvTutorialRoot.open { display: block; }
 
-      /* 타겟 바깥쪽 클릭 방지 4분할 투명 실드 */
+      /* 타겟 바깥쪽 클릭 방지 4분할 투명 실드 (root 내부 절대 좌표) */
       .mv-tut-shield {
-        position: fixed; z-index: 820;
+        position: absolute; z-index: 820;
         background: transparent;
         pointer-events: auto;
       }
 
-      /* 30% 검은색 반투명 암전(rgba(0,0,0,0.32)) + 둥근 타겟 스포트라이트 링 */
+      /* 30% 검은색 반투명 암전(rgba(0,0,0,0.32)) + 둥근 타겟 스포트라이트 링 (스크롤 지연 없이 1:1 밀착 추적) */
       #mvTutSpotlight {
-        position: fixed; z-index: 821;
+        position: absolute; z-index: 821;
         pointer-events: none;
         border-radius: 18px;
         box-shadow:
           0 0 0 9999px rgba(0, 0, 0, 0.32),
           0 0 0 3px #3B82A6,
           0 0 22px rgba(59, 130, 166, 0.45);
+        will-change: left, top, width, height;
+      }
+      #mvTutSpotlight.step-glide {
         transition:
-          left 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-          top 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-          width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-          height 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-          border-radius 0.22s ease;
+          left 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+          top 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+          width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+          height 0.22s cubic-bezier(0.22, 1, 0.36, 1);
       }
       @keyframes mvTutRingPulse {
         0%, 100% { transform: scale(1); opacity: 0.95; }
-        50% { transform: scale(1.03); opacity: 0.45; }
+        50% { transform: scale(1.025); opacity: 0.45; }
       }
       #mvTutSpotlight::after {
         content: ""; position: absolute; inset: -6px;
@@ -179,13 +193,16 @@
 
       /* 마스코트 + 말풍선 코치마크 컨테이너 */
       #mvTutCoachCard {
-        position: fixed; z-index: 825;
-        width: calc(100vw - 24px); max-width: 376px;
+        position: absolute; z-index: 825;
+        width: calc(100% - 24px); max-width: 376px;
         pointer-events: auto;
-        transition: top 0.26s cubic-bezier(0.22, 1, 0.36, 1), left 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+        will-change: left, top;
+      }
+      #mvTutCoachCard.step-glide {
+        transition: top 0.22s cubic-bezier(0.22, 1, 0.36, 1), left 0.22s cubic-bezier(0.22, 1, 0.36, 1);
       }
       @keyframes mvTutCoachPop {
-        from { opacity: 0; transform: translateY(8px) scale(0.96); }
+        from { opacity: 0; transform: translateY(6px) scale(0.97); }
         to { opacity: 1; transform: translateY(0) scale(1); }
       }
       .mv-tut-bubble-box {
@@ -193,10 +210,27 @@
         background: #FFFFFF;
         border: 2px solid #3B82A6;
         border-radius: 22px;
-        padding: 13px 14px 13px 12px;
+        padding: 12px 13px 12px 11px;
         box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
         display: flex; align-items: center; gap: 11px;
-        animation: mvTutCoachPop 0.24s ease-out;
+        animation: mvTutCoachPop 0.22s ease-out;
+      }
+
+      /* 모바일 가상 키보드가 올라왔을 때 입력창을 절대 가리지 않는 슬림 바 모드 */
+      #mvTutCoachCard.compact-kb .mv-tut-bubble-box {
+        padding: 8px 11px; border-radius: 16px; gap: 9px;
+      }
+      #mvTutCoachCard.compact-kb .mv-tut-mascot-fig {
+        width: 42px; height: 44px; border-radius: 11px;
+      }
+      #mvTutCoachCard.compact-kb .mv-tut-mascot-fig svg {
+        width: 40px; height: 40px;
+      }
+      #mvTutCoachCard.compact-kb .mv-tut-desc {
+        display: none;
+      }
+      #mvTutCoachCard.compact-kb .mv-tut-action-row {
+        margin-top: 5px;
       }
 
       /* 타겟 방향을 정확히 가리키는 말풍선 꼬리 화살표 */
@@ -224,7 +258,7 @@
         50% { transform: translateY(-4px); }
       }
       .mv-tut-mascot-fig {
-        width: 66px; height: 72px; border-radius: 16px;
+        width: 64px; height: 70px; border-radius: 16px;
         background: radial-gradient(circle at 50% 35%, #FFFDF9 0%, #F3EFE6 100%);
         border: 1px solid rgba(59, 130, 166, 0.16);
         flex-shrink: 0; overflow: hidden;
@@ -232,7 +266,7 @@
         animation: mvTutMascotBob 2.4s ease-in-out infinite;
       }
       .mv-tut-mascot-fig svg {
-        width: 64px; height: 64px; display: block;
+        width: 62px; height: 62px; display: block;
       }
 
       .mv-tut-content {
@@ -240,7 +274,7 @@
       }
       .mv-tut-meta-row {
         display: flex; justify-content: space-between; align-items: center;
-        gap: 6px; margin-bottom: 4px;
+        gap: 6px; margin-bottom: 3px;
       }
       .mv-tut-step-badge {
         font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 99px;
@@ -258,13 +292,13 @@
       }
       .mv-tut-desc {
         font-size: 12px; font-weight: 600; color: #4E5968;
-        line-height: 1.45; margin-top: 3px; word-break: keep-all;
+        line-height: 1.44; margin-top: 3px; word-break: keep-all;
       }
       .mv-tut-action-row {
-        display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px;
+        display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
       }
       .mv-tut-autofill-btn {
-        border: none; border-radius: 10px; padding: 7.5px 11px;
+        border: none; border-radius: 10px; padding: 7px 11px;
         background: linear-gradient(90deg, #FEF3C7 0%, #FDE68A 100%);
         color: #92400E; font-size: 11.5px; font-weight: 800;
         cursor: pointer; box-shadow: 0 2px 6px rgba(245, 158, 11, 0.18);
@@ -300,7 +334,6 @@
     `;
     document.body.appendChild(root);
 
-    // 암전된 바깥 영역을 누르면 스포트라이트 링이 반짝이며 눌러야 할 위치를 알려줌
     ['mvTutShieldTop', 'mvTutShieldBot', 'mvTutShieldLeft', 'mvTutShieldRight'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) {
@@ -317,11 +350,9 @@
     });
   }
 
-  // 상단 네비게이션 '?' 버튼 및 [내 정보] 탭 '이용방법 안내 다시보기' 메뉴 설치
   function ensureTutorialEntryButtons() {
     injectTutorialDomOnce();
 
-    // 1) 메인 상단 네비바 '?' 버튼 (소리 아이콘 왼쪽)
     const soundBtn = document.getElementById('btnSoundToggle');
     if (soundBtn && soundBtn.parentNode && !document.getElementById('mvBtnTopTutorial')) {
       const gBtn = document.createElement('button');
@@ -334,7 +365,6 @@
       soundBtn.parentNode.insertBefore(gBtn, soundBtn);
     }
 
-    // 2) [내 정보] 탭 설정 리스트 맨 위에 '이용방법 안내 다시보기' 추가
     const profPane = document.getElementById('tab-profile');
     if (profPane && !document.getElementById('mvBtnReplayTutorial')) {
       const settingsGrp = profPane.querySelector('.mv-settings-group');
@@ -379,6 +409,17 @@
     });
   }
 
+  function triggerBriefStepGlide() {
+    const sp = document.getElementById('mvTutSpotlight');
+    const cc = document.getElementById('mvTutCoachCard');
+    if (sp) sp.classList.add('step-glide');
+    if (cc) cc.classList.add('step-glide');
+    setTimeout(() => {
+      if (sp) sp.classList.remove('step-glide');
+      if (cc) cc.classList.remove('step-glide');
+    }, 240);
+  }
+
   function getCurrentStepConfig() {
     const btn12 = document.getElementById('btnS12');
     const btn3 = document.getElementById('btnS3');
@@ -419,8 +460,8 @@
           expr: 'expr_happy',
           title: '1·2단계 · 단어와 문장 입력 (+10 XP)',
           desc: tutState.step12FilledHint
-            ? '예시 단어와 문장이 쏙 들어갔어! 이제 바로 위 파란색 <strong>[의미 찾기]</strong> 버튼을 눌러봐!'
-            : '모르는 단어와 출처 문장을 적고 <strong>[의미 찾기]</strong>를 눌러봐! 아래 말풍선 버튼으로 예시를 자동 입력해도 돼.',
+            ? '예시 단어와 문장이 쏙 들어갔어! 이제 파란색 <strong>[의미 찾기]</strong> 버튼을 눌러봐!'
+            : '모르는 단어와 출처 문장을 적고 <strong>[의미 찾기]</strong>를 눌러봐! 아래 버튼으로 예시를 자동 입력해도 돼.',
           actionsHtml: `
             <button type="button" class="mv-tut-autofill-btn" onmousedown="event.preventDefault()" onclick="window.MadeVocaTutorial.fillStep12Sample()">
               <span>✨</span><span>${tutState.step12FilledHint ? "예시 '포용' 다시 채우기" : "예시 '포용' 자동 채우기"}</span>
@@ -440,7 +481,7 @@
           title: isAnalyzing3 ? '유의어·반의어 탐색 중 ✨' : '동별 획득! 이제 3단계로 (+10 XP)',
           desc: isAnalyzing3
             ? '국어사전과 AI로 핵심 유의어·반의어를 짝짓고 있어!'
-            : '문맥 뜻이 깔끔하게 정리됐지? 이번엔 <strong>[유의어 · 반의어 보기]</strong> 버튼을 눌러 은별을 채워보자!',
+            : '문맥 뜻이 깔끔하게 정리됐지? 이번엔 아래 <strong>[유의어 · 반의어 보기]</strong> 버튼을 눌러 은별을 채워보자!',
           actionsHtml: ''
         };
       }
@@ -468,9 +509,9 @@
           expr: hasRetryFeedback ? 'expr_wink' : (tutState.step4FilledHint ? 'expr_happy' : 'expr_angry'),
           title: hasRetryFeedback ? '살짝만 다듬어 볼까?' : '4단계 · 마스터 금별 도전! (+20 XP)',
           desc: tutState.step4FilledHint
-            ? '문장 준비 완료! 이제 바로 위 <strong>[문장 제출]</strong> 버튼을 눌러 마스터 금별을 받아보자!'
+            ? '문장 준비 완료! 이제 아래 <strong>[문장 제출]</strong> 버튼을 눌러 마스터 금별을 받아보자!'
             : (hasRetryFeedback
-              ? '위 수정 힌트를 참고해 고쳐보거나, 아래 <strong>[✨ 예시 문장 자동 채우기]</strong>로 바로 통과해 봐!'
+              ? '수정 힌트를 참고해 고쳐보거나, <strong>[✨ 예시 문장 자동 채우기]</strong>로 바로 통과해 봐!'
               : '배운 단어를 넣어 나만의 문장을 만들고 <strong>[문장 제출]</strong>을 눌러봐!'),
           actionsHtml: `
             <button type="button" class="mv-tut-autofill-btn" onmousedown="event.preventDefault()" onclick="window.MadeVocaTutorial.fillStep4Sample()">
@@ -513,9 +554,123 @@
     }
   }
 
+  function resolveStepTargetEl(cfg) {
+    if (!cfg) return null;
+    let targetEl = document.querySelector(cfg.selector);
+    if ((!targetEl || targetEl.offsetParent === null) && cfg.fallbackSelector) {
+      targetEl = document.querySelector(cfg.fallbackSelector);
+    }
+    return targetEl;
+  }
+
   // --------------------------------------------------------------------------
-  // 3. 스포트라이트 컷아웃 & 말풍선 실시간 위치 정밀 계산
+  // 3. 루트 상대 좌표계 기반 100% 무오차 측정 & 상단 텍스트 확장 자동 스크롤 보정
   // --------------------------------------------------------------------------
+  function measureSceneGeometry(targetEl) {
+    const rootEl = document.getElementById('mvTutorialRoot');
+    if (!rootEl || !targetEl) return null;
+
+    const rootRect = rootEl.getBoundingClientRect();
+    const scale = (rootEl.offsetWidth > 0 && rootRect.width > 0)
+      ? (rootRect.width / rootEl.offsetWidth)
+      : 1;
+    const rootW = rootEl.offsetWidth || Math.round((window.innerWidth || 390) / scale);
+    const rootH = rootEl.offsetHeight || Math.round((window.innerHeight || 780) / scale);
+
+    const rawRect = targetEl.getBoundingClientRect();
+
+    // 모바일 가상 키보드·주소창 이동(visualViewport.offsetTop + height)까지 정확히 반영한 실제 가시 화면 범위
+    let visTop = 0;
+    let visBot = rootH;
+    if (window.visualViewport && window.visualViewport.height > 150) {
+      const vvTop = Math.round((window.visualViewport.offsetTop - rootRect.top) / scale);
+      const vvBot = Math.round((window.visualViewport.offsetTop + window.visualViewport.height - rootRect.top) / scale);
+      if (vvBot - vvTop >= 180) {
+        visTop = Math.max(0, vvTop);
+        visBot = Math.min(rootH, vvBot);
+      }
+    }
+
+    return {
+      scale,
+      rootW,
+      rootH,
+      visTop,
+      visBot,
+      visH: Math.max(180, visBot - visTop),
+      rawLeft: (rawRect.left - rootRect.left) / scale,
+      rawTop: (rawRect.top - rootRect.top) / scale,
+      rawW: rawRect.width / scale,
+      rawH: rawRect.height / scale
+    };
+  }
+
+  // 상단 요약글(#sum12, #sum3)이나 피드백이 길어져 타겟 카드가 밀려 내려갔을 때,
+  // 타겟 카드 전체와 말풍선이 동시에 화면에 쾌적하게 들어오도록 스마트 스크롤 정렬!
+  function ensureTargetComfortablyInView(smooth) {
+    if (!tutState.active) return;
+    const cfg = getCurrentStepConfig();
+    const targetEl = resolveStepTargetEl(cfg);
+    if (!cfg || !targetEl) return;
+
+    const now = performance.now();
+    if (now - tutState.lastAutoScrollAt < 220) return;
+
+    if (tutState.step === 1 || tutState.step === 5 || tutState.step === 6) {
+      if (window.scrollY > 10) {
+        tutState.lastAutoScrollAt = now;
+        window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+      }
+      return;
+    }
+
+    const m = measureSceneGeometry(targetEl);
+    if (!m) return;
+
+    const pad = Number(cfg.pad) || 6;
+    const hy = m.rawTop - pad;
+    const hh = m.rawH + pad * 2;
+    const coachEl = document.getElementById('mvTutCoachCard');
+    const bubbleNeed = (coachEl && coachEl.offsetHeight ? coachEl.offsetHeight : 142) + 22;
+
+    // 사용자가 직접 키보드를 띄워 타이핑 중일 때는 타겟 카드가 키보드에 가려질 때만 최소 스크롤
+    if (isBuilderInputFocused()) {
+      if (hy + hh > m.visBot - 10) {
+        tutState.lastAutoScrollAt = now;
+        const delta = (hy + hh) - (m.visBot - 16);
+        window.scrollBy({ top: delta, behavior: 'smooth' });
+      }
+      return;
+    }
+
+    // Step 2(#card12): 페이지 상단 배치 -> 아래쪽에 말풍선 공간 확보
+    if (tutState.step === 2) {
+      if (hy < m.visTop + 56 || hy + hh > m.visBot - 20) {
+        tutState.lastAutoScrollAt = now;
+        const desiredTop = m.visTop + 68;
+        window.scrollBy({ top: hy - desiredTop, behavior: smooth ? 'smooth' : 'auto' });
+      }
+      return;
+    }
+
+    // Step 3(#card3) & Step 4(#card4): 위에 요약 텍스트가 길어져 내려갔더라도
+    // 타겟 카드 전체가 가시 영역 안에 들어오고 위쪽(또는 아래쪽)에 말풍선 공간(bubbleNeed)이 넉넉하도록 스크롤!
+    const spaceAbove = hy - m.visTop;
+    const spaceBelow = m.visBot - (hy + hh);
+    const targetFullyInside = (hy >= m.visTop + 12) && (hy + hh <= m.visBot - 16);
+    const hasBubbleRoom = (spaceAbove >= bubbleNeed) || (spaceBelow >= bubbleNeed);
+
+    if (!targetFullyInside || !hasBubbleRoom) {
+      tutState.lastAutoScrollAt = now;
+      // 위쪽에 말풍선(bubbleNeed)을 띄우고 바로 아래에 타겟 카드를 안정적으로 배치
+      const idealTop = m.visTop + Math.max(bubbleNeed + 8, Math.min(m.visH - hh - 28, Math.round(m.visH * 0.42)));
+      const scrollDelta = hy - idealTop;
+      if (Math.abs(scrollDelta) > 8) {
+        window.scrollBy({ top: scrollDelta, behavior: smooth ? 'smooth' : 'auto' });
+      }
+    }
+  }
+
   function renderCoachBubbleDom(cfg) {
     const card = document.getElementById('mvTutCoachCard');
     if (!card || !cfg) return;
@@ -552,26 +707,26 @@
 
     renderCoachBubbleDom(cfg);
 
-    let targetEl = document.querySelector(cfg.selector);
-    if ((!targetEl || targetEl.offsetParent === null) && cfg.fallbackSelector) {
-      targetEl = document.querySelector(cfg.fallbackSelector);
-    }
+    const targetEl = resolveStepTargetEl(cfg);
     if (!targetEl) return;
 
-    const { vw, vh, scale } = getViewportSizeCss();
-    const rawRect = targetEl.getBoundingClientRect();
+    const m = measureSceneGeometry(targetEl);
+    if (!m) return;
+
     const pad = Number(cfg.pad) || 6;
 
-    const hx = Math.max(4, Math.round(rawRect.left / scale) - pad);
-    const hy = Math.max(4, Math.round(rawRect.top / scale) - pad);
-    const hw = Math.min(vw - hx - 4, Math.round(rawRect.width / scale) + pad * 2);
-    const hh = Math.max(28, Math.min(vh - hy - 4, Math.round(rawRect.height / scale) + pad * 2));
+    // 핵심 수정: vh 기준으로 높이를 절대 찌그러뜨리지 않고 타겟 요소의 100% 실제 외곽 크기를 그대로 감쌈!
+    const hx = Math.max(4, Math.round(m.rawLeft) - pad);
+    const hy = Math.round(m.rawTop) - pad;
+    const hw = Math.min(m.rootW - hx - 4, Math.round(m.rawW) + pad * 2);
+    const hh = Math.max(32, Math.round(m.rawH) + pad * 2);
 
-    const rectKey = `${hx},${hy},${hw},${hh},${vw},${vh},${tutState.step}`;
+    const kbTight = (isBuilderInputFocused() || m.visH < 480) && (m.visH - hh < 168);
+    const rectKey = `${hx},${hy},${hw},${hh},${m.rootW},${m.rootH},${m.visTop},${m.visBot},${kbTight ? 1 : 0},${tutState.step}`;
     if (!forceRecalc && tutState.lastRectKey === rectKey) return;
     tutState.lastRectKey = rectKey;
 
-    // 1) 스포트라이트 링 이동
+    // 1) 스포트라이트 링 이동 (타겟 카드 100% 전체 영역 감싸기)
     const sp = document.getElementById('mvTutSpotlight');
     if (sp) {
       sp.style.left = hx + 'px';
@@ -581,44 +736,55 @@
       sp.style.borderRadius = (cfg.radius || 18) + 'px';
     }
 
-    // 2) 4방향 터치 차단 실드 정렬 (타겟 구멍 내부는 터치 100% 통과!)
+    // 2) 4방향 터치 차단 실드 정렬 (타겟 구멍 내부는 입력칸·제출버튼 모두 터치 100% 통과!)
     const sTop = document.getElementById('mvTutShieldTop');
     const sBot = document.getElementById('mvTutShieldBot');
     const sLeft = document.getElementById('mvTutShieldLeft');
     const sRight = document.getElementById('mvTutShieldRight');
-    const fullH = Math.max(vh, document.documentElement.clientHeight || vh);
 
-    if (sTop) { sTop.style.cssText = `left:0;top:0;width:${vw}px;height:${Math.max(0, hy)}px;`; }
-    if (sBot) { sBot.style.cssText = `left:0;top:${hy + hh}px;width:${vw}px;height:${Math.max(0, fullH - (hy + hh))}px;`; }
-    if (sLeft) { sLeft.style.cssText = `left:0;top:${hy}px;width:${Math.max(0, hx)}px;height:${hh}px;`; }
-    if (sRight) { sRight.style.cssText = `left:${hx + hw}px;top:${hy}px;width:${Math.max(0, vw - (hx + hw))}px;height:${hh}px;`; }
+    const clampTopH = Math.max(0, hy);
+    const botStart = Math.max(0, hy + hh);
+    const middleTop = Math.max(0, hy);
+    const middleH = Math.max(0, Math.min(m.rootH, hy + hh) - middleTop);
 
-    // 3) 마스코트 말풍선 위치 (타겟 위/아래 여유 공간 자동 비교 + 꼬리 화살표 X좌표 정렬)
+    if (sTop) { sTop.style.cssText = `left:0;top:0;width:${m.rootW}px;height:${clampTopH}px;`; }
+    if (sBot) { sBot.style.cssText = `left:0;top:${botStart}px;width:${m.rootW}px;height:${Math.max(0, m.rootH - botStart)}px;`; }
+    if (sLeft) { sLeft.style.cssText = `left:0;top:${middleTop}px;width:${Math.max(0, hx)}px;height:${middleH}px;`; }
+    if (sRight) { sRight.style.cssText = `left:${hx + hw}px;top:${middleTop}px;width:${Math.max(0, m.rootW - (hx + hw))}px;height:${middleH}px;`; }
+
+    // 3) 마스코트 말풍선 위치 (타겟 카드를 절대 덮지 않도록 위/아래 여유 공간 비교 후 정밀 배치)
     const coachCard = document.getElementById('mvTutCoachCard');
     const arrowEl = document.getElementById('mvTutTailArrow');
     if (!coachCard) return;
 
-    const cardW = Math.min(vw - 24, 376);
+    coachCard.classList.toggle('compact-kb', kbTight);
+
+    const cardW = Math.min(m.rootW - 24, 376);
     coachCard.style.width = cardW + 'px';
-    const cardH = coachCard.offsetHeight || 132;
+    const cardH = coachCard.offsetHeight || (kbTight ? 64 : 138);
 
     const targetCenterX = hx + hw / 2;
-    const leftPos = Math.max(12, Math.min(vw - cardW - 12, Math.round(targetCenterX - cardW / 2)));
+    const leftPos = Math.max(12, Math.min(m.rootW - cardW - 12, Math.round(targetCenterX - cardW / 2)));
     coachCard.style.left = leftPos + 'px';
 
-    const spaceBelow = vh - (hy + hh);
-    const spaceAbove = hy;
-    let placeBelow = (spaceBelow >= cardH + 22) || (spaceBelow >= spaceAbove);
+    const spaceAbove = hy - m.visTop;
+    const spaceBelow = m.visBot - (hy + hh);
+    const placeBelow = (spaceBelow >= cardH + 20) || (spaceBelow > spaceAbove);
 
     let topPos;
     if (placeBelow) {
-      topPos = Math.min(vh - cardH - 10, hy + hh + 14);
+      // 타겟 바로 아래 배치 (절대 타겟 안쪽으로 침범하지 않음)
+      topPos = hy + hh + 13;
       if (arrowEl) arrowEl.className = 'mv-tut-arrow top';
     } else {
-      topPos = Math.max(10, hy - cardH - 14);
+      // 타겟 바로 위 배치 (절대 타겟 안쪽으로 침범하지 않음)
+      topPos = Math.max(m.visTop + 6, hy - cardH - 13);
+      if (topPos + cardH > hy - 6) {
+        topPos = hy - cardH - 8;
+      }
       if (arrowEl) arrowEl.className = 'mv-tut-arrow bottom';
     }
-    coachCard.style.top = Math.max(8, topPos) + 'px';
+    coachCard.style.top = Math.round(topPos) + 'px';
 
     if (arrowEl) {
       const arrowX = Math.max(26, Math.min(cardW - 26, Math.round(targetCenterX - leftPos)));
@@ -626,12 +792,39 @@
     }
   }
 
-  function scrollTargetSmoothly(selector) {
-    const el = document.querySelector(selector);
-    if (!el) return;
-    try {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    } catch (e) {}
+  // 튜토리얼이 켜져 있는 동안에만 작동하는 초경량 60fps 위치 동기화 루프
+  function startRealtimeTrackingLoop() {
+    if (tutState.rafId) cancelAnimationFrame(tutState.rafId);
+    const tick = () => {
+      if (!tutState.active) {
+        tutState.rafId = null;
+        return;
+      }
+      // 빌더 본문 높이가 동적으로 늘어났는지(요약문·피드백 렌더링 등) 즉시 감지하여 자동 스크롤 보정
+      const bBody = document.querySelector('#screen-builder .builder-body');
+      if (bBody && document.getElementById('screen-builder').classList.contains('active')) {
+        const curH = bBody.scrollHeight;
+        if (curH !== tutState.lastBuilderBodyH) {
+          tutState.lastBuilderBodyH = curH;
+          ensureTargetComfortablyInView(true);
+        }
+      }
+      updateSpotlightPosition(false);
+      tutState.rafId = requestAnimationFrame(tick);
+    };
+    tutState.rafId = requestAnimationFrame(tick);
+
+    if (typeof ResizeObserver !== 'undefined' && !tutState.resizeObs) {
+      tutState.resizeObs = new ResizeObserver(() => {
+        if (!tutState.active) return;
+        tutState.lastRectKey = '';
+        updateSpotlightPosition(true);
+      });
+      ['#screen-builder .builder-body', '#card12', '#card3', '#card4'].forEach((sel) => {
+        const el = document.querySelector(sel);
+        if (el) tutState.resizeObs.observe(el);
+      });
+    }
   }
 
   // --------------------------------------------------------------------------
@@ -647,85 +840,96 @@
     const btn4 = document.getElementById('btnS4');
     const item = (typeof curItem !== 'undefined') ? curItem : null;
 
-    // Step 1 -> Step 2: 사용자가 '+' 버튼을 눌러 #screen-builder 로 진입했을 때
+    // Step 1 -> Step 2: '+' 버튼을 눌러 #screen-builder 진입
     if (tutState.step === 1 && isBuilderActive) {
       tutState.step = 2;
       tutState.step12FilledHint = false;
       tutState.lastRectKey = '';
+      triggerBriefStepGlide();
       playCoachSound('STEP');
-      setTimeout(() => updateSpotlightPosition(true), 120);
+      ensureTargetComfortablyInView(false);
+      updateSpotlightPosition(true);
       return;
     }
 
-    // Step 2~4 도중 사용자가 수동으로 목록으로 빠져나간 경우 안전 종료
+    // Step 2~4 도중 수동으로 목록으로 나간 경우 안전 종료
     if (tutState.step >= 2 && tutState.step <= 4 && isListActive) {
       stopTutorialOverlay(false);
       if (typeof window.showToast === 'function') {
         window.showToast('이용방법 안내를 잠시 닫았어요. 상단 [?] 버튼으로 언제든 다시 볼 수 있습니다!');
       }
+      if (typeof window.flushPendingLeagueCeremony === 'function') {
+        window.flushPendingLeagueCeremony();
+      }
       return;
     }
 
-    // Step 2 -> Step 3: 1·2단계 의미 찾기 완료 (BRONZE 달성 & 버튼 로딩 종료)
+    // Step 2 -> Step 3: 1·2단계 의미 찾기 완료 (BRONZE 달성)
     if (tutState.step === 2 && isBuilderActive && item && item.star === 'BRONZE' && btn12 && !btn12.disabled) {
       tutState.transitionLock = true;
       clearPulseClasses();
+      blurActiveBuilderInput();
       setTimeout(() => {
         tutState.step = 3;
         tutState.transitionLock = false;
         tutState.lastRectKey = '';
-        scrollTargetSmoothly('#card3');
-        setTimeout(() => updateSpotlightPosition(true), 240);
-      }, 420);
+        triggerBriefStepGlide();
+        ensureTargetComfortablyInView(true);
+        updateSpotlightPosition(true);
+      }, 360);
       return;
     }
 
-    // Step 3 -> Step 4: 3단계 유의어·반의어 확인 완료 (SILVER 달성 & 버튼 로딩 종료)
+    // Step 3 -> Step 4: 3단계 유의어·반의어 완료 (SILVER 달성)
     if (tutState.step === 3 && isBuilderActive && item && item.star === 'SILVER' && btn3 && !btn3.disabled) {
       tutState.transitionLock = true;
       clearPulseClasses();
+      blurActiveBuilderInput();
       setTimeout(() => {
+        blurActiveBuilderInput();
         tutState.step = 4;
         tutState.step4FilledHint = false;
         tutState.transitionLock = false;
         tutState.lastRectKey = '';
-        scrollTargetSmoothly('#card4');
-        setTimeout(() => updateSpotlightPosition(true), 240);
-      }, 420);
+        triggerBriefStepGlide();
+        ensureTargetComfortablyInView(true);
+        updateSpotlightPosition(true);
+      }, 360);
       return;
     }
 
-    // Step 4 -> Step 5: 4단계 나만의 문장 통과! 마스터 금별(GOLD) 달성!
+    // Step 4 -> Step 5: 4단계 마스터 금별(GOLD) 달성!
     if (tutState.step === 4 && isBuilderActive && item && item.star === 'GOLD' && btn4 && !btn4.disabled) {
       tutState.transitionLock = true;
       clearPulseClasses();
+      blurActiveBuilderInput();
       playCoachSound('FINISH');
       setTimeout(() => {
         tutState.step = 5;
         tutState.transitionLock = false;
         tutState.lastRectKey = '';
+        triggerBriefStepGlide();
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        setTimeout(() => updateSpotlightPosition(true), 260);
-      }, 750);
+        updateSpotlightPosition(true);
+      }, 720);
       return;
     }
 
-    // Step 5 -> Step 6: '← 목록' 버튼을 눌러 #screen-list 로 복귀했을 때
+    // Step 5 -> Step 6: '← 목록' 버튼을 눌러 #screen-list 복귀
     if (tutState.step === 5 && isListActive) {
       tutState.step = 6;
       tutState.lastRectKey = '';
       markTutorialCompleted(getMyUid());
+      triggerBriefStepGlide();
       playCoachSound('STEP');
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      setTimeout(() => updateSpotlightPosition(true), 180);
+      updateSpotlightPosition(true);
       return;
     }
-
-    updateSpotlightPosition(false);
   }
 
   // --------------------------------------------------------------------------
-  // 5. 말풍선 내부 [✨ 예시 자동 채우기] 도우미 (직접 타이핑한 단어도 맞춤형 문장 지원!)
+  // 5. 말풍선 내부 [✨ 예시 자동 채우기] 도우미
   // --------------------------------------------------------------------------
   function fillStep12Sample() {
     const inpW = document.getElementById('inpW');
@@ -733,6 +937,7 @@
     const btn12 = document.getElementById('btnS12');
     if (!inpW || !inpSrc) return;
 
+    blurActiveBuilderInput();
     inpW.value = SAMPLE_DATA.word;
     inpSrc.value = SAMPLE_DATA.sourceSentence;
     inpW.dispatchEvent(new Event('input', { bubbles: true }));
@@ -742,6 +947,7 @@
     tutState.lastRectKey = '';
     if (btn12) btn12.classList.add('mv-tut-btn-pulse');
     playCoachSound('FILL');
+    ensureTargetComfortablyInView(true);
     updateSpotlightPosition(true);
   }
 
@@ -775,6 +981,7 @@
     const btn4 = document.getElementById('btnS4');
     if (!inpMy) return;
 
+    blurActiveBuilderInput();
     inpMy.value = buildSmartStep4SampleSentence();
     inpMy.dispatchEvent(new Event('input', { bubbles: true }));
 
@@ -782,17 +989,23 @@
     tutState.lastRectKey = '';
     if (btn4) btn4.classList.add('mv-tut-btn-pulse');
     playCoachSound('FILL');
-    updateSpotlightPosition(true);
+    setTimeout(() => {
+      ensureTargetComfortablyInView(true);
+      updateSpotlightPosition(true);
+    }, 60);
   }
 
   // --------------------------------------------------------------------------
-  // 6. 튜토리얼 시작 · 건너뛰기 · 완료 · 최초 로그인 자동 감지
+  // 6. 튜토리얼 시작 · 건너뛰기 · 완료 · 주간리그 하이라이트 순서 연동
   // --------------------------------------------------------------------------
   function startMadeVocaTutorial(isManualReplay) {
     ensureTutorialEntryButtons();
     if (typeof myUser === 'undefined' || !myUser || !myUser.userId) return;
 
-    // 열려 있는 다른 모달이 있으면 닫고 내 단어장 메인 탭으로 정렬
+    // 만약 주간리그 Top 3 하이라이트나 3D 의상실이 열려 있었다면 즉시 닫고 튜토리얼 종료 후로 연기!
+    if (typeof window.deferOpenLeagueCeremony === 'function') {
+      window.deferOpenLeagueCeremony();
+    }
     if (typeof window.isAvatarStudioOpen === 'function' && window.isAvatarStudioOpen()) {
       window.closeAvatarStudio();
     }
@@ -805,21 +1018,25 @@
     window.scrollTo(0, 0);
 
     clearPulseClasses();
+    tutState.pendingAutoStart = false;
     tutState.active = true;
     tutState.step = 1;
     tutState.step12FilledHint = false;
     tutState.step4FilledHint = false;
     tutState.transitionLock = false;
     tutState.lastRectKey = '';
+    tutState.lastBuilderBodyH = 0;
 
+    document.body.classList.add('mv-tut-body-pad');
     const root = document.getElementById('mvTutorialRoot');
     if (root) root.classList.add('open');
 
     if (tutState.syncInterval) clearInterval(tutState.syncInterval);
-    tutState.syncInterval = setInterval(evaluateStepTransitions, 140);
+    tutState.syncInterval = setInterval(evaluateStepTransitions, 120);
+    startRealtimeTrackingLoop();
 
     playCoachSound('STEP');
-    setTimeout(() => updateSpotlightPosition(true), 80);
+    setTimeout(() => updateSpotlightPosition(true), 60);
 
     if (isManualReplay && typeof window.showToast === 'function') {
       window.showToast('✨ 마스코트와 함께 첫 단어 마스터 가이드를 시작합니다!');
@@ -828,13 +1045,23 @@
 
   function stopTutorialOverlay(markDone) {
     tutState.active = false;
+    tutState.pendingAutoStart = false;
     tutState.step = 0;
     tutState.transitionLock = false;
     clearPulseClasses();
+    document.body.classList.remove('mv-tut-body-pad');
 
     if (tutState.syncInterval) {
       clearInterval(tutState.syncInterval);
       tutState.syncInterval = null;
+    }
+    if (tutState.rafId) {
+      cancelAnimationFrame(tutState.rafId);
+      tutState.rafId = null;
+    }
+    if (tutState.resizeObs) {
+      tutState.resizeObs.disconnect();
+      tutState.resizeObs = null;
     }
     const root = document.getElementById('mvTutorialRoot');
     if (root) root.classList.remove('open');
@@ -849,6 +1076,10 @@
     if (typeof window.showToast === 'function') {
       window.showToast('가이드를 건너뛰었어요. 상단 [?] 버튼이나 [내 정보]에서 언제든 다시 볼 수 있어요!');
     }
+    // 일반 화면(#screen-list)에 있거나 복귀하는 즉시 보류 중이던 주간리그 Top 3 하이라이트가 이어서 실행됨
+    if (typeof window.flushPendingLeagueCeremony === 'function') {
+      window.flushPendingLeagueCeremony();
+    }
   }
 
   function completeTutorial() {
@@ -856,7 +1087,11 @@
     playCoachSound('FINISH');
     if (typeof window.fireConfetti === 'function') window.fireConfetti(false);
     if (typeof window.showToast === 'function') {
-      window.showToast('🎉 환영합니다! 이제 메이드보카에서 어휘력을 키워보세요!');
+      window.showToast('🎉 첫 단어 마스터 완료! 이제 메이드보카에서 어휘력을 키워보세요!');
+    }
+    // 튜토리얼이 완전히 끝나고 일반 화면으로 넘어왔으므로 보류 중이던 주간리그 1·2·3순위 영상 실행!
+    if (typeof window.flushPendingLeagueCeremony === 'function') {
+      window.flushPendingLeagueCeremony();
     }
   }
 
@@ -865,65 +1100,80 @@
     if (typeof window.openAvatarStudio === 'function') {
       window.openAvatarStudio('CLOSET');
     }
+    // 3D 의상실이 닫히고 일반 화면으로 돌아올 때 주간리그 하이라이트가 실행되도록 큐 깨우기
+    if (typeof window.flushPendingLeagueCeremony === 'function') {
+      window.flushPendingLeagueCeremony();
+    }
   }
 
-  // 최초 가입/접속 학생(직접 만든 단어가 0개이고 튜토리얼 미완료 시) 오프닝 영상 종료 직후 자동 실행!
+  // 최초 가입/접속 학생: 오프닝 영상 직후 튜토리얼을 최우선 실행하고 주간리그 하이라이트는 뒤로 미룸!
   function scheduleFirstTimeAutoTutorial() {
     const uid = getMyUid();
     if (!uid || tutState.autoCheckDoneForUser === uid) return;
     tutState.autoCheckDoneForUser = uid;
 
-    if (hasCompletedTutorial(uid)) return;
-    const nonCsvWords = (typeof myWords !== 'undefined' && Array.isArray(myWords))
-      ? myWords.filter((w) => !w.isCsv)
-      : [];
-    if (nonCsvWords.length > 0) return;
+    if (!shouldAutoRunTutorialNow()) {
+      tutState.pendingAutoStart = false;
+      return;
+    }
 
+    tutState.pendingAutoStart = true;
     if (tutState.autoLaunchTimer) clearInterval(tutState.autoLaunchTimer);
     let waited = 0;
-    tutState.autoLaunchTimer = setInterval(() => {
-      waited += 400;
-      if (waited > 60000) {
-        clearInterval(tutState.autoLaunchTimer);
-        tutState.autoLaunchTimer = null;
-        return;
-      }
-      const listScr = document.getElementById('screen-list');
-      const openVid = document.getElementById('openingVideoOverlay');
-      const profMd = document.getElementById('firstProfileModal');
-      const cerOv = document.getElementById('weeklyCeremonyOverlay');
 
-      const ready = Boolean(listScr && listScr.classList.contains('active')) &&
-        !(openVid && openVid.classList.contains('open')) &&
-        !(profMd && profMd.classList.contains('open')) &&
-        !(cerOv && cerOv.classList.contains('open'));
+    // checkAndPlayFirstOpening() 호출 직후 오프닝 영상이 열릴 시간을 260ms 보장한 뒤 감시 시작
+    setTimeout(() => {
+      tutState.autoLaunchTimer = setInterval(() => {
+        waited += 300;
+        if (waited > 60000) {
+          tutState.pendingAutoStart = false;
+          clearInterval(tutState.autoLaunchTimer);
+          tutState.autoLaunchTimer = null;
+          return;
+        }
+        const listScr = document.getElementById('screen-list');
+        const openVid = document.getElementById('openingVideoOverlay');
+        const profMd = document.getElementById('firstProfileModal');
 
-      if (ready) {
-        clearInterval(tutState.autoLaunchTimer);
-        tutState.autoLaunchTimer = null;
-        setTimeout(() => {
-          if (!tutState.active && !hasCompletedTutorial(getMyUid())) {
+        const ready = Boolean(listScr && listScr.classList.contains('active')) &&
+          !(openVid && openVid.classList.contains('open')) &&
+          !(profMd && profMd.classList.contains('open'));
+
+        if (ready) {
+          clearInterval(tutState.autoLaunchTimer);
+          tutState.autoLaunchTimer = null;
+          if (!tutState.active && shouldAutoRunTutorialNow()) {
             startMadeVocaTutorial(false);
+          } else {
+            tutState.pendingAutoStart = false;
           }
-        }, 420);
-      }
-    }, 400);
+        }
+      }, 300);
+    }, 260);
   }
 
   function bindTutorialHooks() {
     ensureTutorialEntryButtons();
 
-    window.addEventListener('resize', () => { if (tutState.active) updateSpotlightPosition(true); });
-    window.addEventListener('scroll', () => { if (tutState.active) updateSpotlightPosition(true); }, true);
+    const forceSync = () => {
+      if (tutState.active) {
+        tutState.lastRectKey = '';
+        updateSpotlightPosition(true);
+      }
+    };
+    window.addEventListener('resize', forceSync);
+    window.addEventListener('scroll', forceSync, true);
     if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', () => {
-        if (tutState.active) updateSpotlightPosition(true);
-      });
+      window.visualViewport.addEventListener('resize', forceSync);
+      window.visualViewport.addEventListener('scroll', forceSync);
     }
 
     if (typeof window.setupUserView === 'function' && !window.setupUserView.__mvTutorialHooked) {
       const origSetup = window.setupUserView;
       const wrappedSetup = function () {
+        // league.js보다 먼저 pendingAutoStart 플래그를 세워 주간리그 하이라이트가 튜토리얼보다 먼저 뜨지 못하게 선제 차단!
+        tutState.autoCheckDoneForUser = '';
+        tutState.pendingAutoStart = shouldAutoRunTutorialNow();
         const res = origSetup.apply(this, arguments);
         ensureTutorialEntryButtons();
         scheduleFirstTimeAutoTutorial();
@@ -944,7 +1194,6 @@
       window.switchMainTab = wrappedSwitch;
     }
 
-    // 이미 로그인된 상태라면 즉시 점검
     if (getMyUid()) {
       scheduleFirstTimeAutoTutorial();
     }
@@ -958,7 +1207,10 @@
     finishAndOpen3D,
     fillStep12Sample,
     fillStep4Sample,
-    isActive: function () { return tutState.active; }
+    isActive: function () { return tutState.active; },
+    isBlockingCeremony: function () {
+      return Boolean(tutState.active || tutState.pendingAutoStart || shouldAutoRunTutorialNow());
+    }
   };
 
   if (document.readyState === 'loading') {

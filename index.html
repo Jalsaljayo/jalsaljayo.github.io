@@ -52,12 +52,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v11') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v12') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261203_tut9', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261203_fix10', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -807,7 +807,7 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261203_tut9">
+  <link rel="stylesheet" href="./theme.css?v=20261203_fix10">
 </head>
 <body>
 
@@ -4855,7 +4855,9 @@
 
       btn.disabled = false; btn.innerText = 'AI · 사전으로 유의어·반의어 확인하기';
       playRewardSound('SILVER'); fireConfetti(false); syncBuilder();
-      document.getElementById('inpMy').focus();
+      if (!(window.MadeVocaTutorial && typeof window.MadeVocaTutorial.isActive === 'function' && window.MadeVocaTutorial.isActive())) {
+        document.getElementById('inpMy').focus();
+      }
       showToast(`3단계 유의어·반의어 확인 완료 (+${XP_STEP3_DIRECT} XP)`);
 
       await sb.from('words').update({
@@ -6993,13 +6995,13 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261203_tut9"></script>
-  <script src="./avatar-3d-core.js?v=20261203_tut9"></script>
-  <script src="./avatar-3d-parts.js?v=20261203_tut9"></script>
-  <script src="./avatar-gacha.js?v=20261203_tut9"></script>
-  <script src="./league.js?v=20261203_tut9"></script>
-  <script src="./ui-minimal.js?v=20261203_tut9"></script>
-  <script src="./avatar-ui.js?v=20261203_tut9"></script>
-  <script src="./tutorial.js?v=20261203_tut9"></script>
+  <script src="./avatar-parts.js?v=20261203_fix10"></script>
+  <script src="./avatar-3d-core.js?v=20261203_fix10"></script>
+  <script src="./avatar-3d-parts.js?v=20261203_fix10"></script>
+  <script src="./avatar-gacha.js?v=20261203_fix10"></script>
+  <script src="./league.js?v=20261203_fix10"></script>
+  <script src="./ui-minimal.js?v=20261203_fix10"></script>
+  <script src="./avatar-ui.js?v=20261203_fix10"></script>
+  <script src="./tutorial.js?v=20261203_fix10"></script>
 </body>
 </html>

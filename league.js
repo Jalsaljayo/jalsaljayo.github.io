@@ -876,12 +876,7 @@
       renderWeeklyLeagueBoard(data);
 
       if (data && data.lastCeremony && data.lastCeremony.seen === false) {
-        setTimeout(() => {
-          const openingOv = document.getElementById('openingVideoOverlay');
-          if (!openingOv || !openingOv.classList.contains('open')) {
-            window.openWeeklyCeremonyModal(data.lastCeremony, false);
-          }
-        }, 350);
+        queueAutoWeeklyCeremony(data.lastCeremony);
       }
     } catch (err) {
       if (box) {
@@ -896,6 +891,91 @@
     }
   };
 
+  // -------------------------------------------------------------------------
+  // 주간 리그 Top 3 하이라이트 자동 재생 우선순위 큐
+  // (오프닝 영상 -> 첫 단어 튜토리얼 완주 -> 일반 메인 화면(#screen-list) 복귀 후 실행 보장!)
+  // -------------------------------------------------------------------------
+  let pendingAutoCeremony = null;
+  let pendingCeremonyTimer = null;
+  let ceremonyReadyStreak = 0;
+
+  function canPlayAutoCeremonyNow() {
+    if (!pendingAutoCeremony || pendingAutoCeremony.seen === true) return false;
+
+    const cerOv = document.getElementById('weeklyCeremonyOverlay');
+    if (cerOv && cerOv.classList.contains('open')) return false;
+
+    const openOv = document.getElementById('openingVideoOverlay');
+    if (openOv && openOv.classList.contains('open')) return false;
+
+    const profMd = document.getElementById('firstProfileModal');
+    if (profMd && profMd.classList.contains('open')) return false;
+
+    // 튜토리얼 모듈 로드 전이거나, 튜토리얼 대기/진행 중이면 무조건 보류!
+    if (!window.MadeVocaTutorial) return false;
+    if (typeof window.MadeVocaTutorial.isBlockingCeremony === 'function' && window.MadeVocaTutorial.isBlockingCeremony()) {
+      return false;
+    }
+
+    // 3D 의상실이나 소환 무대가 열려 있을 때도 닫히고 일반 화면으로 나올 때까지 대기
+    if (typeof window.isAvatarStudioOpen === 'function' && window.isAvatarStudioOpen()) return false;
+    if (window.MadeVocaGacha && typeof window.MadeVocaGacha.isOpen === 'function' && window.MadeVocaGacha.isOpen()) return false;
+
+    // 반드시 단어 학습(#screen-builder)이 아닌 일반 메인 화면(#screen-list)일 때만 재생
+    const listScr = document.getElementById('screen-list');
+    if (!listScr || !listScr.classList.contains('active')) return false;
+
+    return true;
+  }
+
+  function queueAutoWeeklyCeremony(ceremonyObj) {
+    if (!ceremonyObj || ceremonyObj.seen === true) return;
+    pendingAutoCeremony = ceremonyObj;
+    ceremonyReadyStreak = 0;
+
+    if (pendingCeremonyTimer) return;
+    pendingCeremonyTimer = setInterval(() => {
+      if (!pendingAutoCeremony || pendingAutoCeremony.seen === true) {
+        clearInterval(pendingCeremonyTimer);
+        pendingCeremonyTimer = null;
+        return;
+      }
+      if (canPlayAutoCeremonyNow()) {
+        ceremonyReadyStreak += 1;
+        // 연속 2회(약 0.6초) 일반 메인 화면에서 안정 상태가 확인되면 부드럽게 재생
+        if (ceremonyReadyStreak >= 2) {
+          const targetCer = pendingAutoCeremony;
+          pendingAutoCeremony = null;
+          clearInterval(pendingCeremonyTimer);
+          pendingCeremonyTimer = null;
+          window.openWeeklyCeremonyModal(targetCer, false);
+        }
+      } else {
+        ceremonyReadyStreak = 0;
+      }
+    }, 320);
+  }
+
+  // 만약 튜토리얼 수동 시작 시 하이라이트 창이 떠 있었다면 닫고 튜토리얼 종료 후로 연기
+  window.deferOpenLeagueCeremony = function () {
+    clearCeremonyTimers();
+    const cerOv = document.getElementById('weeklyCeremonyOverlay');
+    if (cerOv && cerOv.classList.contains('open')) {
+      cerOv.classList.remove('open');
+      if (!activeCeremonyIsPreview && leagueCache && leagueCache.lastCeremony && !leagueCache.lastCeremony.seen) {
+        queueAutoWeeklyCeremony(leagueCache.lastCeremony);
+      }
+    }
+  };
+
+  window.flushPendingLeagueCeremony = function () {
+    if (pendingAutoCeremony && pendingAutoCeremony.seen === false) {
+      queueAutoWeeklyCeremony(pendingAutoCeremony);
+    } else if (leagueCache && leagueCache.lastCeremony && leagueCache.lastCeremony.seen === false) {
+      queueAutoWeeklyCeremony(leagueCache.lastCeremony);
+    }
+  };
+
   function hookPostLoginCeremonyCheck() {
     if (typeof window.setupUserView === 'function' && !window.setupUserView.__leagueWrapped) {
       const origSetup = window.setupUserView;
@@ -907,20 +987,16 @@
         const uid = (typeof myUser !== 'undefined' && myUser && myUser.userId) ? myUser.userId : '';
         if (uid && checkedAutoCeremonyUser !== uid && typeof sb !== 'undefined') {
           checkedAutoCeremonyUser = uid;
-          sb.rpc('get_my_weekly_league_dashboard').then(({ data, error }) => {
-            if (!error && data) {
-              leagueCache = data;
-              if (data.lastCeremony && data.lastCeremony.seen === false) {
-                const waitOpening = setInterval(() => {
-                  const ov = document.getElementById('openingVideoOverlay');
-                  if (!ov || !ov.classList.contains('open')) {
-                    clearInterval(waitOpening);
-                    window.openWeeklyCeremonyModal(data.lastCeremony, false);
-                  }
-                }, 500);
+          setTimeout(() => {
+            sb.rpc('get_my_weekly_league_dashboard').then(({ data, error }) => {
+              if (!error && data) {
+                leagueCache = data;
+                if (data.lastCeremony && data.lastCeremony.seen === false) {
+                  queueAutoWeeklyCeremony(data.lastCeremony);
+                }
               }
-            }
-          }).catch(() => {});
+            }).catch(() => {});
+          }, 500);
         }
         return res;
       };
