@@ -48,8 +48,18 @@
         document.head.appendChild(adScript);
 
         if ('serviceWorker' in navigator && location.protocol === 'https:') {
+          // 예전 캐시(v1~v7)가 새 디자인·룰렛 파일을 가로채지 못하도록 즉시 정리
+          if (window.caches && typeof window.caches.keys === 'function') {
+            window.caches.keys().then(function(keys) {
+              keys.forEach(function(k) {
+                if (k !== 'madevoca-pwa-v8') window.caches.delete(k).catch(function() {});
+              });
+            }).catch(function() {});
+          }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js').catch(function() {});
+            navigator.serviceWorker.register('./sw.js?v=20261202_hd6', { updateViaCache: 'none' })
+              .then(function(reg) { reg.update().catch(function() {}); })
+              .catch(function() {});
           });
         }
       }
@@ -797,7 +807,7 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css">
+  <link rel="stylesheet" href="./theme.css?v=20261202_hd6">
 </head>
 <body>
 
@@ -1760,6 +1770,10 @@
           }).catch(function() {});
         }
         appPlugin.addListener('backButton', function() {
+          if (window.MadeVocaGacha && typeof window.MadeVocaGacha.isOpen === 'function' && window.MadeVocaGacha.isOpen()) {
+            window.MadeVocaGacha.closeStage();
+            return;
+          }
           const cerOv = document.getElementById('weeklyCeremonyOverlay');
           if (cerOv && cerOv.classList.contains('open') && typeof window.finishWeeklyCeremonyModal === 'function') {
             window.finishWeeklyCeremonyModal();
@@ -6971,9 +6985,10 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js"></script>
-  <script src="./league.js"></script>
-  <script src="./ui-minimal.js"></script>
-  <script src="./avatar-ui.js"></script>
+  <script src="./avatar-parts.js?v=20261202_hd6"></script>
+  <script src="./avatar-gacha.js?v=20261202_hd6"></script>
+  <script src="./league.js?v=20261202_hd6"></script>
+  <script src="./ui-minimal.js?v=20261202_hd6"></script>
+  <script src="./avatar-ui.js?v=20261202_hd6"></script>
 </body>
 </html>

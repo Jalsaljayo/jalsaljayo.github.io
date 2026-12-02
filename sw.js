@@ -1,11 +1,12 @@
-const CACHE_NAME = 'madevoca-pwa-v6';
+const CACHE_NAME = 'madevoca-pwa-v8';
 const PRECACHE_ASSETS = [
   './index.html',
-  './theme.css',
-  './avatar-parts.js',
-  './league.js',
-  './ui-minimal.js',
-  './avatar-ui.js',
+  './theme.css?v=20261202_hd6',
+  './avatar-parts.js?v=20261202_hd6',
+  './avatar-gacha.js?v=20261202_hd6',
+  './league.js?v=20261202_hd6',
+  './ui-minimal.js?v=20261202_hd6',
+  './avatar-ui.js?v=20261202_hd6',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
@@ -31,9 +32,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  // CSS · JS 모듈: 브라우저 디스크 캐시(max-age)까지 우회하여 항상 최신 서버 파일 우선 조회
   if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css')) {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-cache' })
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
@@ -46,9 +48,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // HTML 문서: 항상 최신본 우선 조회, 오프라인일 때만 캐시 폴백
   if (event.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname === '/') {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-cache' })
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
