@@ -1,12 +1,14 @@
-const CACHE_NAME = 'madevoca-pwa-v9';
+const CACHE_NAME = 'madevoca-pwa-v10';
 const PRECACHE_ASSETS = [
   './index.html',
-  './theme.css?v=20261202_hd7',
-  './avatar-parts.js?v=20261202_hd7',
-  './avatar-gacha.js?v=20261202_hd7',
-  './league.js?v=20261202_hd7',
-  './ui-minimal.js?v=20261202_hd7',
-  './avatar-ui.js?v=20261202_hd7',
+  './theme.css?v=20261203_3d8',
+  './avatar-parts.js?v=20261203_3d8',
+  './avatar-3d-core.js?v=20261203_3d8',
+  './avatar-3d-parts.js?v=20261203_3d8',
+  './avatar-gacha.js?v=20261203_3d8',
+  './league.js?v=20261203_3d8',
+  './ui-minimal.js?v=20261203_3d8',
+  './avatar-ui.js?v=20261203_3d8',
   './assets/avatar/expr_default.webp?v=20261202_hd7',
   './assets/avatar/tarot_back.webp?v=20261202_hd7',
   './manifest.json',
@@ -34,7 +36,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // 대용량 비디오(.mp4)는 Range 스트리밍이 깨지지 않도록 브라우저 기본 네트워크 처리
   if (url.pathname.endsWith('.mp4')) return;
 
   if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css')) {
