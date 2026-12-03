@@ -141,7 +141,7 @@
       }
       .btn-ceremony-pill {
         padding: 8px 13px; border-radius: 99px; border: none;
-        background: #191F28; color: #FDE68A;
+        background: var(--primary-soft); color: var(--primary-dark);
         font-size: 12px; font-weight: 800; cursor: pointer;
         display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
         transition: transform 0.12s ease, opacity 0.15s ease;
@@ -619,7 +619,7 @@
         `<span style="color:#E2E8F0;">${oldMeta.name} 유지권 ━</span>`
       }`;
     } else if (ceremonyObj.outcome === 'PROMOTE' && newMeta.id > oldMeta.id) {
-      outcomeHeadline = `🎉 최종 <strong>${ceremonyObj.myFinalRank}위</strong> · <strong style="color:#FDE047;">${newMeta.name} 승급 ▲</strong>`;
+      outcomeHeadline = `최종 <strong>${ceremonyObj.myFinalRank}위</strong> · <strong style="color:#FDE047;">${newMeta.name} 승급 ▲</strong>`;
     } else if (ceremonyObj.outcome === 'DEMOTE' && newMeta.id < oldMeta.id) {
       outcomeHeadline = `최종 <strong>${ceremonyObj.myFinalRank}위</strong> · 이번 주 <strong>${newMeta.name}</strong> 재도전`;
     } else {
@@ -748,7 +748,7 @@
     if (meRow) {
       if (meRow.zone === 'PROMOTE') {
         zoneStatusBadge = myTier >= 9
-          ? '<span style="color:#6D28D9; font-weight:800;">👑 마스터 수성</span>'
+          ? '<span style="color:#6D28D9; font-weight:800;">마스터 수성</span>'
           : `<span style="color:#059669; font-weight:800;">▲ ${getTierMeta(myTier + 1).name} 승급권</span>`;
       } else if (meRow.zone === 'DEMOTE') {
         zoneStatusBadge = `<span style="color:#DC2626; font-weight:800;">▼ 하락 주의</span>`;
@@ -783,7 +783,7 @@
                 ${isMe ? '<span style="color:var(--primary); font-size:11.5px; font-weight:800;"> · 나</span>' : ''}
               </div>
               <div style="font-size:11.5px; color:var(--text-muted); font-weight:600; margin-top:2px; display:flex; align-items:center; gap:5px;">
-                <span>🔥 ${Number(m.streak) || 1}일</span>
+                <span>연속 ${Number(m.streak) || 1}일</span>
                 <span>·</span>
                 <span>★ ${Number(m.weeklyGold) || 0}</span>
               </div>
@@ -805,7 +805,7 @@
         if (myTier <= 0) {
           listHtml += `
             <div class="league-zone-divider stay">
-              <span>🛡️ 루키 보호 (하락 없음)</span>
+              <span>루키 보호 (하락 없음)</span>
             </div>
           `;
         } else {
@@ -845,12 +845,11 @@
 
         <div class="league-hero-meta-row">
           <div class="league-timer-inline">
-            <span>⏰ 정산</span>
+            <span>정산까지</span>
             <strong id="leagueCountdownText" style="color:var(--text-main);">계산 중...</strong>
           </div>
           <button type="button" class="btn-ceremony-pill" onclick="replayLastOrPreviewCeremony()">
-            <span>🎬</span>
-            <span>${hasLastCeremony ? '지난주 Top 3' : 'Top 3 하이라이트'}</span>
+            <span>${hasLastCeremony ? '지난주 Top 3 ›' : 'Top 3 보기 ›'}</span>
           </button>
         </div>
       </div>

@@ -1,23 +1,29 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 일체형 코스튬(9조각 퍼즐) & 단판 배경 아틀리에 UI (avatar-ui.js v6)
-// - 부위별 조합 폐지 -> [👗 일체형 코스튬 (3×3 퍼즐)] + [🌅 테마 배경 (단판 해금)] (+ 무료 표정 11종)
-// - 중복 5개 누적 시 미보유 조각 1개 랜덤 확정 보너스 & 9/9 완성 즉시 오픈 연동
+// 메이드보카 (MadeVoca) 웜 미니멀 의상실 · 소환 UI (avatar-ui.js v7)
+// - 단일 1줄 세그먼트 탭 ([ 코스튬 | 배경 | 표정 | 소환 ]) 통합
+// - 과도한 안내 문구 · 등급 배지 · 컬러 이모지 전면 제거 & #3B82A6 라인 아이콘 통일
 // ============================================================================
 (function () {
   'use strict';
+
+  const RARITY_DOT_COLOR = {
+    COMMON:   '#94A3B8',
+    UNCOMMON: '#3B82A6',
+    RARE:     '#0284C7',
+    ELITE:    '#8B5CF6',
+    LEGEND:   '#EAB308'
+  };
 
   const avatarState = {
     loadedUserId: '',
     sqlReady: true,
     spentXp: 0,
     tickets: 1,
-    dupStamp: 0, // 0..4 (5개 달성 시 미보유 조각 1개 확정 지급)
-    equipped: {}, // { costume?: '{theme}_costume', bg?: '{theme}_bg', expr?: 'expr_*' }
+    dupStamp: 0,
+    equipped: {},
     previewEquipped: null,
-    ownedMap: {}, // itemId -> count
-    activeTab: 'CLOSET', // 'CLOSET' | 'ROULETTE' | 'CODEX'
-    activeSlot: 'costume', // 'costume' | 'bg' | 'expr'
-    codexRarityFilter: 'ALL',
+    ownedMap: {},
+    activeMode: 'COSTUME', // 'COSTUME' | 'BG' | 'EXPR' | 'ROULETTE'
     isBusy: false,
     lastSpinResults: [],
     lastBonusRewards: [],
@@ -37,6 +43,14 @@
       .replace(/'/g, '&#39;');
   }
 
+  function svgIcon(name, size) {
+    const sz = size || 16;
+    if (typeof window.getLineIcon === 'function') {
+      return window.getLineIcon(name, sz);
+    }
+    return '';
+  }
+
   function getEngine() {
     return window.MadeVocaAvatar || null;
   }
@@ -52,16 +66,13 @@
     return Math.max(0, getTotalEarnedXpNow() - (Number(avatarState.spentXp) || 0));
   }
 
-  // 테마별 보유 조각 번호 배열(1~9) 반환
   function getThemeOwnedPieces(themeKey) {
     if ((avatarState.ownedMap[`${themeKey}_costume`] || 0) > 0) {
       return [1, 2, 3, 4, 5, 6, 7, 8, 9];
     }
     const arr = [];
     for (let p = 1; p <= 9; p++) {
-      if ((avatarState.ownedMap[`${themeKey}_piece_${p}`] || 0) > 0) {
-        arr.push(p);
-      }
+      if ((avatarState.ownedMap[`${themeKey}_piece_${p}`] || 0) > 0) arr.push(p);
     }
     return arr;
   }
@@ -78,9 +89,7 @@
     const eng = getEngine();
     const map = {};
     if (!eng || !Array.isArray(eng.THEMES)) return map;
-    eng.THEMES.forEach((th) => {
-      map[th.key] = getThemeOwnedPieces(th.key);
-    });
+    eng.THEMES.forEach((th) => { map[th.key] = getThemeOwnedPieces(th.key); });
     return map;
   }
 
@@ -101,7 +110,6 @@
     return { unlockedCostumes, unlockedBgs, totalPieces };
   }
 
-  // 구버전 장착 키(outfit)가 남아 있는 경우 신규 costume 키로 자동 정규화
   function normalizeEquippedObj(rawEq) {
     const eq = (rawEq && typeof rawEq === 'object') ? { ...rawEq } : {};
     const out = {};
@@ -126,10 +134,18 @@
 
   window.getMyAvailableXpForShop = getAvailableExchangeXp;
 
-  function getCameraPresetForSlot(slotKey) {
-    if (slotKey === 'expr') return 'HEAD';
-    if (slotKey === 'bg') return 'BG';
+  function getCameraPresetForMode(mode) {
+    if (mode === 'EXPR') return 'HEAD';
+    if (mode === 'BG') return 'BG';
     return 'FULL';
+  }
+
+  function normalizeModeInput(raw) {
+    const v = String(raw || '').toUpperCase();
+    if (v === 'ROULETTE') return 'ROULETTE';
+    if (v === 'BG') return 'BG';
+    if (v === 'EXPR') return 'EXPR';
+    return 'COSTUME';
   }
 
   function playAtelierChime(mode) {
@@ -140,7 +156,7 @@
       const ctx = new Ctx();
       const map = {
         EQUIP:    [523.25, 659.25, 783.99],
-        RANDOM:   [440.0, 554.37, 659.25, 880.0],
+        RANDOM:   [440.0, 554.37, 659.25],
         EXCHANGE: [523.25, 659.25, 783.99, 1046.5]
       };
       (map[mode] || map.EQUIP).forEach((freq, idx) => {
@@ -149,18 +165,18 @@
         osc.type = 'triangle';
         const t = ctx.currentTime + idx * 0.05;
         osc.frequency.setValueAtTime(freq, t);
-        gain.gain.setValueAtTime(0.09, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        gain.gain.setValueAtTime(0.08, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(t);
-        osc.stop(t + 0.26);
+        osc.stop(t + 0.25);
       });
     } catch (e) {}
   }
 
   // --------------------------------------------------------------------------
-  // 스타일시트(avatar-ui.css) 보장 및 스튜디오 모달 DOM 1회 주입
+  // 스타일시트 로드 보장 & 미니멀 의상실 모달 DOM 1회 주입
   // --------------------------------------------------------------------------
   function ensureAvatarCssLoaded() {
     if (document.getElementById('mvAvatarUiExternalCss')) return;
@@ -170,13 +186,17 @@
     const link = document.createElement('link');
     link.id = 'mvAvatarUiExternalCss';
     link.rel = 'stylesheet';
-    link.href = './avatar-ui.css?v=20261203_puz12';
+    link.href = './avatar-ui.css?v=20261203_min13';
     document.head.appendChild(link);
   }
 
   function injectAvatarStudioOnce() {
     ensureAvatarCssLoaded();
     if (document.getElementById('mvAvatarStudioModal')) return;
+
+    const icHanger = svgIcon('hanger', 17) || '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3B82A6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6a2 2 0 1 0-2-2c0 1.1.9 2 2 2v2l8.4 5.2A1.5 1.5 0 0 1 19.6 16H4.4a1.5 1.5 0 0 1-.8-2.8L12 8"/></svg>';
+    const icShuffle = svgIcon('shuffle', 16) || '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3B82A6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>';
+    const icRefresh = svgIcon('refresh', 16) || '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3B82A6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>';
 
     const studio = document.createElement('div');
     studio.className = 'mv-fullscreen-studio';
@@ -185,54 +205,36 @@
     studio.innerHTML = `
       <div class="mv-studio-shell" id="mvStudioShell">
         <div class="mv-3d-stage-area">
-          <div class="mv-sunlit-beams"></div>
           <div id="mv3DViewportHost"></div>
 
           <div class="mv-3d-top-hud">
-            <div style="display:flex; align-items:center; gap:6px;">
-              <button type="button" class="mv-hud-glass-pill" onclick="closeAvatarStudio()">
-                <span>←</span><span id="mvHudStageTitle">아틀리에 의상실</span>
-              </button>
-              <button type="button" class="mv-hud-help-circle" onclick="openStudioHelpToast()" title="이용 안내">?</button>
-            </div>
-
-            <button type="button" id="mvBtnLookAtMe" class="mv-hud-glass-pill active-teal" onclick="toggleStudioLookAtMe()">
-              <span>👀</span><span>나를 보기</span>
+            <button type="button" class="mv-hud-glass-pill" onclick="closeAvatarStudio()">
+              <span>←</span><span id="mvHudStageTitle">의상실</span>
+            </button>
+            <button type="button" class="mv-hud-wallet-btn" onclick="switchAvatarStudioMode('ROULETTE')">
+              <span>티켓 <strong id="mvStudioHdrTickets">1</strong></span>
+              <span>·</span>
+              <span><strong id="mvStudioHdrXp">0</strong> XP</span>
             </button>
           </div>
 
           <div class="mv-left-quick-rail">
-            <button type="button" id="mvQuickBtnExpr" class="mv-quick-rail-btn" onclick="selectClosetSlot('expr')" title="무료 표정 바꾸기">
-              <div>😊</div><span>표정</span>
-            </button>
-            <button type="button" id="mvQuickBtnHide" class="mv-quick-rail-btn" onclick="toggleStudioHideClothes()" title="코스튬 숨기기/보기">
-              <div>👕</div><span id="mvQuickHideLbl">기본몸</span>
-            </button>
-            <button type="button" class="mv-quick-rail-btn" onclick="randomizeStudioOutfit()" title="랜덤 코스튬·배경 코디">
-              <div>🎲</div><span>랜덤</span>
-            </button>
-            <button type="button" class="mv-quick-rail-btn" onclick="resetStudioCamera()" title="정면 초기화">
-              <div>↺</div><span>정면</span>
-            </button>
+            <button type="button" id="mvQuickBtnHide" class="mv-quick-icon-btn" onclick="toggleStudioHideClothes()" title="기본 모습 보기">${icHanger}</button>
+            <button type="button" class="mv-quick-icon-btn" onclick="randomizeStudioOutfit()" title="랜덤 코디">${icShuffle}</button>
+            <button type="button" class="mv-quick-icon-btn" onclick="resetStudioCamera()" title="정면 초기화">${icRefresh}</button>
           </div>
 
-          <div id="mvStageBottomHint" class="mv-stage-bottom-pill">↔ 상하좌우 드래그 입체 시차 · 터치 리액션</div>
+          <div id="mvStageBottomHint" class="mv-stage-bottom-pill">미리보기 중</div>
         </div>
 
         <div class="mv-wardrobe-sheet">
-          <div class="mv-sheet-top-row">
-            <div class="mv-studio-tabs">
-              <button type="button" id="mvTabCloset" class="mv-studio-tab active" onclick="switchAvatarStudioTab('CLOSET')">👗 의상실</button>
-              <button type="button" id="mvTabRoulette" class="mv-studio-tab" onclick="switchAvatarStudioTab('ROULETTE')">✨ 조각 소환</button>
-              <button type="button" id="mvTabCodex" class="mv-studio-tab" onclick="switchAvatarStudioTab('CODEX')">📖 퍼즐도감</button>
-            </div>
-            <div class="mv-studio-wallet-pills">
-              <button type="button" class="mv-wallet-mini-pill gold" id="mvStudioHdrTickets" onclick="switchAvatarStudioTab('ROULETTE')">🎟️ 1</button>
-              <button type="button" class="mv-wallet-mini-pill" id="mvStudioHdrXp" onclick="switchAvatarStudioTab('ROULETTE')">✦ 0 XP</button>
-            </div>
+          <div class="mv-seg-tabs">
+            <button type="button" id="mvSegCostume" class="mv-seg-tab active" onclick="switchAvatarStudioMode('COSTUME')">코스튬</button>
+            <button type="button" id="mvSegBg" class="mv-seg-tab" onclick="switchAvatarStudioMode('BG')">배경</button>
+            <button type="button" id="mvSegExpr" class="mv-seg-tab" onclick="switchAvatarStudioMode('EXPR')">표정</button>
+            <button type="button" id="mvSegRoulette" class="mv-seg-tab" onclick="switchAvatarStudioMode('ROULETTE')">소환</button>
           </div>
 
-          <div id="mvClosetSlotBarWrap"></div>
           <div class="mv-studio-scroll-body" id="mvStudioBody"></div>
           <div id="mvStudioFooterWrap"></div>
         </div>
@@ -248,29 +250,30 @@
     rateModal.innerHTML = `
       <div class="bottom-sheet">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <div style="font-size:16px; font-weight:800;">코스튬 조각 & 배경 소환 규칙 안내</div>
+          <div style="font-size:16px; font-weight:800;">소환 규칙 · 확률 안내</div>
           <button type="button" onclick="document.getElementById('mvGachaRateModal').classList.remove('open')" style="background:none; border:none; font-size:20px; color:var(--text-sub); cursor:pointer;">✕</button>
         </div>
-        <div style="font-size:12px; color:var(--text-sub); margin-bottom:12px; line-height:1.55;">
-          • <strong>일체형 코스튬(10종):</strong> 테마당 <strong>9개의 퍼즐 조각(#1~#9)</strong>을 모두 모으면 완제품 코스튬이 즉시 오픈됩니다.<br>
-          • <strong>테마 배경(10종):</strong> 조각 없이 뽑히는 즉시 <strong>단 한 번에 완제품 해금</strong>됩니다.<br>
-          • <strong>🎁 중복 5개 천장 보장:</strong> 중복 조각·배경이 <strong>5개</strong> 누적될 때마다 그동안 모으지 못한 <strong>미보유 조각 중 1개를 100% 랜덤 확정 지급</strong>합니다!
+        <div style="font-size:12.5px; color:var(--text-sub); background:var(--surface-muted, #F3F1EC); padding:12px 14px; border-radius:14px; margin-bottom:12px; line-height:1.6;">
+          • <strong>코스튬:</strong> 테마별 <strong>9조각</strong>을 모두 모으면 완성됩니다.<br>
+          • <strong>배경:</strong> 조각 없이 <strong>한 번에 해금</strong>됩니다.<br>
+          • <strong>중복 보너스:</strong> 중복 <strong>5회</strong>마다 미보유 조각 1개를 확정 지급합니다.<br>
+          • 티켓 교환 시 누적 레벨·주간리그 XP는 차감되지 않습니다.
         </div>
-        <div style="display:flex; flex-direction:column; gap:6px; font-size:12px; margin-bottom:16px;">
-          <div style="display:flex; justify-content:space-between; padding:9px 12px; border-radius:12px; background:#FEF3C7; color:#92400E; font-weight:800;">
-            <span>✦ 전설 (황실 성기사 · 은하수 신화)</span><span>1.5%</span>
+        <div style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; margin-bottom:16px;">
+          <div style="display:flex; justify-content:space-between; padding:9px 13px; border-radius:12px; background:#FEF9C3; color:#92400E; font-weight:800;">
+            <span>전설 (황실 성기사 · 은하수 신화)</span><span>1.5%</span>
           </div>
-          <div style="display:flex; justify-content:space-between; padding:9px 12px; border-radius:12px; background:#F3E8FF; color:#6B21A8; font-weight:800;">
-            <span>✦ 엘리트 (별빛 마법학회 · 사이버펑크)</span><span>5.5%</span>
+          <div style="display:flex; justify-content:space-between; padding:9px 13px; border-radius:12px; background:#F5F3FF; color:#6D28D9; font-weight:800;">
+            <span>엘리트 (별빛 마법사 · 사이버 러너)</span><span>5.5%</span>
           </div>
-          <div style="display:flex; justify-content:space-between; padding:9px 12px; border-radius:12px; background:#E0F2FE; color:#0369A1; font-weight:800;">
-            <span>✦ 레어 (왕국 기사단 · 성균관 선비)</span><span>15.0%</span>
+          <div style="display:flex; justify-content:space-between; padding:9px 13px; border-radius:12px; background:#E0F2FE; color:#0369A1; font-weight:800;">
+            <span>레어 (왕국 기사단 · 성균관 선비)</span><span>15.0%</span>
           </div>
-          <div style="display:flex; justify-content:space-between; padding:9px 12px; border-radius:12px; background:#DCFCE7; color:#15803D; font-weight:800;">
-            <span>✦ 고급 (캠프파이어 · 감성 북카페)</span><span>28.0%</span>
+          <div style="display:flex; justify-content:space-between; padding:9px 13px; border-radius:12px; background:#EEF5F9; color:#2C6786; font-weight:800;">
+            <span>고급 (캠핑 판초 · 북카페 앞치마)</span><span>28.0%</span>
           </div>
-          <div style="display:flex; justify-content:space-between; padding:9px 12px; border-radius:12px; background:#F1F5F9; color:#334155; font-weight:800;">
-            <span>✦ 일반 (현대 데일리룩 · 하이스쿨 교복)</span><span>50.0%</span>
+          <div style="display:flex; justify-content:space-between; padding:9px 13px; border-radius:12px; background:#F3F1EC; color:#475569; font-weight:800;">
+            <span>일반 (데일리 후드 · 하이스쿨 교복)</span><span>50.0%</span>
           </div>
         </div>
         <button type="button" class="action-btn btn-primary" onclick="document.getElementById('mvGachaRateModal').classList.remove('open')">확인</button>
@@ -280,7 +283,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 2.5D 스튜디오 마운트 & 상태 동기화
+  // 2.5D 무대 마운트 및 상태 반영
   // --------------------------------------------------------------------------
   async function ensureStudioSceneMounted() {
     if (avatarState.studio25d || avatarState.mounting25d) return avatarState.studio25d;
@@ -293,14 +296,14 @@
       const api = await window.MadeVoca25DStudio.mountStudioScene(host, getDisplayEquipped());
       avatarState.studio25d = api;
       if (api) {
-        api.setCameraFocus(getCameraPresetForSlot(avatarState.activeSlot));
-        syncHudButtons();
+        api.setCameraFocus(getCameraPresetForMode(avatarState.activeMode));
+        syncQuickRailState();
       }
       return api;
     } catch (e) {
       const eng = getEngine();
       if (eng && host) {
-        host.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">${eng.renderAvatar(getDisplayEquipped(), { size: 210, animate: true, showBg: true })}</div>`;
+        host.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">${eng.renderAvatar(getDisplayEquipped(), { size: 200, animate: true, showBg: true })}</div>`;
       }
       return null;
     } finally {
@@ -313,63 +316,37 @@
     if (avatarState.studio25d) {
       avatarState.studio25d.updateEquipped(eq, { celebrate: Boolean(celebrateFlag) });
     }
-    updateStageBottomBanner();
+    updatePreviewPill();
   }
 
-  function syncHudButtons() {
-    const lookBtn = document.getElementById('mvBtnLookAtMe');
-    if (lookBtn && avatarState.studio25d) {
-      lookBtn.classList.toggle('active-teal', avatarState.studio25d.getLookAtMe());
-    }
+  function syncQuickRailState() {
     const hideBtn = document.getElementById('mvQuickBtnHide');
-    const hideLbl = document.getElementById('mvQuickHideLbl');
     if (hideBtn && avatarState.studio25d) {
-      const hiding = avatarState.studio25d.getHideClothes();
-      hideBtn.classList.toggle('active', hiding);
-      if (hideLbl) hideLbl.innerText = hiding ? '의상보기' : '기본몸';
-    }
-    const exprBtn = document.getElementById('mvQuickBtnExpr');
-    if (exprBtn) {
-      exprBtn.classList.toggle('active', avatarState.activeSlot === 'expr');
+      hideBtn.classList.toggle('active', avatarState.studio25d.getHideClothes());
     }
   }
 
-  function updateStageBottomBanner() {
+  function updatePreviewPill() {
     const pill = document.getElementById('mvStageBottomHint');
     if (!pill) return;
-    if (avatarState.previewEquipped) {
-      pill.className = 'mv-stage-bottom-pill previewing';
-      pill.innerHTML = '✨ 미완성 코스튬·배경 미리보기 중 · 조각 9/9 수집 시 해금!';
-    } else {
-      pill.className = 'mv-stage-bottom-pill';
-      pill.innerText = '↔ 상하좌우 드래그 입체 시차 · 캐릭터 터치 리액션';
-    }
+    pill.classList.toggle('show', Boolean(avatarState.previewEquipped));
   }
-
-  window.openStudioHelpToast = function () {
-    if (typeof window.showToast === 'function') {
-      window.showToast('코스튬은 조각 9개를 모으면 완성되고, 배경은 한 번에 뽑힙니다! (중복 5개마다 미보유 조각 확정)');
-    }
-  };
 
   window.toggleStudioLookAtMe = function () {
     if (!avatarState.studio25d) return;
-    const next = !avatarState.studio25d.getLookAtMe();
-    avatarState.studio25d.setLookAtMe(next);
-    syncHudButtons();
+    avatarState.studio25d.setLookAtMe(!avatarState.studio25d.getLookAtMe());
   };
 
   window.toggleStudioHideClothes = function () {
     if (!avatarState.studio25d) return;
-    const next = !avatarState.studio25d.getHideClothes();
-    avatarState.studio25d.setHideClothes(next);
-    syncHudButtons();
+    avatarState.studio25d.setHideClothes(!avatarState.studio25d.getHideClothes());
+    syncQuickRailState();
   };
 
   window.resetStudioCamera = function () {
     if (!avatarState.studio25d) return;
     avatarState.studio25d.resetRotation();
-    avatarState.studio25d.setCameraFocus(getCameraPresetForSlot(avatarState.activeSlot));
+    avatarState.studio25d.setCameraFocus(getCameraPresetForMode(avatarState.activeMode));
   };
 
   window.randomizeStudioOutfit = async function () {
@@ -377,6 +354,7 @@
     if (!eng) return;
     if (avatarState.studio25d && avatarState.studio25d.getHideClothes()) {
       avatarState.studio25d.setHideClothes(false);
+      syncQuickRailState();
     }
 
     const exprList = eng.EXPRESSIONS || [];
@@ -388,15 +366,13 @@
     if (unlockedCos.length > 0 || unlockedBgs.length > 0) {
       const nextEq = { expr: randExpr };
       if (unlockedCos.length > 0) {
-        const cPick = unlockedCos[Math.floor(Math.random() * unlockedCos.length)];
-        nextEq.costume = `${cPick.key}_costume`;
+        nextEq.costume = `${unlockedCos[Math.floor(Math.random() * unlockedCos.length)].key}_costume`;
       }
       if (unlockedBgs.length > 0) {
-        const bPick = unlockedBgs[Math.floor(Math.random() * unlockedBgs.length)];
-        nextEq.bg = `${bPick.key}_bg`;
+        nextEq.bg = `${unlockedBgs[Math.floor(Math.random() * unlockedBgs.length)].key}_bg`;
       }
       avatarState.previewEquipped = null;
-      await persistEquippedToServer(nextEq, '🎲 보유 중인 코스튬·배경으로 랜덤 코디했어요!', true);
+      await persistEquippedToServer(nextEq, '', true);
     } else {
       const randTheme = eng.THEMES[Math.floor(Math.random() * eng.THEMES.length)];
       const randBgTheme = eng.THEMES[Math.floor(Math.random() * eng.THEMES.length)];
@@ -407,9 +383,6 @@
       };
       syncSceneEquipped(true);
       renderStudioActivePane();
-      if (typeof window.showToast === 'function') {
-        window.showToast(`🎲 [${randTheme.costumeName}] 미리보기 피팅!`);
-      }
     }
     if (avatarState.studio25d) {
       avatarState.studio25d.setCameraFocus('FULL');
@@ -418,7 +391,7 @@
   };
 
   // --------------------------------------------------------------------------
-  // 메인 상단 아이콘 & 활동·기록 배너 주입
+  // 메인 상단 아이콘 & 활동·기록 배너 (앱 공통 #FFFFFF 미니멀 카드 통일)
   // --------------------------------------------------------------------------
   function ensureAvatarEntryPoints() {
     injectAvatarStudioOnce();
@@ -433,8 +406,8 @@
         btn.type = 'button';
         btn.id = 'mvHeaderAvatarBtn';
         btn.className = 'mv-header-avatar-btn';
-        btn.title = '마스코트 아틀리에 열기';
-        btn.onclick = function () { window.openAvatarStudio('CLOSET'); };
+        btn.title = '의상실';
+        btn.onclick = function () { window.openAvatarStudio('COSTUME'); };
         btn.innerHTML = `<div id="mvHeaderAvatarSvg"></div><span id="mvHeaderAvatarDot" class="mv-header-avatar-dot"></span>`;
         topNav.insertBefore(wrap, titleBlock);
         wrap.appendChild(btn);
@@ -449,22 +422,21 @@
       stageCard.id = 'mvMascotStageCard';
       stageCard.className = 'mv-mascot-stage-card';
       stageCard.innerHTML = `
-        <div class="mv-mascot-stage-figure" onclick="openAvatarStudio('CLOSET')" title="터치하여 의상실 열기">
+        <div class="mv-mascot-stage-figure" onclick="openAvatarStudio('COSTUME')" title="의상실 열기">
           <div id="mvQuizStageMascot"></div>
-          <span class="mv-stage-3d-badge">LIVE</span>
         </div>
         <div class="mv-mascot-stage-info">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
-            <span style="font-size:15px; font-weight:800; color:var(--text-main); letter-spacing:-0.02em;">마스코트 아틀리에</span>
-            <span class="mv-stage-chip" id="mvStageCodexPct">🧩 0/20 완성</span>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:15px; font-weight:800; color:var(--text-main);">의상실</span>
+            <span style="font-size:12px; font-weight:700; color:var(--text-muted);" id="mvStageCodexPct">0 / 20</span>
           </div>
-          <div class="mv-stage-pill-row">
-            <span class="mv-stage-chip ticket" id="mvStageTicketPill">🎟️ 이용권 1장</span>
-            <span class="mv-stage-chip xp" id="mvStageAvailXpPill">✦ 가용 0 XP</span>
+          <div class="mv-stage-meta-row">
+            <span class="mv-stage-chip accent" id="mvStageTicketPill">티켓 1</span>
+            <span class="mv-stage-chip" id="mvStageAvailXpPill">0 XP</span>
           </div>
           <div class="mv-stage-btn-row">
-            <button type="button" class="mv-stage-btn closet" onclick="openAvatarStudio('CLOSET')">👗 코스튬·배경</button>
-            <button type="button" class="mv-stage-btn roulette" onclick="openAvatarStudio('ROULETTE')">✨ 조각 소환</button>
+            <button type="button" class="mv-stage-btn closet" onclick="openAvatarStudio('COSTUME')">꾸미기</button>
+            <button type="button" class="mv-stage-btn roulette" onclick="openAvatarStudio('ROULETTE')">소환</button>
           </div>
         </div>
       `;
@@ -486,30 +458,30 @@
 
     const headerSvg = document.getElementById('mvHeaderAvatarSvg');
     if (headerSvg) {
-      headerSvg.innerHTML = eng.renderAvatar(eq, { size: 34, animate: false, showBg: true });
+      headerSvg.innerHTML = eng.renderAvatar(eq, { size: 32, animate: false, showBg: true });
     }
     const headerDot = document.getElementById('mvHeaderAvatarDot');
     if (headerDot) headerDot.classList.toggle('show', hasAction);
 
     const stageFig = document.getElementById('mvQuizStageMascot');
     if (stageFig) {
-      stageFig.innerHTML = eng.renderAvatar(eq, { size: 100, animate: true, showBg: true });
+      stageFig.innerHTML = eng.renderAvatar(eq, { size: 80, animate: true, showBg: true });
     }
     const codexPill = document.getElementById('mvStageCodexPct');
-    if (codexPill) codexPill.innerText = `🧩 ${completedTotal}/20 완성`;
+    if (codexPill) codexPill.innerText = `${completedTotal} / 20`;
     const ticketPill = document.getElementById('mvStageTicketPill');
-    if (ticketPill) ticketPill.innerText = `🎟️ 이용권 ${tickets}장`;
+    if (ticketPill) ticketPill.innerText = `티켓 ${tickets}`;
     const xpPill = document.getElementById('mvStageAvailXpPill');
-    if (xpPill) xpPill.innerText = `✦ 가용 ${availXp} XP`;
+    if (xpPill) xpPill.innerText = `${availXp} XP`;
 
     const hdrTickets = document.getElementById('mvStudioHdrTickets');
-    if (hdrTickets) hdrTickets.innerText = `🎟️ ${tickets}`;
+    if (hdrTickets) hdrTickets.innerText = `${tickets}`;
     const hdrXp = document.getElementById('mvStudioHdrXp');
-    if (hdrXp) hdrXp.innerText = `✦ ${availXp} XP`;
+    if (hdrXp) hdrXp.innerText = `${availXp}`;
   }
 
   // --------------------------------------------------------------------------
-  // 수파베이스 동기화 및 스튜디오 제어
+  // 수파베이스 상태 동기화 & 모드 전환
   // --------------------------------------------------------------------------
   async function syncAvatarStateFromServer(forceReload) {
     if (typeof myUser === 'undefined' || !myUser || !myUser.userId || typeof sb === 'undefined') {
@@ -558,24 +530,23 @@
     return Boolean(m && m.classList.contains('open'));
   };
 
-  window.openAvatarStudio = async function (tabName) {
+  window.openAvatarStudio = async function (modeName) {
     injectAvatarStudioOnce();
     avatarState.previewEquipped = null;
-    if (tabName) avatarState.activeTab = tabName;
+    if (modeName) avatarState.activeMode = normalizeModeInput(modeName);
 
     const modal = document.getElementById('mvAvatarStudioModal');
     if (modal) modal.classList.add('open');
 
     await syncAvatarStateFromServer(false);
-    updateStudioTabButtons();
     renderStudioActivePane();
 
-    if (avatarState.activeTab === 'CLOSET') {
+    if (avatarState.activeMode !== 'ROULETTE') {
       const api = await ensureStudioSceneMounted();
       if (api) {
         api.resize();
         api.updateEquipped(getDisplayEquipped(), { celebrate: false });
-        api.setCameraFocus(getCameraPresetForSlot(avatarState.activeSlot));
+        api.setCameraFocus(getCameraPresetForMode(avatarState.activeMode));
       }
     }
   };
@@ -594,266 +565,242 @@
 
   window.confirmAndCloseStudio = function () {
     playAtelierChime('EQUIP');
-    if (typeof window.showToast === 'function') {
-      window.showToast('✨ 코디 저장 완료!');
-    }
     window.closeAvatarStudio();
   };
 
-  window.switchAvatarStudioTab = async function (tabName) {
+  window.switchAvatarStudioMode = async function (modeName) {
     if (avatarState.isBusy) return;
-    avatarState.activeTab = tabName;
-    if (tabName !== 'CLOSET') avatarState.previewEquipped = null;
-    updateStudioTabButtons();
+    const nextMode = normalizeModeInput(modeName);
+    avatarState.activeMode = nextMode;
+    if (nextMode === 'ROULETTE') avatarState.previewEquipped = null;
+
     renderStudioActivePane();
 
-    if (tabName === 'CLOSET') {
+    if (nextMode !== 'ROULETTE') {
       const api = await ensureStudioSceneMounted();
       if (api) {
         setTimeout(() => {
           if (avatarState.studio25d) {
             avatarState.studio25d.resize();
             avatarState.studio25d.updateEquipped(getDisplayEquipped(), { celebrate: false });
-            avatarState.studio25d.setCameraFocus(getCameraPresetForSlot(avatarState.activeSlot));
+            avatarState.studio25d.setCameraFocus(getCameraPresetForMode(nextMode));
           }
-        }, 40);
+        }, 35);
       }
     }
   };
 
-  function updateStudioTabButtons() {
+  // 기존 호출부 완벽 호환 별칭
+  window.switchAvatarStudioTab = window.switchAvatarStudioMode;
+  window.selectClosetSlot = function (slotKey) {
+    window.switchAvatarStudioMode(slotKey);
+  };
+
+  function updateSegmentedTabBar() {
+    const mode = avatarState.activeMode;
     const shell = document.getElementById('mvStudioShell');
-    if (shell) {
-      shell.classList.toggle('mode-sub', avatarState.activeTab !== 'CLOSET');
-    }
+    if (shell) shell.classList.toggle('mode-sub', mode === 'ROULETTE');
+
     const hudTitle = document.getElementById('mvHudStageTitle');
     if (hudTitle) {
-      const eng = getEngine();
-      if (avatarState.activeTab === 'CLOSET') {
-        const sMeta = eng && eng.SLOT_META[avatarState.activeSlot];
-        hudTitle.innerText = `의상실 · ${sMeta ? sMeta.name : '코스튬'}`;
-      } else if (avatarState.activeTab === 'ROULETTE') {
-        hudTitle.innerText = '코스튬 조각 · 배경 소환';
-      } else {
-        hudTitle.innerText = '9조각 퍼즐 & 배경 도감';
-      }
+      hudTitle.innerText = mode === 'ROULETTE' ? '소환' : '의상실';
     }
 
-    const map = { CLOSET: 'mvTabCloset', ROULETTE: 'mvTabRoulette', CODEX: 'mvTabCodex' };
+    const map = {
+      COSTUME: 'mvSegCostume',
+      BG:      'mvSegBg',
+      EXPR:    'mvSegExpr',
+      ROULETTE:'mvSegRoulette'
+    };
     Object.keys(map).forEach((k) => {
-      const btn = document.getElementById(map[k]);
-      if (btn) btn.classList.toggle('active', k === avatarState.activeTab);
+      const el = document.getElementById(map[k]);
+      if (el) el.classList.toggle('active', k === mode);
     });
   }
 
   function renderStudioActivePane() {
-    const slotWrap = document.getElementById('mvClosetSlotBarWrap');
     const body = document.getElementById('mvStudioBody');
     const footerWrap = document.getElementById('mvStudioFooterWrap');
     const eng = getEngine();
     if (!body || !eng) return;
 
     refreshAllAvatarWidgets();
-    updateStudioTabButtons();
-    syncHudButtons();
-    updateStageBottomBanner();
+    updateSegmentedTabBar();
+    syncQuickRailState();
+    updatePreviewPill();
 
-    if (avatarState.activeTab === 'CLOSET') {
-      renderClosetPane(slotWrap, body, footerWrap, eng);
-    } else if (avatarState.activeTab === 'ROULETTE') {
-      if (slotWrap) slotWrap.innerHTML = '';
+    const mode = avatarState.activeMode;
+    if (mode === 'ROULETTE') {
       if (footerWrap) footerWrap.innerHTML = '';
       renderRoulettePane(body, eng);
-    } else {
-      if (slotWrap) slotWrap.innerHTML = '';
-      if (footerWrap) footerWrap.innerHTML = '';
-      renderCodexPane(body, eng);
+      return;
     }
-  }
 
-  // --------------------------------------------------------------------------
-  // [모드 1] 👗 의상실: 오직 [일체형 코스튬(3×3 퍼즐)] + [테마 배경] (+ 무료 표정)
-  // --------------------------------------------------------------------------
-  function renderClosetPane(slotWrap, body, footerWrap, eng) {
-    const displayEq = getDisplayEquipped();
+    if (mode === 'COSTUME') {
+      renderCostumeGrid(body, eng);
+    } else if (mode === 'BG') {
+      renderBgGrid(body, eng);
+    } else {
+      renderExprGrid(body, eng);
+    }
+
     const isPreviewing = Boolean(avatarState.previewEquipped);
-    const curSlot = avatarState.activeSlot || 'costume';
-
-    if (slotWrap) {
-      slotWrap.innerHTML = `
-        <div class="mv-slot-bar">
-          <button type="button" class="mv-slot-chip ${curSlot === 'costume' ? 'active' : ''}" onclick="selectClosetSlot('costume')">
-            👗 일체형 코스튬
-          </button>
-          <button type="button" class="mv-slot-chip ${curSlot === 'bg' ? 'active' : ''}" onclick="selectClosetSlot('bg')">
-            🌅 테마 배경
-          </button>
-          <button type="button" class="mv-slot-chip ${curSlot === 'expr' ? 'active' : ''}" onclick="selectClosetSlot('expr')">
-            😊 무료 표정
-          </button>
-        </div>
-      `;
-    }
-
-    if (curSlot === 'costume') {
-      const realCosId = (avatarState.equipped || {}).costume || '';
-      const shownCosId = displayEq.costume || '';
-
-      // 해금 완료 코스튬 우선 정렬 -> 조각 많이 모은 순 -> 높은 등급 순
-      const rarityRank = { LEGEND: 5, ELITE: 4, RARE: 3, UNCOMMON: 2, COMMON: 1 };
-      const sortedThemes = [...eng.THEMES].sort((a, b) => {
-        const aUn = isCostumeUnlocked(a.key) ? 1 : 0;
-        const bUn = isCostumeUnlocked(b.key) ? 1 : 0;
-        if (aUn !== bUn) return bUn - aUn;
-        const aCnt = getThemeOwnedPieces(a.key).length;
-        const bCnt = getThemeOwnedPieces(b.key).length;
-        if (aCnt !== bCnt) return bCnt - aCnt;
-        return (rarityRank[b.rarity] || 0) - (rarityRank[a.rarity] || 0);
-      });
-
-      const unequipBannerHtml = `
-        <div style="margin-bottom:8px;">
-          <button type="button" onclick="unequipAvatarSlot('costume')" style="width:100%; padding:9px 12px; border-radius:13px; border:1.5px solid ${!shownCosId ? 'var(--primary)' : 'rgba(25,31,40,0.08)'}; background:${!shownCosId ? 'var(--primary-soft)' : '#F8F7F3'}; color:${!shownCosId ? 'var(--primary-dark)' : 'var(--text-sub)'}; font-size:12px; font-weight:800; cursor:pointer; display:flex; justify-content:space-between; align-items:center;">
-            <span>🙂 기본 마스코트 (코스튬 벗기)</span>
-            <span>${!shownCosId ? '착용 중 ✓' : '선택'}</span>
-          </button>
-        </div>
-      `;
-
-      const costumeCardsHtml = sortedThemes.map((th) => {
-        const cosId = `${th.key}_costume`;
-        const pieceArr = getThemeOwnedPieces(th.key);
-        const pCnt = pieceArr.length;
-        const unlocked = isCostumeUnlocked(th.key);
-        const rMeta = eng.RARITY_META[th.rarity] || eng.RARITY_META.COMMON;
-        const isRealEq = (realCosId === cosId) && !isPreviewing;
-        const isPrevSel = isPreviewing && (shownCosId === cosId);
-        const pct = Math.round((pCnt / 9) * 100);
-
-        let cornerBadge = '';
-        if (isRealEq) cornerBadge = '<span class="mv-part-corner">착용중 ✓</span>';
-        else if (isPrevSel) cornerBadge = '<span class="mv-part-corner" style="background:#F59E0B;">미리보기</span>';
-        else if (unlocked) cornerBadge = '<span class="mv-part-corner" style="background:#059669;">완성!</span>';
-        else cornerBadge = `<span class="mv-part-corner" style="background:#64748B;">${pCnt}/9</span>`;
-
-        const visualHtml = unlocked
-          ? `<div style="width:96px; height:124px; display:flex; align-items:center; justify-content:center;">${eng.renderPartThumb(cosId, 114)}</div>`
-          : eng.renderPuzzleBoard(th.key, pieceArr, 96);
-
-        return `
-          <div class="mv-boutique-card rar-${th.rarity} ${unlocked ? 'unlocked' : ''} ${isRealEq ? 'equipped' : ''} ${isPrevSel ? 'preview-sel' : ''}" onclick="onClickCostumeCard('${th.key}')">
-            <div class="mv-card-foil"></div>
-            ${cornerBadge}
-            <div style="margin:2px 0;">${visualHtml}</div>
-            <span class="mv-rarity-tag" style="background:${rMeta.bg}; color:${rMeta.color};">${rMeta.name}</span>
-            <div class="mv-part-name">${esc(th.costumeName)}</div>
-            <div class="mv-piece-prog-wrap">
-              <div class="mv-piece-prog-label">
-                <span>${unlocked ? '👑 9조각 완성' : `🧩 조각 ${pCnt}/9`}</span>
-                <span>${unlocked ? '장착 가능' : '터치해 피팅'}</span>
-              </div>
-              <div class="mv-piece-bar-track">
-                <div class="mv-piece-bar-fill" style="width:${unlocked ? 100 : pct}%;"></div>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      body.innerHTML = unequipBannerHtml + `<div class="mv-costume-grid-2">${costumeCardsHtml}</div>`;
-
-    } else if (curSlot === 'bg') {
-      const realBgId = (avatarState.equipped || {}).bg || '';
-      const shownBgId = displayEq.bg || '';
-      const rarityRank = { LEGEND: 5, ELITE: 4, RARE: 3, UNCOMMON: 2, COMMON: 1 };
-
-      const sortedBgs = [...eng.BACKGROUNDS].sort((a, b) => {
-        const aOwn = (avatarState.ownedMap[a.itemId] || 0) > 0 ? 1 : 0;
-        const bOwn = (avatarState.ownedMap[b.itemId] || 0) > 0 ? 1 : 0;
-        if (aOwn !== bOwn) return bOwn - aOwn;
-        return (rarityRank[b.rarity] || 0) - (rarityRank[a.rarity] || 0);
-      });
-
-      const bgCardsHtml = sortedBgs.map((it) => {
-        const cnt = avatarState.ownedMap[it.itemId] || 0;
-        const owned = cnt > 0;
-        const isRealEq = (realBgId === it.itemId) && !isPreviewing;
-        const isPrevSel = isPreviewing && (shownBgId === it.itemId);
-        const rMeta = eng.RARITY_META[it.rarity] || eng.RARITY_META.COMMON;
-
-        let badge = '';
-        if (isRealEq) badge = '<span class="mv-part-corner">✓</span>';
-        else if (isPrevSel) badge = '<span class="mv-part-corner" style="background:#F59E0B;">피팅</span>';
-        else if (!owned) badge = '<span class="mv-part-corner" style="background:#94A3B8;font-size:8px;">미보유</span>';
-
-        return `
-          <div class="mv-boutique-card rar-${it.rarity} ${owned ? 'unlocked' : 'locked-bg'} ${isRealEq ? 'equipped' : ''} ${isPrevSel ? 'preview-sel' : ''}" onclick="onClickBgCard('${it.itemId}')">
-            <div class="mv-card-foil"></div>
-            ${badge}
-            <div class="mv-part-thumb">${eng.renderPartThumb(it.itemId, 60)}</div>
-            <span class="mv-rarity-tag" style="background:${rMeta.bg}; color:${rMeta.color};">${rMeta.name}</span>
-            <div class="mv-part-name" style="font-size:10.5px;">${esc(it.itemName)}</div>
-          </div>
-        `;
-      }).join('');
-
-      body.innerHTML = `
-        <div class="mv-wardrobe-grid-3">
-          <div class="mv-boutique-card ${!shownBgId ? 'equipped' : ''}" onclick="unequipAvatarSlot('bg')">
-            ${!shownBgId ? '<span class="mv-part-corner">✓</span>' : ''}
-            <div class="mv-part-thumb" style="font-size:18px; color:var(--text-muted);">✕</div>
-            <span class="mv-rarity-tag" style="background:#E2E8F0; color:#475569;">기본</span>
-            <div class="mv-part-name" style="font-size:10.5px;">기본 서재</div>
-          </div>
-          ${bgCardsHtml}
-        </div>
-      `;
-
-    } else {
-      const curExprId = displayEq.expr || 'expr_default';
-      const exprCardsHtml = (eng.EXPRESSIONS || []).map((ex) => {
-        const isEq = (curExprId === ex.itemId);
-        return `
-          <div class="mv-boutique-card ${isEq ? 'equipped' : ''}" onclick="selectAvatarExpression('${ex.itemId}')">
-            ${isEq ? '<span class="mv-part-corner">✓</span>' : ''}
-            <div class="mv-part-thumb">${eng.renderPartThumb(ex.itemId, 54)}</div>
-            <span class="mv-rarity-tag" style="background:#FEF3C7; color:#B45309;">${ex.emoji} 무료</span>
-            <div class="mv-part-name" style="font-size:10.5px;">${esc(ex.name)}</div>
-          </div>
-        `;
-      }).join('');
-      body.innerHTML = `<div class="mv-wardrobe-grid-3">${exprCardsHtml}</div>`;
-    }
-
     if (footerWrap) {
       footerWrap.innerHTML = isPreviewing
         ? `<div class="mv-wardrobe-footer">
-             <button type="button" class="mv-btn-sub-ghost" onclick="clearAvatarPreview()">원래 코디 복구</button>
-             <button type="button" class="mv-btn-done-primary" style="background:#191F28; color:#FDE68A;" onclick="switchAvatarStudioTab('ROULETTE')">✨ 조각·배경 소환 가기</button>
+             <button type="button" class="mv-btn-sub-ghost" onclick="clearAvatarPreview()">원래대로</button>
+             <button type="button" class="mv-btn-done-primary" onclick="switchAvatarStudioMode('ROULETTE')">소환하러 가기</button>
            </div>`
         : `<div class="mv-wardrobe-footer">
              <button type="button" class="mv-btn-sub-ghost" onclick="resetAllAvatarParts()">초기화</button>
-             <button type="button" class="mv-btn-done-primary" onclick="confirmAndCloseStudio()">선택 완료</button>
+             <button type="button" class="mv-btn-done-primary" onclick="confirmAndCloseStudio()">완료</button>
            </div>`;
     }
   }
 
-  window.selectClosetSlot = function (slotKey) {
-    avatarState.activeSlot = slotKey;
-    if (avatarState.activeTab !== 'CLOSET') {
-      window.switchAvatarStudioTab('CLOSET');
-      return;
-    }
-    renderStudioActivePane();
-    if (avatarState.studio25d) {
-      avatarState.studio25d.setCameraFocus(getCameraPresetForSlot(slotKey));
-    }
-  };
+  // --------------------------------------------------------------------------
+  // [탭 1] 코스튬 (3열 심플 비주얼 그리드: 짧은 이름 + 3×3 퍼즐 + 슬림 바)
+  // --------------------------------------------------------------------------
+  function renderCostumeGrid(body, eng) {
+    const displayEq = getDisplayEquipped();
+    const isPreviewing = Boolean(avatarState.previewEquipped);
+    const realCosId = (avatarState.equipped || {}).costume || '';
+    const shownCosId = displayEq.costume || '';
+    const curExpr = displayEq.expr || 'expr_default';
 
+    const rarityRank = { LEGEND: 5, ELITE: 4, RARE: 3, UNCOMMON: 2, COMMON: 1 };
+    const sortedThemes = [...eng.THEMES].sort((a, b) => {
+      const aUn = isCostumeUnlocked(a.key) ? 1 : 0;
+      const bUn = isCostumeUnlocked(b.key) ? 1 : 0;
+      if (aUn !== bUn) return bUn - aUn;
+      const aCnt = getThemeOwnedPieces(a.key).length;
+      const bCnt = getThemeOwnedPieces(b.key).length;
+      if (aCnt !== bCnt) return bCnt - aCnt;
+      return (rarityRank[b.rarity] || 0) - (rarityRank[a.rarity] || 0);
+    });
+
+    const defaultCardHtml = `
+      <div class="mv-item-card ${!shownCosId ? 'equipped' : ''}" onclick="unequipAvatarSlot('costume')">
+        ${!shownCosId ? '<span class="mv-item-check">✓</span>' : ''}
+        <div class="mv-item-visual">
+          ${eng.renderAvatar({ expr: curExpr }, { size: 68, animate: false, showBg: false })}
+        </div>
+        <div class="mv-item-title">기본</div>
+        <div class="mv-slim-bar done"><div style="width:100%;"></div></div>
+      </div>
+    `;
+
+    const cardsHtml = sortedThemes.map((th) => {
+      const cosId = `${th.key}_costume`;
+      const pieceArr = getThemeOwnedPieces(th.key);
+      const pCnt = pieceArr.length;
+      const unlocked = isCostumeUnlocked(th.key);
+      const isRealEq = (realCosId === cosId) && !isPreviewing;
+      const isPrevSel = isPreviewing && (shownCosId === cosId);
+      const pct = Math.round((pCnt / 9) * 100);
+      const dotCol = RARITY_DOT_COLOR[th.rarity] || '#94A3B8';
+
+      let rightTopHtml = '';
+      if (isRealEq) rightTopHtml = '<span class="mv-item-check">✓</span>';
+      else if (isPrevSel) rightTopHtml = '<span class="mv-item-check" style="background:#EAB308;">✓</span>';
+      else if (unlocked) rightTopHtml = '<span class="mv-item-frac" style="color:var(--primary);">완성</span>';
+      else rightTopHtml = `<span class="mv-item-frac">${pCnt}/9</span>`;
+
+      const visualHtml = unlocked
+        ? eng.renderPartThumb(cosId, 82)
+        : eng.renderPuzzleBoard(th.key, pieceArr, 64);
+
+      return `
+        <div class="mv-item-card ${isRealEq ? 'equipped' : ''} ${isPrevSel ? 'preview-sel' : ''}" onclick="onClickCostumeCard('${th.key}')">
+          <span class="mv-rarity-dot" style="background:${dotCol};"></span>
+          ${rightTopHtml}
+          <div class="mv-item-visual">${visualHtml}</div>
+          <div class="mv-item-title">${esc(th.shortName || th.name)}</div>
+          <div class="mv-slim-bar ${unlocked ? 'done' : ''}"><div style="width:${unlocked ? 100 : pct}%;"></div></div>
+        </div>
+      `;
+    }).join('');
+
+    body.innerHTML = `<div class="mv-clean-grid-3">${defaultCardHtml}${cardsHtml}</div>`;
+  }
+
+  // --------------------------------------------------------------------------
+  // [탭 2] 배경 (3열 심플 그리드)
+  // --------------------------------------------------------------------------
+  function renderBgGrid(body, eng) {
+    const displayEq = getDisplayEquipped();
+    const isPreviewing = Boolean(avatarState.previewEquipped);
+    const realBgId = (avatarState.equipped || {}).bg || '';
+    const shownBgId = displayEq.bg || '';
+    const rarityRank = { LEGEND: 5, ELITE: 4, RARE: 3, UNCOMMON: 2, COMMON: 1 };
+
+    const sortedBgs = [...eng.BACKGROUNDS].sort((a, b) => {
+      const aOwn = (avatarState.ownedMap[a.itemId] || 0) > 0 ? 1 : 0;
+      const bOwn = (avatarState.ownedMap[b.itemId] || 0) > 0 ? 1 : 0;
+      if (aOwn !== bOwn) return bOwn - aOwn;
+      return (rarityRank[b.rarity] || 0) - (rarityRank[a.rarity] || 0);
+    });
+
+    const defaultBgCard = `
+      <div class="mv-item-card compact ${!shownBgId ? 'equipped' : ''}" onclick="unequipAvatarSlot('bg')">
+        ${!shownBgId ? '<span class="mv-item-check">✓</span>' : ''}
+        <div class="mv-item-visual">
+          <div style="width:56px;height:56px;border-radius:11px;background:linear-gradient(180deg,#FFFFFF,#F3F1EC);box-shadow:inset 0 0 0 1px rgba(25,31,40,0.08);"></div>
+        </div>
+        <div class="mv-item-title">기본</div>
+      </div>
+    `;
+
+    const bgCards = sortedBgs.map((it) => {
+      const owned = (avatarState.ownedMap[it.itemId] || 0) > 0;
+      const isRealEq = (realBgId === it.itemId) && !isPreviewing;
+      const isPrevSel = isPreviewing && (shownBgId === it.itemId);
+      const dotCol = RARITY_DOT_COLOR[it.rarity] || '#94A3B8';
+
+      let checkHtml = '';
+      if (isRealEq) checkHtml = '<span class="mv-item-check">✓</span>';
+      else if (isPrevSel) checkHtml = '<span class="mv-item-check" style="background:#EAB308;">✓</span>';
+
+      return `
+        <div class="mv-item-card compact ${owned ? '' : 'dimmed'} ${isRealEq ? 'equipped' : ''} ${isPrevSel ? 'preview-sel' : ''}" onclick="onClickBgCard('${it.itemId}')">
+          <span class="mv-rarity-dot" style="background:${dotCol};"></span>
+          ${checkHtml}
+          <div class="mv-item-visual">${eng.renderPartThumb(it.itemId, 56)}</div>
+          <div class="mv-item-title">${esc(it.shortName || it.itemName)}</div>
+        </div>
+      `;
+    }).join('');
+
+    body.innerHTML = `<div class="mv-clean-grid-3">${defaultBgCard}${bgCards}</div>`;
+  }
+
+  // --------------------------------------------------------------------------
+  // [탭 3] 표정 (4열 초간결 그리드 — 불필요한 '무료' 반복 태그 완전 제거)
+  // --------------------------------------------------------------------------
+  function renderExprGrid(body, eng) {
+    const displayEq = getDisplayEquipped();
+    const curExprId = displayEq.expr || 'expr_default';
+
+    const exprCards = (eng.EXPRESSIONS || []).map((ex) => {
+      const isEq = (curExprId === ex.itemId);
+      return `
+        <div class="mv-item-card compact ${isEq ? 'equipped' : ''}" onclick="selectAvatarExpression('${ex.itemId}')">
+          ${isEq ? '<span class="mv-item-check">✓</span>' : ''}
+          <div class="mv-item-visual">${eng.renderPartThumb(ex.itemId, 50)}</div>
+          <div class="mv-item-title">${esc(ex.shortName || ex.name)}</div>
+        </div>
+      `;
+    }).join('');
+
+    body.innerHTML = `<div class="mv-clean-grid-4">${exprCards}</div>`;
+  }
+
+  // --------------------------------------------------------------------------
+  // 아이템 클릭 & 장착 저장 핸들러
+  // --------------------------------------------------------------------------
   window.onClickCostumeCard = async function (themeKey) {
     const eng = getEngine();
-    const th = eng && eng.THEME_MAP ? eng.THEME_MAP[themeKey] : null;
-    if (!th) return;
+    if (!eng || !eng.THEME_MAP || !eng.THEME_MAP[themeKey]) return;
 
     if (avatarState.studio25d && avatarState.studio25d.getHideClothes()) {
       avatarState.studio25d.setHideClothes(false);
@@ -882,8 +829,7 @@
 
   window.onClickBgCard = async function (bgItemId) {
     const eng = getEngine();
-    const item = eng ? eng.getItem(bgItemId) : null;
-    if (!item) return;
+    if (!eng || !eng.getItem(bgItemId)) return;
 
     if (avatarState.studio25d && avatarState.studio25d.getHideClothes()) {
       avatarState.studio25d.setHideClothes(false);
@@ -912,8 +858,7 @@
 
   window.selectAvatarExpression = async function (exprId) {
     const eng = getEngine();
-    const exMeta = (eng && eng.EXPR_MAP) ? eng.EXPR_MAP[exprId] : null;
-    if (!exMeta) return;
+    if (!eng || !eng.EXPR_MAP || !eng.EXPR_MAP[exprId]) return;
 
     if (avatarState.previewEquipped) {
       avatarState.previewEquipped = { ...avatarState.previewEquipped, expr: exprId };
@@ -930,7 +875,7 @@
       }
     } catch (e) {}
     playAtelierChime('EQUIP');
-    await persistEquippedToServer(nextEq, `${exMeta.emoji} '${exMeta.name}' 표정 적용!`, true);
+    await persistEquippedToServer(nextEq, '', true);
   };
 
   window.clearAvatarPreview = function () {
@@ -958,7 +903,7 @@
   window.resetAllAvatarParts = async function () {
     avatarState.previewEquipped = null;
     playAtelierChime('EQUIP');
-    await persistEquippedToServer({ expr: 'expr_default' }, '기본 마스코트 모습으로 초기화했습니다.', false);
+    await persistEquippedToServer({ expr: 'expr_default' }, '', false);
   };
 
   async function persistEquippedToServer(nextEq, toastMsg, celebrateFlag) {
@@ -966,9 +911,7 @@
     avatarState.equipped = cleanLocal;
     syncSceneEquipped(celebrateFlag);
     refreshAllAvatarWidgets();
-    if (window.isAvatarStudioOpen()) {
-      renderStudioActivePane();
-    }
+    if (window.isAvatarStudioOpen()) renderStudioActivePane();
 
     if (typeof sb !== 'undefined' && avatarState.sqlReady) {
       try {
@@ -992,7 +935,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // [모드 2] ✨ 조각 & 배경 소환 (5중복 미보유 조각 확정 천장 게이지 연동)
+  // [탭 4] 소환 (웜 미니멀 #FAF9F6 카드 + 5칸 점 게이지 + 간결한 티켓 교환)
   // --------------------------------------------------------------------------
   window.openGachaRateGuide = function () {
     const m = document.getElementById('mvGachaRateModal');
@@ -1013,96 +956,83 @@
 
     if (combinedRecent.length > 0) {
       const cards = combinedRecent.map((res) => {
-        const rMeta = eng.RARITY_META[res.rarity] || eng.RARITY_META.COMMON;
-        let topBadge = '';
-        if (res._kind === 'UNLOCK') topBadge = '<span class="mv-part-corner" style="background:#D97706;">👑완성</span>';
-        else if (res._kind === 'BONUS') topBadge = '<span class="mv-part-corner" style="background:#0284C7;">🎁확정</span>';
-        else if (res.isDuplicate) topBadge = '<span class="mv-part-corner" style="background:#64748B;">중복+1</span>';
-        else if (res.slot === 'bg') topBadge = '<span class="mv-part-corner" style="background:#059669;">🌅배경</span>';
-        else topBadge = `<span class="mv-part-corner" style="background:#EF4444;">#${res.pieceNo || 1}</span>`;
+        const th = (eng.THEME_MAP && res.themeKey) ? eng.THEME_MAP[res.themeKey] : null;
+        const shortLabel = res.slot === 'piece'
+          ? `${th ? th.shortName : res.themeName} #${res.pieceNo || 1}`
+          : (res.slot === 'bg' ? (th ? th.bgShort : res.itemName) : (th ? th.shortName : res.itemName));
 
         const canEquipNow = (res._kind === 'UNLOCK' || res.slot === 'bg' || (res.slot === 'piece' && isCostumeUnlocked(res.themeKey)));
         const targetEquipId = (res.slot === 'piece') ? `${res.themeKey}_costume` : res.itemId;
         const clickAct = canEquipNow ? `equipFromSpinResult('${targetEquipId}')` : `previewThemeFromSpin('${res.themeKey}')`;
 
         return `
-          <div class="mv-boutique-card rar-${res.rarity}" onclick="${clickAct}">
-            ${topBadge}
-            <div class="mv-part-thumb">${eng.renderPartThumb(res.itemId, 52)}</div>
-            <span class="mv-rarity-tag" style="background:${rMeta.bg}; color:${rMeta.color};">${rMeta.name}</span>
-            <div class="mv-part-name" style="font-size:10px;">${esc(res.itemName)}</div>
+          <div class="mv-item-card compact" onclick="${clickAct}">
+            <div class="mv-item-visual">${eng.renderPartThumb(res.itemId, 46)}</div>
+            <div class="mv-item-title" style="font-size:10px;">${esc(shortLabel)}</div>
           </div>
         `;
       }).join('');
 
       recentHtml = `
-        <div style="margin-top:4px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <span style="font-size:13px; font-weight:800;">최근 소환 획득 내역</span>
-            <span style="font-size:11px; color:var(--text-muted); font-weight:700;">배경·완성코스튬 터치 시 즉시 착용</span>
-          </div>
-          <div class="mv-wardrobe-grid-3">${cards}</div>
+        <div style="margin-top:2px;">
+          <div style="font-size:12.5px; font-weight:800; color:var(--text-sub); margin-bottom:7px;">최근 획득</div>
+          <div class="mv-clean-grid-4">${cards}</div>
         </div>
       `;
     }
 
     body.innerHTML = `
-      <div class="mv-altar-hero">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <span style="font-size:10.5px; font-weight:800; color:#FDE68A; background:rgba(250,204,21,0.16); border:1px solid rgba(250,204,21,0.35); padding:3px 9px; border-radius:99px;">
-            🧩 코스튬 9조각 퍼즐 & 🌅 배경 단판 해금
-          </span>
-          <button type="button" onclick="openGachaRateGuide()" style="background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.22); color:#E2E8F0; font-size:11px; font-weight:700; padding:3px 9px; border-radius:99px; cursor:pointer;">
-            규칙·확률 ?
-          </button>
+      <div class="mv-summon-clean-card">
+        <div class="mv-summon-head-row">
+          <span style="font-size:14.5px; font-weight:800; color:var(--text-main);">조각 · 배경 소환</span>
+          <button type="button" class="mv-info-icon-btn" onclick="openGachaRateGuide()" title="규칙·확률 안내">?</button>
         </div>
 
-        <div style="margin:4px auto; width:96px; height:96px; display:flex; align-items:center; justify-content:center;">
-          <svg width="96" height="96" viewBox="0 0 110 110">
+        <div style="margin:6px auto; width:88px; height:88px; display:flex; align-items:center; justify-content:center;">
+          <svg width="88" height="88" viewBox="0 0 88 88">
             <g class="mv-altar-crest-spin">
-              <circle cx="55" cy="55" r="49" fill="none" stroke="rgba(250,204,21,0.55)" stroke-width="1.8" stroke-dasharray="5 4"/>
-              <polygon points="55,12 92,76 18,76" fill="none" stroke="rgba(56,189,248,0.55)" stroke-width="1.3"/>
-              <polygon points="55,98 92,34 18,34" fill="none" stroke="rgba(192,132,252,0.55)" stroke-width="1.3"/>
+              <circle cx="44" cy="44" r="39" fill="none" stroke="rgba(59,130,166,0.32)" stroke-width="1.5" stroke-dasharray="4 4"/>
+              <polygon points="44,10 73,61 15,61" fill="none" stroke="rgba(59,130,166,0.22)" stroke-width="1.2"/>
+              <polygon points="44,78 73,27 15,27" fill="none" stroke="rgba(59,130,166,0.22)" stroke-width="1.2"/>
             </g>
-            <circle cx="55" cy="55" r="20" fill="#0F172A" stroke="#FDE047" stroke-width="2.4"/>
-            <polygon points="55,41 64,55 55,69 46,55" fill="#FDE047"/>
+            <circle cx="44" cy="44" r="16" fill="#FFFFFF" stroke="#3B82A6" stroke-width="1.8"/>
+            <polygon points="44,34 50,44 44,54 38,44" fill="#3B82A6"/>
           </svg>
         </div>
 
-        <div style="font-size:16px; font-weight:900; letter-spacing:-0.03em; color:#FFFFFF;">별빛 코스튬 조각 & 배경 소환</div>
-        <div style="font-size:11.5px; color:#CBD5E1; margin-top:3px;">배경은 즉시 해금 · 코스튬은 9조각 완성 시 오픈!</div>
-
         <div class="mv-summon-cta-grid">
-          <button type="button" class="mv-summon-trigger-btn one" ${tickets < 1 || avatarState.isBusy ? 'disabled' : ''} onclick="spinMascotRoulette(1)">
-            1회 소환 (🎟️ 1)
+          <button type="button" class="mv-summon-btn one" ${tickets < 1 || avatarState.isBusy ? 'disabled' : ''} onclick="spinMascotRoulette(1)">
+            1회 · 티켓 1
           </button>
-          <button type="button" class="mv-summon-trigger-btn ten" ${tickets < 10 || avatarState.isBusy ? 'disabled' : ''} onclick="spinMascotRoulette(10)">
-            ✨ 10연속 소환 (🎟️ 10)
+          <button type="button" class="mv-summon-btn ten" ${tickets < 10 || avatarState.isBusy ? 'disabled' : ''} onclick="spinMascotRoulette(10)">
+            10회 · 티켓 10
           </button>
         </div>
       </div>
 
-      <div class="mv-seal-gauge-bar">
-        <span>🎁 중복 <strong>5개</strong>마다 <strong>미보유 조각 1개</strong> 랜덤 확정!</span>
-        <span class="mv-seal-gems">
-          <span class="mv-seal-gem ${stamp >= 1 ? 'on' : ''}"></span>
-          <span class="mv-seal-gem ${stamp >= 2 ? 'on' : ''}"></span>
-          <span class="mv-seal-gem ${stamp >= 3 ? 'on' : ''}"></span>
-          <span class="mv-seal-gem ${stamp >= 4 ? 'on' : ''}"></span>
-          <span class="mv-seal-gem"></span>
-          <strong style="margin-left:3px; color:#1E3A8A;">${stamp}/5</strong>
+      <div class="mv-pity-slim-row">
+        <span>중복 5회 미보유 확정</span>
+        <span class="mv-pity-dots">
+          <span class="mv-pity-dot ${stamp >= 1 ? 'on' : ''}"></span>
+          <span class="mv-pity-dot ${stamp >= 2 ? 'on' : ''}"></span>
+          <span class="mv-pity-dot ${stamp >= 3 ? 'on' : ''}"></span>
+          <span class="mv-pity-dot ${stamp >= 4 ? 'on' : ''}"></span>
+          <span class="mv-pity-dot"></span>
+          <strong style="margin-left:4px; color:var(--text-main);">${stamp}/5</strong>
         </span>
       </div>
 
-      <div class="mv-exchange-card">
-        <div style="font-size:12px; font-weight:800; color:var(--text-main);">이용권 교환소 <span style="font-size:11px; font-weight:600; color:var(--primary);">(누적 레벨·주간리그 XP 차감 없음)</span></div>
-        <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">교환 가능 <strong>${availXp} XP</strong> · 보유 이용권 <strong>${tickets}장</strong></div>
+      <div class="mv-exchange-clean-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:13px; font-weight:800; color:var(--text-main);">티켓 교환</span>
+          <span style="font-size:12px; font-weight:700; color:var(--primary-dark);">가용 ${availXp} XP</span>
+        </div>
         <div class="mv-exchange-btn-row">
           <button type="button" class="mv-xp-pack-btn" ${availXp < 50 || avatarState.isBusy ? 'disabled' : ''} onclick="buyRouletteTickets(1)">
-            🎟️ 1장 교환 · 50 XP
+            1장 · 50 XP
           </button>
           <button type="button" class="mv-xp-pack-btn best" ${availXp < 400 || avatarState.isBusy ? 'disabled' : ''} onclick="buyRouletteTickets(10)">
-            🎟️ 10장 묶음 · 400 XP <span style="font-size:10px; font-weight:900; color:#DC2626;">-20%</span>
+            10장 · 400 XP <span style="font-size:10.5px; color:var(--primary);">-20%</span>
           </button>
         </div>
       </div>
@@ -1120,7 +1050,7 @@
     const cost = packCount === 10 ? 400 : 50;
     const avail = getAvailableExchangeXp();
     if (avail < cost) {
-      if (typeof window.showToast === 'function') window.showToast(`교환 가능 XP가 부족합니다 (${avail} / ${cost} XP)`);
+      if (typeof window.showToast === 'function') window.showToast(`가용 XP가 부족합니다 (${avail} / ${cost} XP)`);
       return;
     }
 
@@ -1134,11 +1064,11 @@
         playAtelierChime('EXCHANGE');
         if (typeof window.renderStreakFreezeCard === 'function') window.renderStreakFreezeCard();
         if (typeof window.showToast === 'function') {
-          window.showToast(`🎟️ 이용권 ${packCount}장 교환 완료! (레벨·주간리그 XP 유지)`);
+          window.showToast(`티켓 ${packCount}장 교환 완료`);
         }
       }
     } catch (err) {
-      alert('이용권 교환 중 오류가 발생했습니다: ' + (err.message || err));
+      alert('티켓 교환 중 오류가 발생했습니다: ' + (err.message || err));
     } finally {
       avatarState.isBusy = false;
       refreshAllAvatarWidgets();
@@ -1153,7 +1083,7 @@
       return;
     }
     if ((Number(avatarState.tickets) || 0) < spinCount) {
-      if (typeof window.showToast === 'function') window.showToast('보유 이용권이 부족합니다. 교환소에서 XP로 교환해 보세요!');
+      if (typeof window.showToast === 'function') window.showToast('보유 티켓이 부족합니다.');
       return;
     }
 
@@ -1205,18 +1135,19 @@
           },
           onClose: function () {
             if (unlockedCostumes.length > 0) {
-              avatarState.activeSlot = 'costume';
+              window.switchAvatarStudioMode('COSTUME');
             } else if (results.some((r) => r.slot === 'bg')) {
-              avatarState.activeSlot = 'bg';
+              window.switchAvatarStudioMode('BG');
+            } else {
+              window.switchAvatarStudioMode('COSTUME');
             }
-            window.switchAvatarStudioTab('CLOSET');
           }
         });
       }
     } catch (err) {
       avatarState.isBusy = false;
       renderStudioActivePane();
-      alert('별빛 소환 처리 중 오류가 발생했습니다: ' + (err.message || err));
+      alert('소환 처리 중 오류가 발생했습니다: ' + (err.message || err));
     }
   };
 
@@ -1227,12 +1158,12 @@
       if (!isCostumeUnlocked(tk)) return;
       const nextEq = { ...(avatarState.equipped || {}), costume: itemId };
       playAtelierChime('EQUIP');
-      await persistEquippedToServer(nextEq, '👗 완성된 코스튬을 바로 착용했어요!', true);
+      await persistEquippedToServer(nextEq, '코스튬 착용 완료', true);
     } else if (itemId.endsWith('_bg')) {
       if ((avatarState.ownedMap[itemId] || 0) <= 0) return;
       const nextEq = { ...(avatarState.equipped || {}), bg: itemId };
       playAtelierChime('EQUIP');
-      await persistEquippedToServer(nextEq, '🌅 새 테마 배경을 바로 적용했어요!', true);
+      await persistEquippedToServer(nextEq, '배경 적용 완료', true);
     }
   };
 
@@ -1242,162 +1173,12 @@
       ...(avatarState.equipped || {}),
       costume: `${themeKey}_costume`
     };
-    avatarState.activeSlot = 'costume';
-    await window.switchAvatarStudioTab('CLOSET');
+    await window.switchAvatarStudioMode('COSTUME');
     syncSceneEquipped(true);
   };
 
   // --------------------------------------------------------------------------
-  // [모드 3] 📖 10대 테마 퍼즐 & 배경 도감
-  // --------------------------------------------------------------------------
-  function renderCodexPane(body, eng) {
-    const stats = getCollectionProgressStats();
-    const totalDone = stats.unlockedCostumes + stats.unlockedBgs;
-    const pct = Math.round((totalDone / 20) * 100);
-    const curFilter = avatarState.codexRarityFilter || 'ALL';
-    const rarities = ['ALL', 'LEGEND', 'ELITE', 'RARE', 'UNCOMMON', 'COMMON'];
-
-    const themesHtml = eng.THEMES
-      .filter((th) => curFilter === 'ALL' || th.rarity === curFilter)
-      .map((th) => {
-        const rMeta = eng.RARITY_META[th.rarity] || eng.RARITY_META.COMMON;
-        const pcs = getThemeOwnedPieces(th.key);
-        const cosUnlocked = isCostumeUnlocked(th.key);
-        const bgUnlocked = isBgUnlocked(th.key);
-        const isThemeAllDone = cosUnlocked && bgUnlocked;
-        const eq = avatarState.equipped || {};
-        const isCosEq = (eq.costume === `${th.key}_costume`);
-        const isBgEq = (eq.bg === `${th.key}_bg`);
-
-        return `
-          <div class="mv-codex-theme-card ${isThemeAllDone ? 'complete' : ''}">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-              <div>
-                <span class="mv-rarity-tag" style="background:${rMeta.bg}; color:${rMeta.color};">${rMeta.name}</span>
-                <strong style="font-size:14.5px; font-weight:800; color:var(--text-main); margin-left:5px;">${esc(th.name)}</strong>
-              </div>
-              <button type="button" onclick="previewFullThemeSet('${th.key}')" style="border:none; border-radius:99px; padding:4px 10px; background:#FFFFFF; color:var(--primary-dark); font-size:11px; font-weight:800; cursor:pointer; box-shadow:0 2px 6px rgba(25,31,40,0.05);">
-                👗 세트 피팅
-              </button>
-            </div>
-
-            <div class="mv-codex-pair-grid">
-              <div class="mv-codex-box ${isCosEq ? 'equipped' : ''}" onclick="onClickCodexCostume('${th.key}')">
-                ${eng.renderPuzzleBoard(th.key, pcs, 92)}
-                <div style="font-size:11px; font-weight:800; color:var(--text-main); line-height:1.2; text-align:center;">${esc(th.costumeName)}</div>
-                <div style="font-size:10px; font-weight:800; color:${cosUnlocked ? '#059669' : 'var(--primary-dark)'};">
-                  ${isCosEq ? '착용 중 ✓' : (cosUnlocked ? '👑 9/9 완성 (착용)' : `🧩 ${pcs.length} / 9 조각`)}
-                </div>
-              </div>
-
-              <div class="mv-codex-box ${isBgEq ? 'equipped' : ''}" onclick="onClickCodexBg('${th.key}')">
-                <div style="width:92px; height:122px; border-radius:12px; overflow:hidden; opacity:${bgUnlocked ? '1' : '0.38'}; filter:${bgUnlocked ? 'none' : 'grayscale(0.85)'};">
-                  ${eng.renderPartThumb(`${th.key}_bg`, 122)}
-                </div>
-                <div style="font-size:11px; font-weight:800; color:var(--text-main); line-height:1.2; text-align:center;">${esc(th.bgName)}</div>
-                <div style="font-size:10px; font-weight:800; color:${bgUnlocked ? '#059669' : 'var(--text-muted)'};">
-                  ${isBgEq ? '적용 중 ✓' : (bgUnlocked ? '🌅 보유 (적용)' : '🔒 미보유 (단판)')}
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-    body.innerHTML = `
-      <div style="background:#F8F7F3; border-radius:18px; padding:13px 14px; margin-bottom:10px;">
-        <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:5px;">
-          <span style="font-size:12.5px; font-weight:800;">코스튬 ${stats.unlockedCostumes}/10 · 배경 ${stats.unlockedBgs}/10</span>
-          <strong style="font-size:12px; font-weight:900; color:var(--primary-dark);">수집 조각 ${stats.totalPieces}/90 (${pct}%)</strong>
-        </div>
-        <div style="height:8px; border-radius:99px; background:#E5E1D8; overflow:hidden;">
-          <div style="height:100%; width:${pct}%; background:linear-gradient(90deg, var(--primary), #F59E0B); border-radius:99px; transition:width 0.35s ease;"></div>
-        </div>
-      </div>
-
-      <div style="display:flex; gap:6px; overflow-x:auto; padding-bottom:8px; margin-bottom:4px; scrollbar-width:none;">
-        ${rarities.map((rKey) => {
-          const lbl = rKey === 'ALL' ? '전체 10테마' : eng.RARITY_META[rKey].name;
-          return `<button type="button" class="mv-slot-chip ${curFilter === rKey ? 'active' : ''}" style="padding:6px 12px; border-radius:99px; flex-shrink:0;" onclick="setCodexRarityFilter('${rKey}')">${lbl}</button>`;
-        }).join('')}
-      </div>
-
-      ${themesHtml}
-    `;
-  }
-
-  window.setCodexRarityFilter = function (rKey) {
-    avatarState.codexRarityFilter = rKey;
-    renderStudioActivePane();
-  };
-
-  window.onClickCodexCostume = async function (themeKey) {
-    avatarState.activeSlot = 'costume';
-    if (isCostumeUnlocked(themeKey)) {
-      avatarState.previewEquipped = null;
-      const nextEq = { ...(avatarState.equipped || {}), costume: `${themeKey}_costume` };
-      playAtelierChime('EQUIP');
-      await persistEquippedToServer(nextEq, '👗 코스튬을 착용했어요!', true);
-      await window.switchAvatarStudioTab('CLOSET');
-    } else {
-      avatarState.previewEquipped = { ...(avatarState.equipped || {}), costume: `${themeKey}_costume` };
-      playAtelierChime('EQUIP');
-      await window.switchAvatarStudioTab('CLOSET');
-      syncSceneEquipped(true);
-    }
-  };
-
-  window.onClickCodexBg = async function (themeKey) {
-    const bgId = `${themeKey}_bg`;
-    avatarState.activeSlot = 'bg';
-    if (isBgUnlocked(themeKey)) {
-      avatarState.previewEquipped = null;
-      const nextEq = { ...(avatarState.equipped || {}), bg: bgId };
-      playAtelierChime('EQUIP');
-      await persistEquippedToServer(nextEq, '🌅 배경을 적용했어요!', true);
-      await window.switchAvatarStudioTab('CLOSET');
-    } else {
-      avatarState.previewEquipped = { ...(avatarState.equipped || {}), bg: bgId };
-      playAtelierChime('EQUIP');
-      await window.switchAvatarStudioTab('CLOSET');
-      syncSceneEquipped(true);
-    }
-  };
-
-  window.previewFullThemeSet = async function (themeKey) {
-    const cosDone = isCostumeUnlocked(themeKey);
-    const bgDone = isBgUnlocked(themeKey);
-    if (cosDone && bgDone) {
-      avatarState.previewEquipped = null;
-      avatarState.activeSlot = 'costume';
-      const nextEq = {
-        expr: (avatarState.equipped && avatarState.equipped.expr) || 'expr_default',
-        costume: `${themeKey}_costume`,
-        bg: `${themeKey}_bg`
-      };
-      playAtelierChime('EQUIP');
-      await persistEquippedToServer(nextEq, '👑 완성된 테마 풀세트를 일괄 착용했어요!', true);
-      await window.switchAvatarStudioTab('CLOSET');
-      return;
-    }
-
-    avatarState.previewEquipped = {
-      expr: (avatarState.equipped && avatarState.equipped.expr) || 'expr_default',
-      costume: `${themeKey}_costume`,
-      bg: `${themeKey}_bg`
-    };
-    avatarState.activeSlot = 'costume';
-    playAtelierChime('EQUIP');
-    await window.switchAvatarStudioTab('CLOSET');
-    syncSceneEquipped(true);
-    if (avatarState.studio25d) {
-      avatarState.studio25d.setCameraFocus('FULL');
-      avatarState.studio25d.triggerReaction('SPIN');
-    }
-  };
-
-  // --------------------------------------------------------------------------
-  // 라이프사이클 훅 연결
+  // 앱 라이프사이클 훅 연결
   // --------------------------------------------------------------------------
   function hookAppLifecycleForAvatar() {
     ensureAvatarEntryPoints();

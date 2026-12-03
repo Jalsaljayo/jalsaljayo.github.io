@@ -52,12 +52,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v14') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v15') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261203_puz12', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261203_min13', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -807,8 +807,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261203_puz12">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261203_puz12">
+  <link rel="stylesheet" href="./theme.css?v=20261203_min13">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261203_min13">
 </head>
 <body>
 
@@ -911,16 +911,12 @@
           <input type="file" id="inpPoemCameraFallback" accept="image/*" capture="environment" style="display:none;" onchange="handlePoemImageFile(this)">
           <input type="file" id="inpPoemGallery" accept="image/*" style="display:none;" onchange="handlePoemImageFile(this)">
 
-          <button type="button" class="action-btn btn-primary" style="margin-top:12px; display:flex; align-items:center; justify-content:center; gap:7px; padding:12.5px 12px; font-size:13.5px;" onclick="openPoemCameraModal()">
-            <span id="iconPoemCam"></span><span>초점 · 배율 카메라로 촬영하기</span>
-          </button>
-
-          <div class="poem-btn-row">
-            <button type="button" class="btn-csv-outline" style="margin:0; padding:11px 8px; font-size:12.5px;" onclick="document.getElementById('inpPoemCameraFallback').click()">
-              <span>📷 기본 카메라(자동 접사)</span>
+          <div class="poem-btn-row" style="margin-top:14px;">
+            <button type="button" id="btnPoemPrimaryCapture" class="action-btn btn-primary" style="margin:0; padding:13px 10px; font-size:13.5px; display:flex; align-items:center; justify-content:center; gap:6px;" onclick="triggerPoemNativeCamera()">
+              <span id="iconPoemCam"></span><span>촬영하기</span>
             </button>
-            <button type="button" class="btn-csv-outline" style="margin:0; padding:11px 8px; font-size:12.5px;" onclick="document.getElementById('inpPoemGallery').click()">
-              <span id="iconPoemImg"></span><span>앨범에서 선택</span>
+            <button type="button" id="btnPoemGalleryPick" class="btn-csv-outline" style="margin:0; padding:13px 10px; font-size:13.5px; display:flex; align-items:center; justify-content:center; gap:6px;" onclick="document.getElementById('inpPoemGallery').click()">
+              <span id="iconPoemImg"></span><span>앨범 선택</span>
             </button>
           </div>
         </div>
@@ -931,7 +927,7 @@
               해석할 구절 위를 손가락으로 문질러 밝혀주세요
             </div>
             <div style="display:flex; gap:5px; flex-shrink:0;">
-              <button type="button" onclick="openPoemCameraModal()" style="background:var(--surface); border:1px solid var(--border); color:var(--text-main); padding:5px 9px; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer;">다시 찍기</button>
+              <button type="button" onclick="triggerPoemNativeCamera()" style="background:var(--surface); border:1px solid var(--border); color:var(--text-main); padding:5px 9px; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer;">다시 찍기</button>
               <button type="button" onclick="document.getElementById('inpPoemGallery').click()" style="background:var(--surface); border:1px solid var(--border); color:var(--text-sub); padding:5px 9px; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer;">앨범</button>
             </div>
           </div>
@@ -943,7 +939,7 @@
               <button type="button" id="poemZoomPctBtn" class="poem-zoom-mini-btn" onclick="resetPoemStageZoomPan()" title="배율 초기화" style="font-size:11px; min-width:40px;">100%</button>
               <button type="button" class="poem-zoom-mini-btn" onclick="stepPoemStageZoom(0.4)" title="확대">＋</button>
             </div>
-            <div id="poemGuideOverlay" class="poem-guide-toast">✨ 해석할 구절을 형광펜처럼 문질러 주세요</div>
+            <div id="poemGuideOverlay" class="poem-guide-toast">해석할 구절을 문질러 주세요</div>
           </div>
 
           <div class="poem-papago-toolbar">
@@ -2079,8 +2075,16 @@
         case 'spark': return `<svg ${s}><path d="M12 3v18"/><path d="M3 12h18"/><path d="m18.36 5.64-12.72 12.72"/><path d="m5.64 5.64 12.72 12.72"/></svg>`;
         case 'upload': return `<svg ${s}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`;
         case 'download': return `<svg ${s}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
+        case 'camera': return `<svg ${s}><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`;
         case 'cameraWhite': return `<svg ${sWhite}><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`;
         case 'image': return `<svg ${s}><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>`;
+        case 'hanger': return `<svg ${s}><path d="M12 6a2 2 0 1 0-2-2c0 1.1.9 2 2 2v2l8.4 5.2A1.5 1.5 0 0 1 19.6 16H4.4a1.5 1.5 0 0 1-.8-2.8L12 8"/></svg>`;
+        case 'ticket': return `<svg ${s}><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.5a1.5 1.5 0 0 0 0 3V15a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.5a1.5 1.5 0 0 0 0-3Z"/><path d="M13 7v10"/></svg>`;
+        case 'eye': return `<svg ${s}><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.8"/></svg>`;
+        case 'shuffle': return `<svg ${s}><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>`;
+        case 'refresh': return `<svg ${s}><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>`;
+        case 'info': return `<svg ${s}><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`;
+        case 'clock': return `<svg ${s}><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>`;
         case 'play': return `<svg ${s}><polygon points="6 3 20 12 6 21 6 3"/></svg>`;
         case 'dots': return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${ICON_COLOR}" class="line-icon"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`;
         default: return `<svg ${s}><circle cx="12" cy="12" r="9"/></svg>`;
@@ -5038,24 +5042,19 @@
       return (tracks && tracks.length > 0) ? tracks[0] : null;
     }
 
-    async function openPoemCameraModal() {
+    async function triggerPoemNativeCamera() {
       if (isNativeCapacitorApp()) {
         const camPlugin = getCapPlugin('Camera');
         if (camPlugin && typeof camPlugin.requestPermissions === 'function') {
           try { await camPlugin.requestPermissions({ permissions: ['camera'] }); } catch (e) {}
         }
       }
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        document.getElementById('inpPoemCameraFallback').click();
-        return;
-      }
-      try {
-        await startPoemCameraStream();
-        document.getElementById('poemCameraModal').classList.add('open');
-      } catch (err) {
-        showToast('기본 카메라/사진 선택 창을 엽니다.');
-        document.getElementById('inpPoemCameraFallback').click();
-      }
+      const inp = document.getElementById('inpPoemCameraFallback');
+      if (inp) inp.click();
+    }
+
+    async function openPoemCameraModal() {
+      return triggerPoemNativeCamera();
     }
 
     function triggerNativeMacroFromModal() {
@@ -6996,12 +6995,12 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261203_puz12"></script>
-  <script src="./avatar-25d-studio.js?v=20261203_puz12"></script>
-  <script src="./avatar-gacha.js?v=20261203_puz12"></script>
-  <script src="./league.js?v=20261203_puz12"></script>
-  <script src="./ui-minimal.js?v=20261203_puz12"></script>
-  <script src="./avatar-ui.js?v=20261203_puz12"></script>
-  <script src="./tutorial.js?v=20261203_puz12"></script>
+  <script src="./avatar-parts.js?v=20261203_min13"></script>
+  <script src="./avatar-25d-studio.js?v=20261203_min13"></script>
+  <script src="./avatar-gacha.js?v=20261203_min13"></script>
+  <script src="./league.js?v=20261203_min13"></script>
+  <script src="./ui-minimal.js?v=20261203_min13"></script>
+  <script src="./avatar-ui.js?v=20261203_min13"></script>
+  <script src="./tutorial.js?v=20261203_min13"></script>
 </body>
 </html>

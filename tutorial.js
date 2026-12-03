@@ -447,7 +447,7 @@
             pad: 6,
             radius: 20,
             expr: 'expr_calm',
-            title: 'AI가 문맥 의미를 찾고 있어 ✨',
+            title: 'AI가 문맥 의미를 찾고 있어',
             desc: '문장 속에서 이 단어가 어떤 뜻으로 쓰였는지 정확히 분석 중이야. 잠시만 기다려 줘!',
             actionsHtml: ''
           };
@@ -464,7 +464,7 @@
             : '모르는 단어와 출처 문장을 적고 <strong>[의미 찾기]</strong>를 눌러봐! 아래 버튼으로 예시를 자동 입력해도 돼.',
           actionsHtml: `
             <button type="button" class="mv-tut-autofill-btn" onmousedown="event.preventDefault()" onclick="window.MadeVocaTutorial.fillStep12Sample()">
-              <span>✨</span><span>${tutState.step12FilledHint ? "예시 '포용' 다시 채우기" : "예시 '포용' 자동 채우기"}</span>
+              <span>${tutState.step12FilledHint ? "예시 '포용' 다시 채우기" : "예시 '포용' 자동 채우기"}</span>
             </button>
           `
         };
@@ -478,7 +478,7 @@
           pad: 6,
           radius: 20,
           expr: isAnalyzing3 ? 'expr_calm' : 'expr_default',
-          title: isAnalyzing3 ? '유의어·반의어 탐색 중 ✨' : '동별 획득! 이제 3단계로 (+10 XP)',
+          title: isAnalyzing3 ? '유의어·반의어 탐색 중' : '동별 획득! 이제 3단계로 (+10 XP)',
           desc: isAnalyzing3
             ? '국어사전과 AI로 핵심 유의어·반의어를 짝짓고 있어!'
             : '문맥 뜻이 깔끔하게 정리됐지? 이번엔 아래 <strong>[유의어 · 반의어 보기]</strong> 버튼을 눌러 은별을 채워보자!',
@@ -511,11 +511,11 @@
           desc: tutState.step4FilledHint
             ? '문장 준비 완료! 이제 아래 <strong>[문장 제출]</strong> 버튼을 눌러 마스터 금별을 받아보자!'
             : (hasRetryFeedback
-              ? '수정 힌트를 참고해 고쳐보거나, <strong>[✨ 예시 문장 자동 채우기]</strong>로 바로 통과해 봐!'
+              ? '수정 힌트를 참고해 고쳐보거나, <strong>[예시 문장 자동 채우기]</strong>로 바로 통과해 봐!'
               : '배운 단어를 넣어 나만의 문장을 만들고 <strong>[문장 제출]</strong>을 눌러봐!'),
           actionsHtml: `
             <button type="button" class="mv-tut-autofill-btn" onmousedown="event.preventDefault()" onclick="window.MadeVocaTutorial.fillStep4Sample()">
-              <span>✨</span><span>예시 문장 자동 채우기</span>
+              <span>예시 문장 자동 채우기</span>
             </button>
           `
         };
@@ -528,7 +528,7 @@
           pad: 6,
           radius: 13,
           expr: 'expr_love',
-          title: '🎉 첫 마스터 금별 완성! (+40 XP)',
+          title: '첫 마스터 금별 완성! (+40 XP)',
           desc: '최고야! 단어 1개를 마스터해서 벌써 <strong>40 XP</strong>가 쌓였어. 이제 왼쪽 위 <strong>[← 목록]</strong>을 눌러 단어장으로 나가보자!',
           actionsHtml: ''
         };
@@ -541,11 +541,11 @@
           pad: 7,
           radius: 16,
           expr: 'expr_happy',
-          title: '완벽해! 모은 XP로 날 꾸며줘 ✨',
+          title: '완벽해! 모은 XP로 날 꾸며줘',
           desc: '공부해서 모은 XP(50 XP~)로 <strong>코스튬 조각·배경 소환</strong>을 돌리고 <strong>마스코트 의상실</strong>에서 날 멋지게 입혀줄 수 있어!',
           actionsHtml: `
-            <button type="button" class="mv-tut-ghost-btn" onclick="window.MadeVocaTutorial.finishAndOpen3D()">👗 의상실 가기</button>
-            <button type="button" class="mv-tut-primary-btn" onclick="window.MadeVocaTutorial.completeTutorial()">시작하기 🚀</button>
+            <button type="button" class="mv-tut-ghost-btn" onclick="window.MadeVocaTutorial.finishAndOpen3D()">의상실 가기</button>
+            <button type="button" class="mv-tut-primary-btn" onclick="window.MadeVocaTutorial.completeTutorial()">시작하기</button>
           `
         };
 
@@ -929,7 +929,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 5. 말풍선 내부 [✨ 예시 자동 채우기] 도우미
+  // 5. 말풍선 내부 [예시 자동 채우기] 도우미
   // --------------------------------------------------------------------------
   function fillStep12Sample() {
     const inpW = document.getElementById('inpW');
@@ -1039,7 +1039,7 @@
     setTimeout(() => updateSpotlightPosition(true), 60);
 
     if (isManualReplay && typeof window.showToast === 'function') {
-      window.showToast('✨ 마스코트와 함께 첫 단어 마스터 가이드를 시작합니다!');
+      window.showToast('마스코트와 함께 첫 단어 마스터 가이드를 시작합니다!');
     }
   }
 
@@ -1087,7 +1087,7 @@
     playCoachSound('FINISH');
     if (typeof window.fireConfetti === 'function') window.fireConfetti(false);
     if (typeof window.showToast === 'function') {
-      window.showToast('🎉 첫 단어 마스터 완료! 이제 메이드보카에서 어휘력을 키워보세요!');
+      window.showToast('첫 단어 마스터 완료! 이제 메이드보카에서 어휘력을 키워보세요!');
     }
     // 튜토리얼이 완전히 끝나고 일반 화면으로 넘어왔으므로 보류 중이던 주간리그 1·2·3순위 영상 실행!
     if (typeof window.flushPendingLeagueCeremony === 'function') {

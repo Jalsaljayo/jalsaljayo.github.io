@@ -439,17 +439,17 @@
       modal.innerHTML = `
         <div class="bottom-sheet">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <div style="font-size:17px; font-weight:800;">고전시가 스캔 · 촬영 팁</div>
+            <div style="font-size:17px; font-weight:800;">고전시가 촬영 팁</div>
             <button type="button" onclick="document.getElementById('mvPoemTipModal').classList.remove('open')" style="background:none; border:none; font-size:20px; color:var(--text-sub); cursor:pointer;">✕</button>
           </div>
           <div style="display:flex; flex-direction:column; gap:10px; font-size:13.5px; color:var(--text-main); line-height:1.55; margin-bottom:16px;">
             <div style="background:var(--surface-muted); padding:12px 14px; border-radius:14px;">
-              <strong>1. 형광펜처럼 문지르기</strong><br>
-              <span style="font-size:12.5px; color:var(--text-sub);">지문 전체가 아니라 해석이 막히는 시어나 구절만 손가락으로 문질러 밝히면 더 정확하게 분석합니다.</span>
+              <strong>1. 필요한 구절만 문지르기</strong><br>
+              <span style="font-size:12.5px; color:var(--text-sub);">지문 전체 대신 해석이 막히는 시어나 구절만 손가락으로 문질러 밝히면 더 정확하게 분석합니다.</span>
             </div>
             <div style="background:var(--surface-muted); padding:12px 14px; border-radius:14px;">
-              <strong>2. 작은 글씨가 흐릿할 때</strong><br>
-              <span style="font-size:12.5px; color:var(--text-sub);">종이에서 20cm쯤 띄운 뒤 <strong>[2x 선명]</strong> 배율로 찍거나 <strong>[접사 카메라]</strong> 버튼을 이용해 보세요.</span>
+              <strong>2. 선명하게 촬영하기</strong><br>
+              <span style="font-size:12.5px; color:var(--text-sub);">밝은 곳에서 지문과 수평을 맞춰 초점이 잡힌 뒤 촬영하면 작은 고어 표기도 정확히 인식합니다.</span>
             </div>
           </div>
           <button type="button" class="action-btn btn-primary" onclick="document.getElementById('mvPoemTipModal').classList.remove('open')">확인</button>
@@ -465,24 +465,25 @@
     if (!poemPane || poemPane.dataset.mvSimplified === '1') return;
     poemPane.dataset.mvSimplified = '1';
 
+    const infoSvg = (typeof window.getLineIcon === 'function') ? window.getLineIcon('info', 14) : '';
     const topTitleEl = poemPane.firstElementChild;
     if (topTitleEl && topTitleEl.innerText.includes('고전시가')) {
       topTitleEl.className = 'mv-poem-top-bar';
       topTitleEl.removeAttribute('style');
       topTitleEl.innerHTML = `
         <span style="font-size:16px; font-weight:800; letter-spacing:-0.3px;">고전시가 해독</span>
-        <button type="button" class="mv-tip-pill-btn" onclick="openPoemTipModal()">💡 촬영 팁</button>
+        <button type="button" class="mv-tip-pill-btn" style="display:inline-flex; align-items:center; gap:4px;" onclick="openPoemTipModal()">${infoSvg}<span>촬영 팁</span></button>
       `;
     }
 
     const introCard = document.getElementById('poemIntroCard');
     if (introCard) {
       const children = Array.from(introCard.children);
-      if (children[0] && children[0].tagName === 'DIV') children[0].style.display = 'none';
-      if (children[1] && children[1].tagName === 'DIV') children[1].style.display = 'none';
+      if (children[0] && children[0].tagName === 'DIV' && !children[0].classList.contains('poem-btn-row')) children[0].style.display = 'none';
+      if (children[1] && children[1].tagName === 'DIV' && !children[1].classList.contains('poem-btn-row')) children[1].style.display = 'none';
 
       const heroHeader = document.createElement('div');
-      const poemSvg = (typeof window.getLineIcon === 'function') ? window.getLineIcon('poem', 22) : '📜';
+      const poemSvg = (typeof window.getLineIcon === 'function') ? window.getLineIcon('poem', 22) : '';
       heroHeader.innerHTML = `
         <div class="mv-poem-hero-icon">${poemSvg}</div>
         <div class="mv-poem-hero-title">막히는 구절만 문질러 해석해 보세요</div>
@@ -490,14 +491,15 @@
       `;
       introCard.insertBefore(heroHeader, introCard.firstChild);
 
-      const mainScanBtnSpan = introCard.querySelector('button.action-btn span:last-child');
-      if (mainScanBtnSpan) mainScanBtnSpan.innerText = '스캔 촬영하기';
-
-      const subBtns = introCard.querySelectorAll('.poem-btn-row button');
-      if (subBtns[0]) subBtns[0].innerHTML = '<span>📷 접사 카메라</span>';
-      if (subBtns[1]) {
-        const imgIcon = document.getElementById('iconPoemImg') ? document.getElementById('iconPoemImg').outerHTML : '';
-        subBtns[1].innerHTML = `${imgIcon}<span>앨범 선택</span>`;
+      const camBtn = document.getElementById('btnPoemPrimaryCapture');
+      if (camBtn) {
+        const camWhiteSvg = (typeof window.getLineIcon === 'function') ? window.getLineIcon('cameraWhite', 16) : '';
+        camBtn.innerHTML = `${camWhiteSvg}<span>촬영하기</span>`;
+      }
+      const galBtn = document.getElementById('btnPoemGalleryPick');
+      if (galBtn) {
+        const imgSvg = (typeof window.getLineIcon === 'function') ? window.getLineIcon('image', 16) : '';
+        galBtn.innerHTML = `${imgSvg}<span>앨범 선택</span>`;
       }
     }
 
@@ -505,7 +507,7 @@
     wsTopBtns.forEach((b) => { b.className = 'mv-Workspace-btn-pill'; b.removeAttribute('style'); });
 
     const guideOverlay = document.getElementById('poemGuideOverlay');
-    if (guideOverlay) guideOverlay.innerText = '✨ 해석할 구절을 문질러 주세요';
+    if (guideOverlay) guideOverlay.innerText = '해석할 구절을 문질러 주세요';
 
     const btnPan = document.getElementById('btnPoemModePan');
     if (btnPan) btnPan.innerText = '이동';
@@ -624,7 +626,7 @@
       const streakNow = (typeof myUser !== 'undefined' && myUser && myUser.streak) ? Number(myUser.streak) : 1;
       const bonusNow = (typeof window.getDailyQuestBonusXp === 'function') ? window.getDailyQuestBonusXp(streakNow) : 20;
       const streakTitle = document.getElementById('mvStreakSheetTitle');
-      if (streakTitle) streakTitle.innerText = `🔥 ${streakNow}일 연속 학습 중`;
+      if (streakTitle) streakTitle.innerText = `${streakNow}일 연속 학습 중`;
       const streakSub = document.getElementById('mvStreakSheetSub');
       if (streakSub) streakSub.innerText = `오늘 목표 달성 시 +${bonusNow} XP 보너스가 적용됩니다.`;
       const m = document.getElementById('mvStreakSheetModal');
@@ -665,7 +667,7 @@
     if (fTile) fTile.classList.toggle('highlight-sky', quizFreezeReady);
     if (fDot) fDot.classList.toggle('show', quizFreezeReady);
     if (fSub) {
-      if (quizFreezeReady) fSub.innerText = '🎁 무료 받기!';
+      if (quizFreezeReady) fSub.innerText = '무료 받기';
       else if (freezes === 0) fSub.innerText = '충전 필요';
       else fSub.innerText = '자동 보호';
     }
@@ -731,19 +733,22 @@
       const bento = document.createElement('div');
       bento.id = 'mvActivityBento';
       bento.className = 'mv-bento-grid';
+      const icFlame = (typeof window.getLineIcon === 'function') ? window.getLineIcon('flame', 14) : '';
+      const icShield = (typeof window.getLineIcon === 'function') ? window.getLineIcon('shield', 14) : '';
+      const icTarget = (typeof window.getLineIcon === 'function') ? window.getLineIcon('target', 14) : '';
       bento.innerHTML = `
         <button type="button" class="mv-bento-tile" id="mvBentoTileStreak" onclick="openMvActivitySheet('STREAK')">
-          <div class="mv-bento-top"><span>🔥 연속</span></div>
+          <div class="mv-bento-top"><span style="display:inline-flex;align-items:center;gap:4px;">${icFlame}연속</span></div>
           <div class="mv-bento-val" id="mvBentoStreakVal">1일</div>
           <div class="mv-bento-sub" id="mvBentoStreakSub">보너스 +20 XP</div>
         </button>
         <button type="button" class="mv-bento-tile" id="mvBentoTileFreeze" onclick="openMvActivitySheet('FREEZE')">
-          <div class="mv-bento-top"><span>❄️ 방어권</span><span id="mvBentoFreezeDot" class="mv-bento-dot"></span></div>
+          <div class="mv-bento-top"><span style="display:inline-flex;align-items:center;gap:4px;">${icShield}방어권</span><span id="mvBentoFreezeDot" class="mv-bento-dot"></span></div>
           <div class="mv-bento-val" id="mvBentoFreezeVal">1 / 2</div>
           <div class="mv-bento-sub" id="mvBentoFreezeSub">자동 보호</div>
         </button>
         <button type="button" class="mv-bento-tile" id="mvBentoTileQuest" onclick="openMvActivitySheet('QUEST')">
-          <div class="mv-bento-top"><span>🎯 목표</span><span id="mvBentoQuestDot" class="mv-bento-dot"></span></div>
+          <div class="mv-bento-top"><span style="display:inline-flex;align-items:center;gap:4px;">${icTarget}목표</span><span id="mvBentoQuestDot" class="mv-bento-dot"></span></div>
           <div class="mv-bento-val" id="mvBentoQuestVal">0 / 3</div>
           <div class="mv-bento-sub" id="mvBentoQuestSub">4단계 3개</div>
         </button>
@@ -760,7 +765,7 @@
       sModal.innerHTML = `
         <div class="bottom-sheet">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <div id="mvStreakSheetTitle" style="font-size:17px; font-weight:800;">🔥 연속 학습 보너스</div>
+            <div id="mvStreakSheetTitle" style="font-size:17px; font-weight:800;">연속 학습 보너스</div>
             <button type="button" onclick="document.getElementById('mvStreakSheetModal').classList.remove('open')" style="background:none; border:none; font-size:20px; color:var(--text-sub); cursor:pointer;">✕</button>
           </div>
           <div id="mvStreakSheetSub" style="font-size:12.5px; color:var(--text-sub); margin-bottom:14px;">꾸준히 학습할수록 일일 목표 보너스가 커집니다.</div>
@@ -792,7 +797,7 @@
       fModal.innerHTML = `
         <div class="bottom-sheet">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <div style="font-size:17px; font-weight:800;">❄️ 스트릭 프리즈 (방어권)</div>
+            <div style="font-size:17px; font-weight:800;">스트릭 프리즈 (방어권)</div>
             <button type="button" onclick="document.getElementById('mvFreezeSheetModal').classList.remove('open')" style="background:none; border:none; font-size:20px; color:var(--text-sub); cursor:pointer;">✕</button>
           </div>
           <div style="font-size:12.5px; color:var(--text-sub); margin-bottom:14px;">하루 결석 시 자동 소모되어 연속 학습 기록을 보호합니다 (최대 2개).</div>
@@ -820,7 +825,7 @@
       qModal.innerHTML = `
         <div class="bottom-sheet">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <div style="font-size:17px; font-weight:800;">🎯 오늘의 목표</div>
+            <div style="font-size:17px; font-weight:800;">오늘의 목표</div>
             <button type="button" onclick="document.getElementById('mvQuestSheetModal').classList.remove('open')" style="background:none; border:none; font-size:20px; color:var(--text-sub); cursor:pointer;">✕</button>
           </div>
           <div style="font-size:12.5px; color:var(--text-sub); margin-bottom:14px;">오늘 4단계 문장 완성 단어 3개를 달성하면 연속 보너스를 드려요.</div>
@@ -931,7 +936,7 @@
           const corr = Number(dailyQuizCache.correctToday) || 0;
           if (dailyQuizCache.quizFreezeClaimed) btnQuiz.innerText = '오늘 수령 완료 ✓';
           else if (freezes >= 2) btnQuiz.innerText = `퀴즈 ${Math.min(corr, 5)}/5 (가득 참)`;
-          else if (corr >= 5) btnQuiz.innerText = '🎁 무료 방어권 받기!';
+          else if (corr >= 5) btnQuiz.innerText = '무료 방어권 받기';
           else btnQuiz.innerText = `퀴즈 보상 (${corr}/5 정답)`;
         }
         syncActivityBentoUI();
@@ -957,8 +962,8 @@
         const combo = Number(dailyQuizCache.combo) || 0;
         const bonus = (typeof window.getQuizComboBonusXp === 'function') ? window.getQuizComboBonusXp(combo) : 0;
         if (combo <= 0) el.innerText = '+10 XP';
-        else if (combo < 3) el.innerText = `🔥 ${combo}콤보`;
-        else el.innerText = `🔥 ${combo}콤보 · +${10 + bonus} XP`;
+        else if (combo < 3) el.innerText = `${combo}콤보`;
+        else el.innerText = `${combo}콤보 · +${10 + bonus} XP`;
         return r;
       };
       wrappedCombo.__mvWrapped = true;
