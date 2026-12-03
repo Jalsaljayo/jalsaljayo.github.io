@@ -1,16 +1,15 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 풀스크린 2.5D 원화 인터랙티브 스튜디오 엔진 (avatar-25d-studio.js)
-// - 직접 제작한 초고화질 2D 원화(.webp) 100% 보존 + 다층 Z-Depth 홀로그램 패럴랙스(Parallax)
-// - 부위별 스마트 카메라 자동 줌인(전신 1.0x / 의상 1.15x / 얼굴·모자 클로즈업 1.56x) + 핀치 줌
-// - 트릭컬·블루아카 스타일 쫀득한 모찌 스쿼시&스트레치 탄성 바운스 & 60fps 스파클 파티클
+// 메이드보카 (MadeVoca) 일체형 코스튬 & 배경 전용 2.5D 스튜디오 뷰어 (avatar-25d-studio.js v2)
+// - [단일 베이킹 일체형 코스튬({theme}_costume.webp)] + [테마 배경] + [11종 감정 표정] 무결점 렌더링
+// - 드래그 입체 패럴랙스 시차 + 모찌 젤리 바운스 + 부위별 스마트 프레이밍(코스튬/배경/표정)
 // ============================================================================
 (function () {
   'use strict';
 
   function inject25DStudioStyleOnce() {
-    if (document.getElementById('mv25DStudioStyle')) return;
+    if (document.getElementById('mv25DStudioStyleV2')) return;
     const st = document.createElement('style');
-    st.id = 'mv25DStudioStyle';
+    st.id = 'mv25DStudioStyleV2';
     st.textContent = `
       .mv-25d-root {
         position: relative; width: 100%; height: 100%;
@@ -19,7 +18,6 @@
         display: flex; align-items: center; justify-content: center;
       }
 
-      /* 배경 갤러리 레이어 (테마 배경 장착 시 부드러운 액자·공간 시차 연출) */
       .mv-25d-bg-plane {
         position: absolute; inset: -7%;
         background-size: cover; background-position: center 58%;
@@ -29,14 +27,14 @@
         pointer-events: none; z-index: 0;
       }
       .mv-25d-bg-plane.has-bg { opacity: 1; }
+
       .mv-25d-bg-vignette {
         position: absolute; inset: 0; pointer-events: none; z-index: 1;
         background:
-          radial-gradient(circle at 50% 44%, rgba(255,253,248,0) 42%, rgba(244,239,228,0.46) 100%),
-          linear-gradient(180deg, rgba(255,253,249,0.22) 0%, rgba(255,253,249,0) 24%, rgba(235,228,214,0.45) 100%);
+          radial-gradient(circle at 50% 44%, rgba(255,253,248,0) 42%, rgba(244,239,228,0.44) 100%),
+          linear-gradient(180deg, rgba(255,253,249,0.20) 0%, rgba(255,253,249,0) 24%, rgba(235,228,214,0.42) 100%);
       }
 
-      /* 스마트 카메라 줌 & 팬 컨테이너 */
       .mv-25d-camera-rig {
         position: relative; z-index: 2;
         width: 310px; height: 410px;
@@ -45,14 +43,12 @@
         will-change: transform;
       }
 
-      /* 2.5D 틸트 카드 스테이지 */
       .mv-25d-tilt-card {
         position: relative; width: 100%; height: 100%;
         transform-style: preserve-3d;
         will-change: transform;
       }
 
-      /* 햇살 서재 원목·세라믹 입체 피팅 단상 */
       .mv-25d-pedestal-wrap {
         position: absolute; left: 50%; bottom: 18px;
         width: 228px; height: 54px;
@@ -81,7 +77,6 @@
         will-change: transform;
       }
 
-      /* 다층 원화 SVG 레이어 공통 (동일 뷰박스 0 -185 600 845 로 1픽셀 오차 없이 겹침) */
       .mv-25d-mascot-bounce {
         position: absolute; inset: 0;
         transform-origin: 50% 84%;
@@ -95,13 +90,12 @@
         will-change: transform;
       }
       .mv-25d-svg-plane.drop-soft {
-        filter: drop-shadow(0 10px 18px rgba(25, 31, 40, 0.11));
+        filter: drop-shadow(0 10px 20px rgba(25, 31, 40, 0.13));
       }
       .mv-25d-svg-plane.drop-acc {
-        filter: drop-shadow(0 4px 8px rgba(25, 31, 40, 0.12));
+        filter: drop-shadow(0 4px 8px rgba(25, 31, 40, 0.11));
       }
 
-      /* 기울기에 반응하는 은은한 홀로그램 광택 빔 */
       .mv-25d-holo-glint {
         position: absolute; inset: 0; z-index: 3; pointer-events: none;
         background: radial-gradient(circle at var(--glint-x, 50%) var(--glint-y, 35%), rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 54%);
@@ -118,11 +112,10 @@
     document.head.appendChild(st);
   }
 
-  // 부위별 카메라 줌·프레이밍 프리셋 (전신 / 의상 / 얼굴·모자 클로즈업)
   const CAM_PRESETS_25D = {
-    FULL:   { scale: 1.00, panY: 8 },
-    OUTFIT: { scale: 1.15, panY: -12 },
-    HEAD:   { scale: 1.56, panY: 82 }
+    FULL: { scale: 1.03, panY: 6 },   // 일체형 코스튬 전신 뷰
+    BG:   { scale: 0.92, panY: 14 },  // 배경 감상 와이드 뷰
+    HEAD: { scale: 1.52, panY: 78 }   // 표정 선택 얼굴 클로즈업 뷰
   };
 
   async function mountStudioScene(containerEl, initialEquipped) {
@@ -141,23 +134,16 @@
 
       <div class="mv-25d-camera-rig" id="mv25dCameraRig">
         <div class="mv-25d-tilt-card" id="mv25dTiltCard">
-          <!-- 단상 레이어 (Z-Depth 1) -->
           <div class="mv-25d-pedestal-wrap" id="mv25dPedestal">
             <div class="mv-25d-pedestal-oak"></div>
             <div class="mv-25d-pedestal-ceramic"></div>
             <div class="mv-25d-contact-shadow" id="mv25dShadow"></div>
           </div>
 
-          <!-- 마스코트 숨쉬기 + 모찌 바운스 컨테이너 -->
           <div class="mv-25d-mascot-bounce" id="mv25dBounceWrap">
-            <!-- Plane A: 의상 본체 / 맨몸 베이스 -->
-            <svg class="mv-25d-svg-plane drop-soft" id="mv25dPlaneBody" viewBox="0 -185 600 845" xmlns="http://www.w3.org/2000/svg"></svg>
-            <!-- Plane B: 마스코트 얼굴 & 11종 표정 + 샌드위치 앞깃 -->
+            <svg class="mv-25d-svg-plane drop-soft" id="mv25dPlaneMain" viewBox="0 -185 600 845" xmlns="http://www.w3.org/2000/svg"></svg>
             <svg class="mv-25d-svg-plane" id="mv25dPlaneHead" viewBox="0 -185 600 845" xmlns="http://www.w3.org/2000/svg"></svg>
-            <!-- Plane C: 얼굴 악세서리 & 모자 (전면 입체 시차) -->
-            <svg class="mv-25d-svg-plane drop-acc" id="mv25dPlaneHeadgear" viewBox="0 -185 600 845" xmlns="http://www.w3.org/2000/svg"></svg>
-            <!-- Plane D: 손소품 / 마법 무기 (최전면 부유 시차) -->
-            <svg class="mv-25d-svg-plane drop-acc" id="mv25dPlaneHand" viewBox="0 -185 600 845" xmlns="http://www.w3.org/2000/svg"></svg>
+            <svg class="mv-25d-svg-plane drop-acc" id="mv25dPlaneFront" viewBox="0 -185 600 845" xmlns="http://www.w3.org/2000/svg"></svg>
           </div>
         </div>
       </div>
@@ -173,10 +159,9 @@
     const pedestal = root.querySelector('#mv25dPedestal');
     const shadowEl = root.querySelector('#mv25dShadow');
     const bounceWrap = root.querySelector('#mv25dBounceWrap');
-    const planeBody = root.querySelector('#mv25dPlaneBody');
+    const planeMain = root.querySelector('#mv25dPlaneMain');
     const planeHead = root.querySelector('#mv25dPlaneHead');
-    const planeHeadgear = root.querySelector('#mv25dPlaneHeadgear');
-    const planeHand = root.querySelector('#mv25dPlaneHand');
+    const planeFront = root.querySelector('#mv25dPlaneFront');
     const glintEl = root.querySelector('#mv25dGlint');
     const fxCanvas = root.querySelector('#mv25dFxCanvas');
     const fctx = fxCanvas.getContext('2d');
@@ -184,22 +169,20 @@
     let disposed = false;
     let rafId = null;
 
-    // 햇살 먼지 입자 + 터치 스파클/음표 파티클
     const ambientMotes = [];
     const burstSparks = [];
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 22; i++) {
       ambientMotes.push({
         xPct: Math.random(),
         yPct: Math.random(),
-        r: 1.2 + Math.random() * 2.2,
-        vy: -(0.12 + Math.random() * 0.25),
-        vx: (Math.random() - 0.5) * 0.16,
-        alpha: 0.22 + Math.random() * 0.45,
+        r: 1.2 + Math.random() * 2.1,
+        vy: -(0.12 + Math.random() * 0.24),
+        vx: (Math.random() - 0.5) * 0.15,
+        alpha: 0.22 + Math.random() * 0.42,
         color: i % 3 === 0 ? '#3B82A6' : '#F59E0B'
       });
     }
 
-    // 스프링 물리 상태 (기울기 tiltX/Y + 카메라 scale/panY + 모찌 젤리 바운스)
     const state = {
       equipped: { ...(initialEquipped || {}) },
       lookAtMe: true,
@@ -209,8 +192,8 @@
       startY: 0,
       lastX: 0,
       lastY: 0,
-      targetTiltX: 0, // 좌우 정규화 기울기 (-1.2 .. +1.2)
-      targetTiltY: 0, // 상하 정규화 기울기 (-1.0 .. +1.0)
+      targetTiltX: 0,
+      targetTiltY: 0,
       curTiltX: 0,
       curTiltY: 0,
       velTiltX: 0,
@@ -218,11 +201,10 @@
       camTargetScale: CAM_PRESETS_25D.FULL.scale,
       camTargetPanY: CAM_PRESETS_25D.FULL.panY,
       userPinchScale: 0,
-      camCurScale: 0.94,
+      camCurScale: 0.95,
       camCurPanY: CAM_PRESETS_25D.FULL.panY,
       pinchDist: 0,
       bounceStartAt: 0,
-      bounceKind: 'EQUIP',
       happyTempUntil: 0
     };
 
@@ -232,7 +214,6 @@
       const h = Math.max(240, containerEl.clientHeight || 400);
       fxCanvas.width = w;
       fxCanvas.height = h;
-      // 화면 높이에 맞춰 기본 피규어 스케일 자동 보정
       const fitRatio = Math.min(1.06, Math.max(0.76, h / 425));
       camRig.dataset.fitRatio = String(fitRatio);
     }
@@ -246,7 +227,7 @@
       const cols = ['#3B82A6', '#F59E0B', '#38BDF8', '#FBBF24', '#FB7185'];
       for (let i = 0; i < count; i++) {
         const ang = Math.random() * Math.PI * 2;
-        const spd = 1.0 + Math.random() * 3.4;
+        const spd = 1.0 + Math.random() * 3.2;
         burstSparks.push({
           x: x + (Math.random() - 0.5) * 16,
           y: y + (Math.random() - 0.5) * 16,
@@ -262,7 +243,7 @@
       if (withEmote) {
         const glyphs = ['♪', '♡', '✦'];
         burstSparks.push({
-          x: x + (Math.random() - 0.5) * 24,
+          x: x + (Math.random() - 0.5) * 22,
           y: y - 18,
           vx: (Math.random() - 0.5) * 0.6,
           vy: -1.6,
@@ -276,7 +257,7 @@
     }
 
     // ------------------------------------------------------------------------
-    // 고화질 원화 레이어 렌더링
+    // 일체형 코스튬 + 배경 + 표정 렌더링
     // ------------------------------------------------------------------------
     function renderArtworkPlanes() {
       if (!eng) return;
@@ -288,13 +269,7 @@
         exprKey = (exprKey === 'expr_happy') ? 'expr_love' : 'expr_happy';
       }
 
-      const outfitId = showWearables ? (eq.outfit || '') : '';
-      const hatId = showWearables ? (eq.hat || '') : '';
-      const faceId = showWearables ? (eq.face || '') : '';
-      const handId = showWearables ? (eq.hand || '') : '';
       const bgId = showWearables ? (eq.bg || '') : '';
-
-      // 1) 배경 갤러리 월
       if (bgId && eng.CATALOG_MAP[bgId]) {
         bgPlane.style.backgroundImage = `url("${eng.getAssetUrl(bgId)}")`;
         bgPlane.classList.add('has-bg');
@@ -302,22 +277,34 @@
         bgPlane.classList.remove('has-bg');
       }
 
-      // 2) 3중 샌드위치 의상 & 얼굴 레이어 분리 배치
-      const sw = eng.renderOutfitSandwichLayers(outfitId, exprKey);
-      planeBody.innerHTML = sw.bodySvg;
-      planeHead.innerHTML = sw.headSvg + sw.frontCollarSvg;
+      const themeKey = showWearables && typeof eng.resolveEquippedThemeKey === 'function'
+        ? eng.resolveEquippedThemeKey(eq)
+        : '';
 
-      // 3) 전면 얼굴장식 + 모자 레이어
-      planeHeadgear.innerHTML =
-        eng.renderPartImageLayer(faceId) +
-        eng.renderPartImageLayer(hatId);
-
-      // 4) 최전면 손소품 레이어
-      planeHand.innerHTML = eng.renderPartImageLayer(handId);
+      if (!themeKey) {
+        // 순수 기본 마스코트 (+ 감정 표정)
+        planeMain.innerHTML = `<image href="${eng.getAssetUrl(exprKey)}" x="0" y="0" width="600" height="660"/>`;
+        planeHead.innerHTML = '';
+        planeFront.innerHTML = '';
+      } else if (exprKey === 'expr_default') {
+        // 단일 베이킹 일체형 코스튬 원본 출력 (무결점 원화 품질!)
+        planeMain.innerHTML = `<image href="${eng.getAssetUrl(themeKey + '_costume')}" x="-17.65" y="-186.18" width="635.29" height="847.35" preserveAspectRatio="none"/>`;
+        planeHead.innerHTML = '';
+        planeFront.innerHTML = '';
+      } else {
+        // 일체형 코스튬 착용 상태에서 다른 표정(윙크/하트눈 등) 선택 시 매끄럽게 표정 결합!
+        const sw = eng.renderOutfitSandwichLayers(`${themeKey}_outfit`, exprKey);
+        planeMain.innerHTML = sw.bodySvg;
+        planeHead.innerHTML = sw.headSvg + sw.frontCollarSvg;
+        planeFront.innerHTML =
+          eng.renderPartImageLayer(`${themeKey}_face`) +
+          eng.renderPartImageLayer(`${themeKey}_hat`) +
+          eng.renderPartImageLayer(`${themeKey}_hand`);
+      }
     }
 
     // ------------------------------------------------------------------------
-    // 터치 드래그 2.5D 패럴랙스 & 두 손가락 핀치 줌 인터랙션
+    // 포인터 인터랙션 (드래그 2.5D 시차 + 핀치 줌 + 터치 리액션)
     // ------------------------------------------------------------------------
     const activePts = new Map();
     let downRecord = null;
@@ -380,7 +367,6 @@
       if (activePts.has(e.pointerId)) activePts.delete(e.pointerId);
       if (activePts.size === 0) {
         state.isDragging = false;
-        // 손을 떼면 쫀득한 스프링 탄성으로 정면 복귀!
         state.targetTiltX = 0;
         state.targetTiltY = 0;
         root.classList.remove('tilting');
@@ -406,9 +392,6 @@
       state.userPinchScale = Math.max(-0.28, Math.min(0.65, state.userPinchScale - e.deltaY * 0.0012));
     }, { passive: false });
 
-    // ------------------------------------------------------------------------
-    // 외부 제어 인터페이스 (기존 3D 스튜디오 API 100% 호환)
-    // ------------------------------------------------------------------------
     function updateEquipped(nextEquipped, opts) {
       const o = opts || {};
       state.equipped = { ...(nextEquipped || {}) };
@@ -430,11 +413,9 @@
 
     function triggerReaction(kind) {
       state.bounceStartAt = performance.now();
-      state.bounceKind = kind || 'EQUIP';
       state.happyTempUntil = performance.now() + 1150;
       if (kind === 'SPIN') {
-        // 랜덤 코디 시 경쾌한 좌우 카드 플립 스웨이를 줌!
-        state.velTiltX = 0.26;
+        state.velTiltX = 0.24;
       }
       renderArtworkPlanes();
       setTimeout(() => {
@@ -444,9 +425,6 @@
       }, 1180);
     }
 
-    // ------------------------------------------------------------------------
-    // 60fps 스프링 패럴랙스 · 모찌 바운스 · 파티클 렌더 루프
-    // ------------------------------------------------------------------------
     let prevNow = performance.now();
     function tick(now) {
       if (disposed) return;
@@ -456,7 +434,6 @@
       prevNow = now;
       const sec = now * 0.001;
 
-      // 1) 2.5D 기울기 감쇠 스프링 물리 (쫀득한 잔진동 복귀감)
       const stiffness = state.isDragging ? 26 : 15;
       const damping = state.isDragging ? 0.72 : 0.82;
       state.velTiltX = (state.velTiltX + (state.targetTiltX - state.curTiltX) * stiffness * dt) * damping;
@@ -464,13 +441,11 @@
       state.curTiltX += state.velTiltX;
       state.curTiltY += state.velTiltY;
 
-      // 평소 가만히 있을 때도 살아 숨 쉬는 미세한 아이들 스웨이
-      const idleX = state.isDragging ? 0 : Math.sin(sec * 1.35) * 0.045;
-      const idleY = state.isDragging ? 0 : Math.cos(sec * 1.05) * 0.03;
+      const idleX = state.isDragging ? 0 : Math.sin(sec * 1.35) * 0.04;
+      const idleY = state.isDragging ? 0 : Math.cos(sec * 1.05) * 0.028;
       const tx = state.curTiltX + idleX;
       const ty = state.curTiltY + idleY;
 
-      // 2) 스마트 카메라 줌 & 팬 부드러운 보간
       const fitRatio = Number(camRig.dataset.fitRatio) || 1;
       const desiredScale = Math.max(0.72, Math.min(2.15, (state.camTargetScale + state.userPinchScale) * fitRatio));
       state.camCurScale += (desiredScale - state.camCurScale) * Math.min(1, dt * 8.5);
@@ -478,24 +453,19 @@
 
       camRig.style.transform = `translate3d(0px, ${state.camCurPanY.toFixed(2)}px, 0px) scale(${state.camCurScale.toFixed(4)})`;
 
-      // 3) 카드 전체 3D 회전각 + 다층 Z-Depth 시차 오프셋 적용
-      const rotYDeg = (tx * 17.5).toFixed(2);
-      const rotXDeg = (-ty * 11.0).toFixed(2);
+      const rotYDeg = (tx * 16.5).toFixed(2);
+      const rotXDeg = (-ty * 10.5).toFixed(2);
       tiltCard.style.transform = `rotateX(${rotXDeg}deg) rotateY(${rotYDeg}deg)`;
 
-      // 배경은 반대 방향으로 깊게 패럴랙스 이동
       bgPlane.style.transform = `translate3d(${(-tx * 18).toFixed(1)}px, ${(-ty * 12).toFixed(1)}px, 0px) scale(1.08)`;
       pedestal.style.transform = `translate3d(calc(-50% + ${(tx * 4).toFixed(1)}px), ${(ty * 3).toFixed(1)}px, 0px)`;
       shadowEl.style.transform = `translate3d(calc(-50% + ${(-tx * 8).toFixed(1)}px), 0px, 0px) scale(${(1 - Math.abs(tx) * 0.06).toFixed(3)})`;
 
-      // 나를 보기(시선 추적) ON 일 때 얼굴·눈 레이어가 정면 시선을 유지하도록 미세 보정
-      const gazeFactor = state.lookAtMe ? 0.55 : 1.0;
-      planeBody.style.transform = `translate3d(${(tx * 6).toFixed(1)}px, ${(ty * 4).toFixed(1)}px, 8px)`;
-      planeHead.style.transform = `translate3d(${(tx * 11 * gazeFactor).toFixed(1)}px, ${(ty * 7 * gazeFactor).toFixed(1)}px, 16px)`;
-      planeHeadgear.style.transform = `translate3d(${(tx * 16 * gazeFactor).toFixed(1)}px, ${(ty * 10 * gazeFactor).toFixed(1)}px, 26px)`;
-      planeHand.style.transform = `translate3d(${(tx * 24).toFixed(1)}px, ${(ty * 13).toFixed(1)}px, 38px)`;
+      const gazeFactor = state.lookAtMe ? 0.6 : 1.0;
+      planeMain.style.transform = `translate3d(${(tx * 10 * gazeFactor).toFixed(1)}px, ${(ty * 6 * gazeFactor).toFixed(1)}px, 14px)`;
+      planeHead.style.transform = `translate3d(${(tx * 13 * gazeFactor).toFixed(1)}px, ${(ty * 8 * gazeFactor).toFixed(1)}px, 20px)`;
+      planeFront.style.transform = `translate3d(${(tx * 18 * gazeFactor).toFixed(1)}px, ${(ty * 10 * gazeFactor).toFixed(1)}px, 28px)`;
 
-      // 4) 모찌 스쿼시 & 스트레치 탄성 바운스 + 평소 숨쉬기 모션
       const breathY = Math.sin(sec * 2.3) * -4.2;
       const breathSX = 1 - Math.sin(sec * 2.3) * 0.009;
       const breathSY = 1 + Math.sin(sec * 2.3) * 0.012;
@@ -514,7 +484,6 @@
 
       bounceWrap.style.transform = `translate3d(0px, ${(breathY + jumpY).toFixed(2)}px, 0px) scale(${(breathSX * jellySX).toFixed(4)}, ${(breathSY * jellySY).toFixed(4)})`;
 
-      // 5) 햇살 먼지 & 터치 스파클 캔버스 렌더링
       const cw = fxCanvas.width;
       const ch = fxCanvas.height;
       fctx.clearRect(0, 0, cw, ch);

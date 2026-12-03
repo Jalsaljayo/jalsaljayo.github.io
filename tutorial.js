@@ -542,7 +542,7 @@
           radius: 16,
           expr: 'expr_happy',
           title: '완벽해! 모은 XP로 날 꾸며줘 ✨',
-          desc: '공부해서 모은 XP(50 XP~)로 <strong>별빛 의상 소환</strong>을 돌리고 <strong>아틀리에 의상실</strong>에서 날 멋지게 입혀줄 수 있어!',
+          desc: '공부해서 모은 XP(50 XP~)로 <strong>코스튬 조각·배경 소환</strong>을 돌리고 <strong>마스코트 의상실</strong>에서 날 멋지게 입혀줄 수 있어!',
           actionsHtml: `
             <button type="button" class="mv-tut-ghost-btn" onclick="window.MadeVocaTutorial.finishAndOpen3D()">👗 의상실 가기</button>
             <button type="button" class="mv-tut-primary-btn" onclick="window.MadeVocaTutorial.completeTutorial()">시작하기 🚀</button>

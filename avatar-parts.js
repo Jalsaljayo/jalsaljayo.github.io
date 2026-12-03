@@ -1,13 +1,13 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 고화질 원화 아바타 & 11종 표정 & 50종 파츠 엔진 (avatar-parts.js v4)
-// - 3중 샌드위치 옷깃 마스킹([의상 뒷깃] -> [마스코트 얼굴·턱선] -> [의상 앞깃·넥타이·퍼 칼라])
-// - 안경 코받침·모자 챙·선비 갓끈 픽셀 정밀 캘리브레이션 + 상단 여유 뷰박스(0 -185 600 845)
+// 메이드보카 (MadeVoca) 일체형 코스튬(9조각 퍼즐) & 테마 배경 코어 엔진 (avatar-parts.js v5)
+// - 복잡한 부위별 조합 폐지 -> [일체형 코스튬 10종] + [테마 배경 10종] (+ 무료 표정 11종)
+// - 3×3 일러스트 퍼즐 조각(1~9번) 슬라이스 썸네일 & 퍼즐 진행 보드 렌더러 내장
 // ============================================================================
 (function () {
   'use strict';
 
   const ASSET_BASE = './assets/avatar/';
-  const ASSET_VER = '?v=20261202_hd7';
+  const ASSET_VER = '?v=20261203_puz12';
 
   const RARITY_META = {
     COMMON:   { key: 'COMMON',   name: '일반',   prob: '50%',   color: '#526071', bg: '#F1F5F9', border: '#CBD5E1', glow: 'rgba(100,116,139,0.25)', beam: '#94A3B8' },
@@ -35,57 +35,86 @@
   EXPRESSIONS.forEach((e) => { EXPR_MAP[e.itemId] = e; });
 
   const SLOT_META = {
-    expr:   { key: 'expr',   name: '표정',   icon: '😊', order: 0 },
-    outfit: { key: 'outfit', name: '의상',   icon: '👗', order: 1 },
-    hat:    { key: 'hat',    name: '모자',   icon: '🎩', order: 2 },
-    face:   { key: 'face',   name: '얼굴',   icon: '👓', order: 3 },
-    hand:   { key: 'hand',   name: '손소품', icon: '🪄', order: 4 },
-    bg:     { key: 'bg',     name: '배경',   icon: '🌅', order: 5 }
+    costume: { key: 'costume', name: '코스튬', icon: '👗', order: 1 },
+    bg:      { key: 'bg',      name: '배경',   icon: '🌅', order: 2 },
+    expr:    { key: 'expr',    name: '표정',   icon: '😊', order: 3 },
+    piece:   { key: 'piece',   name: '코스튬 조각', icon: '🧩', order: 4 }
   };
 
   const AVATAR_THEMES = [
-    { key: 'casual',  order: 1,  name: '현대 데일리룩',     rarity: 'COMMON',   desc: '산뜻한 캠퍼스 산책 코디',         items: ['데일리 코튼 볼캡', '파스텔 후드집업', '블랙 뿔테 안경', '아이스 텀블러', '햇살 가득 오후 창가'] },
-    { key: 'school',  order: 2,  name: '하이스쿨 교복',     rarity: 'COMMON',   desc: '방과후 교실의 단정한 설렘',       items: ['단정한 니트 베레모', '하이스쿨 동복 재킷', '모범생 동글이 안경', '만점 국어 단어장', '방과후 노을빛 교실'] },
-    { key: 'camping', order: 3,  name: '캠프파이어 라이프', rarity: 'UNCOMMON', desc: '모닥불 옆 류트 선율과 별밤',       items: ['탐험가 사파리 모자', '포근한 여행자 판초', '모험가 반창고 볼터치', '음유시인 나무 류트', '타오르는 모닥불 밤하늘'] },
-    { key: 'cafe',    order: 4,  name: '감성 북카페',       rarity: 'UNCOMMON', desc: '달콤한 디저트와 책 향기',         items: ['파티시에 크림 베레모', '바리스타 스트라이프 앞치마', '달콤 하트 블러셔', '딸기 쇼트케이크 포크', '아늑한 북카페 가렌드'] },
-    { key: 'knight',  order: 5,  name: '중세 왕국 기사단',   rarity: 'RARE',     desc: '맹세를 지키는 은빛 성채의 검',     items: ['은빛 기사단 철투구', '왕국 기사 플레이트 갑주', '기사단장의 외알안경', '수호자의 실버 롱소드', '왕국 성채의 푸른 깃발'] },
-    { key: 'seonbi',  order: 6,  name: '성균관 선비와 고전', rarity: 'RARE',     desc: '달빛 아래 시를 읊는 풍류 유생',   items: ['정갈한 선비 흑립(갓)', '쪽빛 성균관 유생 도포', '홍매화 꽃잎 볼장식', '고전시가 비단 족자', '보름달과 매화 수묵화'] },
-    { key: 'wizard',  order: 7,  name: '별빛 마법학회',     rarity: 'ELITE',    desc: '고대 한글 룬을 깨우는 대마법사',   items: ['별장식 대마법사 고깔', '아스트랄 벨벳 로브', '신비한 황금 룬 모노클', '마력 보주 스태프', '고대 한글 룬 마법진'] },
-    { key: 'cyber',   order: 8,  name: '네온 사이버펑크',   rarity: 'ELITE',    desc: '미래 도시의 홀로그램 러너',       items: ['홀로그램 네온 헤드셋', '사이버 테크웨어 재킷', '네온 스카우터 바이저', '플라즈마 에너지 블레이드', '디지털 매트릭스 오라'] },
-    { key: 'royal',   order: 9,  name: '태양의 황실 성기사', rarity: 'LEGEND',   desc: '천상의 날개와 황금 성검의 주인',   items: ['루비 황금 대왕관', '크림슨 황제 벨벳 망토', '황금 월계수 눈가 장식', '전설의 황금 만년필 성검', '찬란한 천상의 황금 날개'] },
-    { key: 'cosmic',  order: 10, name: '은하수 성좌의 신화', rarity: 'LEGEND',   desc: '밤하늘 별자리를 수놓는 신화 예복', items: ['초승달 성좌 티아라', '오로라 성운 드레스 코트', '스타더스트 별빛 안광', '은하수 깃펜 홀(Scepter)', '신비한 우주 오로라 유성우'] }
+    { key: 'casual',  order: 1,  name: '현대 데일리룩',     rarity: 'COMMON',   desc: '산뜻한 캠퍼스 산책 코디',         costumeName: '캠퍼스 데일리 후드 세트', bgName: '햇살 가득 오후 창가' },
+    { key: 'school',  order: 2,  name: '하이스쿨 교복',     rarity: 'COMMON',   desc: '방과후 교실의 단정한 설렘',       costumeName: '하이스쿨 단정 교복 세트', bgName: '방과후 노을빛 교실' },
+    { key: 'camping', order: 3,  name: '캠프파이어 라이프', rarity: 'UNCOMMON', desc: '모닥불 옆 류트 선율과 별밤',       costumeName: '별밤 음유시인 판초 세트', bgName: '타오르는 모닥불 밤하늘' },
+    { key: 'cafe',    order: 4,  name: '감성 북카페',       rarity: 'UNCOMMON', desc: '달콤한 디저트와 책 향기',         costumeName: '파티시에 바리스타 세트',   bgName: '아늑한 북카페 가렌드' },
+    { key: 'knight',  order: 5,  name: '중세 왕국 기사단',   rarity: 'RARE',     desc: '맹세를 지키는 은빛 성채의 검',     costumeName: '은빛 성채 수호기사 세트', bgName: '왕국 성채의 푸른 깃발' },
+    { key: 'seonbi',  order: 6,  name: '성균관 선비와 고전', rarity: 'RARE',     desc: '달빛 아래 시를 읊는 풍류 유생',   costumeName: '달빛 성균관 유생 세트',   bgName: '보름달과 매화 수묵화' },
+    { key: 'wizard',  order: 7,  name: '별빛 마법학회',     rarity: 'ELITE',    desc: '고대 한글 룬을 깨우는 대마법사',   costumeName: '아스트랄 대마법사 세트',   bgName: '고대 한글 룬 마법진' },
+    { key: 'cyber',   order: 8,  name: '네온 사이버펑크',   rarity: 'ELITE',    desc: '미래 도시의 홀로그램 러너',       costumeName: '네온 시티 러너 세트',     bgName: '디지털 매트릭스 오라' },
+    { key: 'royal',   order: 9,  name: '태양의 황실 성기사', rarity: 'LEGEND',   desc: '천상의 날개와 황금 성검의 주인',   costumeName: '태양의 황실 성기사 세트', bgName: '찬란한 천상의 황금 날개' },
+    { key: 'cosmic',  order: 10, name: '은하수 성좌의 신화', rarity: 'LEGEND',   desc: '밤하늘 별자리를 수놓는 신화 예복', costumeName: '은하수 성좌의 신화 세트', bgName: '신비한 우주 오로라 유성우' }
   ];
 
-  const SLOTS_ORDER = ['hat', 'outfit', 'face', 'hand', 'bg'];
+  const THEME_MAP = {};
+  const COSTUMES = [];
+  const BACKGROUNDS = [];
+  const PIECES = [];
   const AVATAR_CATALOG = [];
   const CATALOG_MAP = {};
 
   AVATAR_THEMES.forEach((th) => {
-    SLOTS_ORDER.forEach((slotKey, idx) => {
-      const id = `${th.key}_${slotKey}`;
-      const entry = {
-        itemId: id,
+    THEME_MAP[th.key] = th;
+
+    const costumeEntry = {
+      itemId: `${th.key}_costume`,
+      themeKey: th.key,
+      themeName: th.name,
+      themeDesc: th.desc,
+      themeOrder: th.order,
+      slot: 'costume',
+      slotName: '코스튬',
+      rarity: th.rarity,
+      itemName: th.costumeName,
+      totalPieces: 9
+    };
+    COSTUMES.push(costumeEntry);
+    AVATAR_CATALOG.push(costumeEntry);
+    CATALOG_MAP[costumeEntry.itemId] = costumeEntry;
+
+    const bgEntry = {
+      itemId: `${th.key}_bg`,
+      themeKey: th.key,
+      themeName: th.name,
+      themeDesc: th.desc,
+      themeOrder: th.order,
+      slot: 'bg',
+      slotName: '배경',
+      rarity: th.rarity,
+      itemName: th.bgName
+    };
+    BACKGROUNDS.push(bgEntry);
+    AVATAR_CATALOG.push(bgEntry);
+    CATALOG_MAP[bgEntry.itemId] = bgEntry;
+
+    for (let p = 1; p <= 9; p++) {
+      const pieceEntry = {
+        itemId: `${th.key}_piece_${p}`,
         themeKey: th.key,
         themeName: th.name,
-        themeDesc: th.desc,
         themeOrder: th.order,
-        slot: slotKey,
-        slotName: SLOT_META[slotKey].name,
+        slot: 'piece',
+        slotName: `조각 #${p}`,
+        pieceNo: p,
         rarity: th.rarity,
-        itemName: th.items[idx]
+        itemName: `${th.costumeName} 조각 #${p}`
       };
-      AVATAR_CATALOG.push(entry);
-      CATALOG_MAP[id] = entry;
-    });
+      PIECES.push(pieceEntry);
+      AVATAR_CATALOG.push(pieceEntry);
+      CATALOG_MAP[pieceEntry.itemId] = pieceEntry;
+    }
   });
 
-  // --------------------------------------------------------------------------
-  // 600×660 마스코트 기준 전수 계측 피팅 좌표 (viewBox: "0 -185 600 845")
-  // - 머리: x=116..483 (w=368, cx=300), 정수리 y=74, 눈썹 y=183, 눈 중심 y=241 (좌 235 / 우 354, 미간 295)
-  // - 턱·목선 y=365..374, 발끝 y=620
-  // --------------------------------------------------------------------------
+  // 일체형 코스튬에서 표정 변경 시 자연스럽게 얼굴만 바뀌도록 유지하는 내부 레이어 좌표
   const PART_LAYOUT = {
-    // [모자 10종 — 눈썹(y=183)과 눈망울을 가리지 않고 이마·정수리에 자연스럽게 안착]
     casual_hat:   { x: 72,  y: -58,  w: 420, h: 273 },
     school_hat:   { x: 100, y: -74,  w: 400, h: 282 },
     camping_hat:  { x: 84,  y: -84,  w: 432, h: 295 },
@@ -97,7 +126,6 @@
     royal_hat:    { x: 162, y: -96,  w: 276, h: 234 },
     cosmic_hat:   { x: 108, y: -38,  w: 384, h: 290 },
 
-    // [한벌 의상 10종 — 목선 y=365 & 발끝 y=640 완벽 일체형 핏]
     casual_outfit:  { x: 145, y: 326, w: 302, h: 316 },
     school_outfit:  { x: 150, y: 330, w: 292, h: 314 },
     camping_outfit: { x: 139, y: 326, w: 314, h: 315 },
@@ -109,7 +137,6 @@
     royal_outfit:   { x: 146, y: 318, w: 300, h: 334, highCollar: true },
     cosmic_outfit:  { x: 148, y: 328, w: 296, h: 322 },
 
-    // [얼굴 악세서리 10종 — 반측면 안경다리 원근 코받침(0.385W -> x=296) 정밀 정렬]
     casual_face:  { x: 172, y: 176, w: 328, h: 141 },
     school_face:  { x: 170, y: 177, w: 328, h: 139 },
     camping_face: { x: 240, y: 242, w: 118, h: 48 },
@@ -121,7 +148,6 @@
     royal_face:   { x: 166, y: 52,  w: 268, h: 262 },
     cosmic_face:  { x: 144, y: 210, w: 312, h: 145 },
 
-    // [손소품 10종 — 오른손 파지 위치 & 마법 무기 부유 모션]
     casual_hand:  { x: 432, y: 402, w: 98,  h: 192, rot: -6 },
     school_hand:  { x: 424, y: 392, w: 128, h: 189, rot: 8 },
     camping_hand: { x: 426, y: 338, w: 116, h: 259, rot: 14 },
@@ -139,30 +165,27 @@
   }
 
   function injectAvatarStylesOnce() {
-    if (document.getElementById('mvAvatarPartsV4Style')) return;
+    if (document.getElementById('mvAvatarPartsV5Style')) return;
 
     const defsWrap = document.createElement('div');
-    defsWrap.id = 'mvAvatarPartsV4Defs';
+    defsWrap.id = 'mvAvatarPartsV5Defs';
     defsWrap.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;';
     defsWrap.innerHTML = `
       <svg width="0" height="0" aria-hidden="true">
         <defs>
-          <clipPath id="mvStageRoundClipV4">
+          <clipPath id="mvStageRoundClipV5">
             <rect x="0" y="-185" width="600" height="845" rx="84" ry="84"/>
           </clipPath>
-          <!-- [2층 마스크] 맨몸 팔·다리는 깔끔히 숨기고 얼굴 외곽선과 턱선만 남기는 실루엣 클립 -->
-          <clipPath id="mvMascotHeadSeamlessClip">
+          <clipPath id="mvMascotHeadSeamlessClipV5">
             <path d="M 70,-180 H 530 V 324 C 530,353 438,366 300,366 C 162,366 70,353 70,324 Z"/>
           </clipPath>
-          <!-- [3층 마스크] 턱 양옆 어깨깃·후드·망토 앞섶이 자연스럽게 턱선을 감싸는 샌드위치 앞깃 클립 -->
-          <clipPath id="mvOutfitFrontCollarClip">
+          <clipPath id="mvOutfitFrontCollarClipV5">
             <path d="M 120,350 Q 300,376 480,350 L 500,520 L 100,520 Z"/>
           </clipPath>
-          <!-- 황제 어민 퍼 숄처럼 풍성한 하이칼라 전용 앞깃 클립 -->
-          <clipPath id="mvOutfitHighFurCollarClip">
+          <clipPath id="mvOutfitHighFurCollarClipV5">
             <path d="M 120,340 Q 300,372 480,340 L 500,520 L 100,520 Z"/>
           </clipPath>
-          <radialGradient id="mvDefaultStudioBgV4" cx="50%" cy="38%" r="70%">
+          <radialGradient id="mvDefaultStudioBgV5" cx="50%" cy="38%" r="70%">
             <stop offset="0%" stop-color="#FFFDF9"/>
             <stop offset="68%" stop-color="#F5F1E8"/>
             <stop offset="100%" stop-color="#EAE3D5"/>
@@ -173,40 +196,87 @@
     document.body.appendChild(defsWrap);
 
     const st = document.createElement('style');
-    st.id = 'mvAvatarPartsV4Style';
+    st.id = 'mvAvatarPartsV5Style';
     st.textContent = `
-      @keyframes mvMascotBreathV4 {
+      @keyframes mvMascotBreathV5 {
         0%, 100% { transform: translateY(0px); }
         50% { transform: translateY(-8px); }
       }
-      @keyframes mvFloatPropV4 {
+      @keyframes mvFloatPropV5 {
         0%, 100% { transform: translateY(0px) rotate(0deg); }
         50% { transform: translateY(-13px) rotate(1.8deg); }
       }
       .mv-avatar-svg {
-        display: block;
-        user-select: none;
-        -webkit-user-drag: none;
+        display: block; user-select: none; -webkit-user-drag: none;
       }
       .mv-avatar-svg .mv-anim-bob {
-        animation: mvMascotBreathV4 3.1s ease-in-out infinite;
+        animation: mvMascotBreathV5 3.1s ease-in-out infinite;
         transform-origin: 300px 580px;
       }
       .mv-avatar-svg .mv-float-prop {
-        animation: mvFloatPropV4 2.5s ease-in-out infinite;
+        animation: mvFloatPropV5 2.5s ease-in-out infinite;
         transform-origin: 480px 440px;
       }
       .mv-part-img-thumb {
-        width: 100%; height: 100%;
-        object-fit: contain;
-        display: block;
-        pointer-events: none;
-        filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.10));
+        width: 100%; height: 100%; object-fit: contain; display: block;
+        pointer-events: none; filter: drop-shadow(0 2px 5px rgba(15, 23, 42, 0.12));
       }
       .mv-part-img-thumb.bg-cover {
-        object-fit: cover;
-        border-radius: 10px;
-        filter: none;
+        object-fit: cover; border-radius: 10px; filter: none;
+      }
+
+      /* 3×3 일러스트 퍼즐 조각 타일 & 보드 스타일 */
+      .mv-piece-tile-thumb {
+        position: relative; border-radius: 10px; overflow: hidden;
+        background-color: #F4F1EA;
+        border: 1.5px solid rgba(59, 130, 166, 0.32);
+        box-shadow: 0 3px 8px rgba(15, 23, 42, 0.10);
+      }
+      .mv-piece-num-chip {
+        position: absolute; bottom: 2px; right: 2px;
+        background: rgba(15, 23, 42, 0.78); color: #FDE68A;
+        font-size: 8.5px; font-weight: 900; padding: 1px 4px;
+        border-radius: 5px; line-height: 1.15;
+      }
+
+      .mv-puzzle-board-3x3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(3, 1fr);
+        gap: 2.5px;
+        background: #E2DDD2;
+        padding: 3px;
+        border-radius: 16px;
+        overflow: hidden;
+        position: relative;
+        box-shadow: inset 0 1px 4px rgba(15, 23, 42, 0.10);
+      }
+      .mv-puzzle-board-3x3.completed {
+        gap: 0px; padding: 0px;
+        background: linear-gradient(180deg, #FFFDF7 0%, #F5F1E6 100%);
+        border: 2px solid #FBBF24;
+        box-shadow: 0 6px 18px rgba(245, 158, 11, 0.22);
+      }
+      .mv-puzzle-cell {
+        position: relative; width: 100%; height: 100%;
+        overflow: hidden; border-radius: 5px;
+        background-color: #F8F6F0;
+        background-repeat: no-repeat;
+        background-size: 300% 300%;
+        transition: filter 0.25s ease, opacity 0.25s ease;
+      }
+      .mv-puzzle-board-3x3.completed .mv-puzzle-cell {
+        border-radius: 0;
+      }
+      .mv-puzzle-cell.missing {
+        filter: grayscale(1) contrast(0.65) brightness(0.92);
+        opacity: 0.28;
+      }
+      .mv-puzzle-cell-lock {
+        position: absolute; inset: 0;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 10px; font-weight: 900; color: #475569;
+        background: rgba(15, 23, 42, 0.10);
       }
     `;
     document.head.appendChild(st);
@@ -226,6 +296,20 @@
     return imgTag;
   }
 
+  // 장착 데이터에서 현재 테마 키 추출 (신규 costume 키 및 구버전 outfit 키 모두 호환)
+  function resolveEquippedThemeKey(eq) {
+    if (!eq) return '';
+    if (eq.costume && typeof eq.costume === 'string') {
+      const k = eq.costume.replace(/_costume$/, '');
+      if (THEME_MAP[k]) return k;
+    }
+    if (eq.outfit && typeof eq.outfit === 'string') {
+      const k2 = eq.outfit.replace(/_outfit$/, '');
+      if (THEME_MAP[k2]) return k2;
+    }
+    return '';
+  }
+
   function renderOutfitSandwichLayers(outfitId, exprKey) {
     const hasOutfit = Boolean(outfitId && PART_LAYOUT[outfitId]);
     if (!hasOutfit) {
@@ -236,16 +320,16 @@
       };
     }
     const p = PART_LAYOUT[outfitId];
-    const collarClip = p.highCollar ? 'mvOutfitHighFurCollarClip' : 'mvOutfitFrontCollarClip';
+    const collarClip = p.highCollar ? 'mvOutfitHighFurCollarClipV5' : 'mvOutfitFrontCollarClipV5';
     return {
       bodySvg: renderPartImageLayer(outfitId),
-      headSvg: `<image href="${getAssetUrl(exprKey)}" x="0" y="0" width="600" height="660" clip-path="url(#mvMascotHeadSeamlessClip)"/>`,
+      headSvg: `<image href="${getAssetUrl(exprKey)}" x="0" y="0" width="600" height="660" clip-path="url(#mvMascotHeadSeamlessClipV5)"/>`,
       frontCollarSvg: renderPartImageLayer(outfitId, collarClip)
     };
   }
 
   // --------------------------------------------------------------------------
-  // 메인 마스코트 2D 컴포지터 (활동·기록 배너, 주간리그 랭킹, Top 3 단상 공용)
+  // 1. 메인 캐릭터 렌더러: [일체형 코스튬 + 배경 + 표정]을 깔끔하게 합성!
   // --------------------------------------------------------------------------
   function renderMadeVocaAvatar(equippedObj, opts) {
     injectAvatarStylesOnce();
@@ -261,36 +345,82 @@
       exprKey = (exprKey === 'expr_happy') ? 'expr_love' : 'expr_happy';
     }
 
+    const themeKey = resolveEquippedThemeKey(eq);
     const bobCls = animate ? ' class="mv-anim-bob"' : '';
+
     let bgLayer = '';
     if (showBg) {
       if (eq.bg && CATALOG_MAP[eq.bg]) {
         bgLayer = `<image href="${getAssetUrl(eq.bg)}" x="0" y="-185" width="600" height="845" preserveAspectRatio="xMidYMid slice"/>`;
       } else {
-        bgLayer = `<rect x="0" y="-185" width="600" height="845" fill="url(#mvDefaultStudioBgV4)"/>`;
+        bgLayer = `<rect x="0" y="-185" width="600" height="845" fill="url(#mvDefaultStudioBgV5)"/>`;
       }
       bgLayer += `<ellipse cx="298" cy="632" rx="160" ry="25" fill="rgba(15,23,42,0.13)"/>`;
     }
 
-    const sw = renderOutfitSandwichLayers(eq.outfit || '', exprKey);
+    let figureSvg = '';
+    if (!themeKey) {
+      // 순수 기본 마스코트 (+ 선택한 표정)
+      figureSvg = `<image href="${getAssetUrl(exprKey)}" x="0" y="0" width="600" height="660"/>`;
+    } else if (exprKey === 'expr_default') {
+      // 기본 표정일 때는 사전 베이킹된 초선명 단일 일체형 코스튬 이미지(540×720)를 통째로 렌더링!
+      figureSvg = `<image href="${getAssetUrl(themeKey + '_costume')}" x="-17.65" y="-186.18" width="635.29" height="847.35" preserveAspectRatio="none"/>`;
+    } else {
+      // 다른 감정 표정(활짝 웃음, 윙크, 하트눈 등) 선택 시에도 일체형 코스튬 풀세트 위에 해당 표정이 자연스럽게 반영됨!
+      const sw = renderOutfitSandwichLayers(`${themeKey}_outfit`, exprKey);
+      figureSvg = `
+        ${sw.bodySvg}
+        ${sw.headSvg}
+        ${sw.frontCollarSvg}
+        ${renderPartImageLayer(themeKey + '_face')}
+        ${renderPartImageLayer(themeKey + '_hat')}
+        ${renderPartImageLayer(themeKey + '_hand')}
+      `;
+    }
 
     return `<svg class="mv-avatar-svg" width="${size}" height="${h}" viewBox="0 -185 600 845" xmlns="http://www.w3.org/2000/svg">
-      <g clip-path="url(#mvStageRoundClipV4)">
+      <g clip-path="url(#mvStageRoundClipV5)">
         ${bgLayer}
         <g${bobCls}>
-          ${sw.bodySvg}
-          ${sw.headSvg}
-          ${sw.frontCollarSvg}
-          ${renderPartImageLayer(eq.face || '')}
-          ${renderPartImageLayer(eq.hat || '')}
-          ${renderPartImageLayer(eq.hand || '')}
+          ${figureSvg}
         </g>
       </g>
     </svg>`;
   }
 
   // --------------------------------------------------------------------------
-  // 옷장 · 소환 카드 · 도감용 고해상도 파츠 썸네일 렌더러
+  // 2. 3×3 코스튬 퍼즐 보드 렌더러 (모은 조각은 선명한 컬러, 미보유 조각은 잠금 실루엣)
+  // --------------------------------------------------------------------------
+  function renderCostumePuzzleBoard(themeKey, ownedPieceNumbers, widthPx) {
+    injectAvatarStylesOnce();
+    const w = Number(widthPx) || 120;
+    const h = Math.round(w * (4 / 3));
+    const ownedSet = new Set((ownedPieceNumbers || []).map(Number));
+    const isComplete = (ownedSet.size >= 9);
+    const imgUrl = getAssetUrl(`${themeKey}_costume`);
+
+    let cellsHtml = '';
+    for (let p = 1; p <= 9; p++) {
+      const r = Math.floor((p - 1) / 3); // 0, 1, 2
+      const c = (p - 1) % 3;             // 0, 1, 2
+      const posX = c * 50;               // 0%, 50%, 100%
+      const posY = r * 50;               // 0%, 50%, 100%
+      const hasPiece = isComplete || ownedSet.has(p);
+
+      cellsHtml += `
+        <div class="mv-puzzle-cell ${hasPiece ? 'owned' : 'missing'}" style="background-image:url('${imgUrl}'); background-position:${posX}% ${posY}%;">
+          ${hasPiece ? '' : `<div class="mv-puzzle-cell-lock">#${p}</div>`}
+        </div>
+      `;
+    }
+
+    return `<div class="mv-puzzle-board-3x3 ${isComplete ? 'completed' : ''}" style="width:${w}px; height:${h}px;">
+      ${cellsHtml}
+    </div>`;
+  }
+
+  // --------------------------------------------------------------------------
+  // 3. 소환 결과 카드 · 옷장 · 도감용 썸네일 렌더러 (조각 #1~#9 / 완제품 코스튬 / 배경 / 표정 모두 지원)
   // --------------------------------------------------------------------------
   function renderAvatarPartThumb(itemId, sizePx) {
     injectAvatarStylesOnce();
@@ -304,6 +434,23 @@
 
     const item = CATALOG_MAP[itemId];
     if (!item) return '';
+
+    // (A) 코스튬 퍼즐 조각 (1~9번 해당 위치의 실제 1/9 일러스트 슬라이스 표시!)
+    if (item.slot === 'piece') {
+      const pNo = Number(item.pieceNo) || 1;
+      const r = Math.floor((pNo - 1) / 3);
+      const c = (pNo - 1) % 3;
+      const tileW = Math.round(sz * 0.84);
+      const tileH = Math.round(sz * 1.0);
+      const imgUrl = getAssetUrl(`${item.themeKey}_costume`);
+      return `
+        <div class="mv-piece-tile-thumb" style="width:${tileW}px; height:${tileH}px; background-image:url('${imgUrl}'); background-size:300% 300%; background-position:${c * 50}% ${r * 50}%;">
+          <span class="mv-piece-num-chip">🧩#${pNo}</span>
+        </div>
+      `;
+    }
+
+    // (B) 일체형 완제품 코스튬 또는 배경
     const isBg = (item.slot === 'bg');
     return `<div style="width:${sz}px;height:${sz}px;display:flex;align-items:center;justify-content:center;overflow:hidden;">
       <img src="${getAssetUrl(itemId)}" alt="${item.itemName}" class="mv-part-img-thumb ${isBg ? 'bg-cover' : ''}" loading="lazy" decoding="async">
@@ -318,13 +465,19 @@
     EXPR_MAP,
     SLOT_META,
     THEMES: AVATAR_THEMES,
+    THEME_MAP,
+    COSTUMES,
+    BACKGROUNDS,
+    PIECES,
     CATALOG: AVATAR_CATALOG,
     CATALOG_MAP,
     PART_LAYOUT,
     injectStyles: injectAvatarStylesOnce,
     getAssetUrl,
+    resolveEquippedThemeKey,
     renderPartImageLayer,
     renderOutfitSandwichLayers,
+    renderPuzzleBoard: renderCostumePuzzleBoard,
     getTarotBackUrl: function () { return getAssetUrl('tarot_back'); },
     getItem: function (id) { return CATALOG_MAP[id] || EXPR_MAP[id] || null; },
     renderAvatar: renderMadeVocaAvatar,

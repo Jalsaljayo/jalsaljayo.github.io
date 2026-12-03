@@ -1,16 +1,17 @@
-const CACHE_NAME = 'madevoca-pwa-v13';
+const CACHE_NAME = 'madevoca-pwa-v14';
 const PRECACHE_ASSETS = [
   './index.html',
-  './theme.css?v=20261203_25d11',
-  './avatar-parts.js?v=20261203_25d11',
-  './avatar-25d-studio.js?v=20261203_25d11',
-  './avatar-gacha.js?v=20261203_25d11',
-  './league.js?v=20261203_25d11',
-  './ui-minimal.js?v=20261203_25d11',
-  './avatar-ui.js?v=20261203_25d11',
-  './tutorial.js?v=20261203_25d11',
-  './assets/avatar/expr_default.webp?v=20261202_hd7',
-  './assets/avatar/tarot_back.webp?v=20261202_hd7',
+  './theme.css?v=20261203_puz12',
+  './avatar-ui.css?v=20261203_puz12',
+  './avatar-parts.js?v=20261203_puz12',
+  './avatar-25d-studio.js?v=20261203_puz12',
+  './avatar-gacha.js?v=20261203_puz12',
+  './league.js?v=20261203_puz12',
+  './ui-minimal.js?v=20261203_puz12',
+  './avatar-ui.js?v=20261203_puz12',
+  './tutorial.js?v=20261203_puz12',
+  './assets/avatar/expr_default.webp?v=20261203_puz12',
+  './assets/avatar/tarot_back.webp?v=20261203_puz12',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
