@@ -491,15 +491,15 @@
       `;
       introCard.insertBefore(heroHeader, introCard.firstChild);
 
-      const camBtn = document.getElementById('btnPoemPrimaryCapture');
+     const camBtn = document.getElementById('btnPoemPrimaryCapture');
       if (camBtn) {
         const camWhiteSvg = (typeof window.getLineIcon === 'function') ? window.getLineIcon('cameraWhite', 16) : '';
-        camBtn.innerHTML = `${camWhiteSvg}<span>촬영하기</span>`;
+        camBtn.innerHTML = `<span id="iconPoemCam">${camWhiteSvg}</span><span>촬영하기</span>`;
       }
       const galBtn = document.getElementById('btnPoemGalleryPick');
       if (galBtn) {
         const imgSvg = (typeof window.getLineIcon === 'function') ? window.getLineIcon('image', 16) : '';
-        galBtn.innerHTML = `${imgSvg}<span>앨범 선택</span>`;
+        galBtn.innerHTML = `<span id="iconPoemImg">${imgSvg}</span><span>앨범 선택</span>`;
       }
     }
 
