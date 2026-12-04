@@ -1,5 +1,5 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 3파츠 자유 조합 & 인형탈·사이드소품 코어 (avatar-parts.js v15)
+// 메이드보카 (MadeVoca) 3파츠 자유 조합 & 인형탈·사이드소품 코어 (avatar-parts.js v16)
 // - 소환 30종: 10대 테마 × [모자(hat) · 의상(outfit) · 소품(hand)] 자유 코디 조합
 // - 의상 4모드 지원:
 //     1) OVER_NECK   : 후드·망토·교복 등 옷깃 잘림 0% 전면 감싸기 (신규 표준)
@@ -14,7 +14,7 @@
   'use strict';
 
   const ASSET_BASE = './assets/avatar/';
-  const ASSET_VER = '?v=20261204_set25';
+  const ASSET_VER = '?v=20261204_set26';
 
   const AVATAR_CHARACTERS = [
     {
@@ -222,8 +222,8 @@
     cafe_hat:     { x: 96.0,  y: -52.0,  w: 404.0, h: 220.4 },
     knight_hat:   { x: 109.0, y: -124.0, w: 382.0, h: 298.1 },
     seonbi_hat:   { x: 42.0,  y: -72.0,  w: 514.0, h: 241.4 },
-    wizard_hat:   { x: 82,  y: -178, w: 436, h: 387 },
-    cyber_hat:    { x: 64,  y: 56,   w: 472, h: 318 },
+    wizard_hat:   { x: 35.6,  y: -129.2, w: 528.0, h: 370.7 },
+    cyber_hat:    { x: 32.2,  y: -25.6,  w: 536.0, h: 337.9 },
     royal_hat:    { x: 162, y: -96,  w: 276, h: 234 },
     cosmic_hat:   { x: 108, y: -38,  w: 384, h: 290 },
 
@@ -233,8 +233,8 @@
     cafe_outfit:    { x: 144.0, y: 351.0,  w: 304.0, h: 273.0, layer: 'OVER_NECK' },
     knight_outfit:  { x: 111.0, y: 335.0,  w: 380.0, h: 290.0, layer: 'OVER_NECK' },
     seonbi_outfit:  { x: 131.5, y: 346.5,  w: 336.0, h: 278.5, layer: 'OVER_NECK' },
-    wizard_outfit:  { x: 142, y: 326, w: 308, h: 318 },
-    cyber_outfit:   { x: 153, y: 324, w: 286, h: 320 },
+    wizard_outfit:  { x: 129.5, y: 321.3,  w: 338.4, h: 303.9, layer: 'OVER_NECK' },
+    cyber_outfit:   { x: 133.6, y: 318.0,  w: 331.6, h: 306.3, layer: 'OVER_NECK' },
     royal_outfit:   { x: 146, y: 318, w: 300, h: 334, highCollar: true },
     cosmic_outfit:  { x: 148, y: 328, w: 296, h: 322 },
 
@@ -244,8 +244,8 @@
     cafe_hand:    { x: 428.0, y: 492.0,  w: 150.8, h: 129.8, grounded: true },
     knight_hand:  { x: 444.0, y: 432.0,  w: 111.1, h: 190.0, grounded: true },
     seonbi_hand:  { x: 444.0, y: 432.0,  w: 110.7, h: 190.0, grounded: true },
-    wizard_hand:  { x: 393, y: 292, w: 110, h: 288, rot: 9 },
-    cyber_hand:   { x: 417, y: 290, w: 56,  h: 300, rot: 12 },
+    wizard_hand:  { x: 428.0, y: 486.5,  w: 148.8, h: 135.5, grounded: true },
+    cyber_hand:   { x: 446.0, y: 432.0,  w: 107.8, h: 190.0, grounded: true },
     royal_hand:   { x: 420, y: 290, w: 110, h: 286, rot: 10 },
     cosmic_hand:  { x: 376, y: 292, w: 146, h: 284, rot: 10 }
   };
