@@ -1,7 +1,7 @@
 /* ============================================================================
-   메이드보카 (MadeVoca) 웜 미니멀 의상실 · 도감 · 소환 스타일시트 (avatar-ui.css v17)
+   메이드보카 (MadeVoca) 웜 미니멀 의상실 · 도감 · 소환 스타일시트 (avatar-ui.css v18)
    - #FAF9F6 배경 · #FFFFFF 무테두리 카드 · #3B82A6 라인 아이콘 통일
-   - 3파츠(모자·의상·도구) 자유 코디 + 3/3 도감 완성 배경 해금 레이아웃
+   - 3파츠(모자·의상·소품) 자유 코디 + 인형탈 올인원 + 3/3 도감 배경 해금
    ============================================================================ */
 
 /* 상단 네비바 미니 마스코트 버튼 */
@@ -175,7 +175,7 @@
 }
 .mv-studio-shell.mode-sub .mv-wardrobe-sheet { margin-top: 0; border-radius: 20px 20px 0 0; }
 
-/* 단일 1줄 5분할 세그먼트 탭 ([ 모자 | 의상 | 도구 | 도감·배경 | 소환 ]) */
+/* 단일 1줄 5분할 세그먼트 탭 ([ 모자 | 의상 | 소품 | 도감·배경 | 소환 ]) */
 .mv-seg-tabs {
   display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px;
   background: var(--surface-muted, #F3F1EC);
@@ -466,3 +466,10 @@
   background: var(--primary-soft, #EEF5F9); color: var(--primary-dark, #2C6786);
 }
 .mv-xp-pack-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+/* 인형탈·올인원 의상 미니 표시 칩 */
+.mv-onesie-tag {
+  position: absolute; top: 6px; left: 18px; z-index: 2;
+  font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface-muted, #F3F1EC); color: var(--text-sub, #6B7684);
+}

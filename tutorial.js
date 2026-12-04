@@ -9,7 +9,7 @@
 
   const TUTORIAL_STORAGE_PREFIX = 'madevoca_tutorial_done_v1_';
   const ASSET_EXPR_BASE = './assets/avatar/';
-  const ASSET_EXPR_VER = '?v=20261204_mix17';
+  const ASSET_EXPR_VER = '?v=20261204_fix19';
 
   const SAMPLE_DATA = {
     word: '포용',
@@ -542,7 +542,7 @@
           radius: 16,
           expr: 'expr_happy',
           title: '완벽해! 모은 XP로 날 꾸며줘',
-          desc: '공부해서 모은 XP(50 XP~)로 <strong>모자·의상·도구 소환</strong>을 돌리고, 테마 3종 도감을 완성해 <strong>전용 배경</strong>까지 해금해 봐!',
+          desc: '공부해서 모은 XP(50 XP~)로 <strong>모자·의상·소품 소환</strong>을 돌리고, 테마 3종 도감을 완성해 <strong>전용 배경</strong>까지 해금해 봐!',
           actionsHtml: `
             <button type="button" class="mv-tut-ghost-btn" onclick="window.MadeVocaTutorial.finishAndOpen3D()">의상실 가기</button>
             <button type="button" class="mv-tut-primary-btn" onclick="window.MadeVocaTutorial.completeTutorial()">시작하기</button>

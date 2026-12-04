@@ -1,15 +1,20 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 3파츠 자유 조합 & 2D 관절 리깅 코어 (avatar-parts.js v8)
-// - 소환 30종: 10대 테마 × [모자(hat) · 의상(outfit) · 도구(hand)] 자유 코디 조합
-// - 도감 보상 10종: 테마별 3파츠(3/3) 완성 시 전용 배경(bg) 무료 자동 해금
-// - 기본 무료 11종: 모든 파츠와 간섭 없이 호환되는 감정 표정(expr)
-// - 관절 구조: 발바닥(298,620) -> 몸통(298,530) -> [목·머리(298,362), 오른손(412,468)]
+// 메이드보카 (MadeVoca) 3파츠 자유 조합 & 인형탈·사이드소품 코어 (avatar-parts.js v10)
+// - 소환 30종: 10대 테마 × [모자(hat) · 의상(outfit) · 소품(hand)] 자유 코디 조합
+// - 의상 4모드 지원:
+//     1) OVER_NECK   : 후드·망토·교복 등 옷깃 잘림 0% 전면 감싸기 (신규 표준)
+//     2) ONESIE_FACE : 토끼 인형탈·동물잠옷 등 모자+의상 일체형 (얼굴 구멍 11종 표정 연동 + 목 회전 잠금)
+//     3) FULL_SKIN   : 풀페이스 탈·타 체형 완제품 변신 스킨
+//     4) SANDWICH    : 구버전 단품 의상 하위 호환 (깊은 U자 클립 적용)
+// - 소품 2모드 지원:
+//     1) grounded: true  -> 단상 바닥(우측/좌측) 세우기형 오브제 (착지 진동 리액션 연동)
+//     2) grounded: false -> 구버전 손 파츠 하위 호환
 // ============================================================================
 (function () {
   'use strict';
 
   const ASSET_BASE = './assets/avatar/';
-  const ASSET_VER = '?v=20261204_mix17';
+  const ASSET_VER = '?v=20261204_fix19';
 
   const AVATAR_CHARACTERS = [
     {
@@ -56,7 +61,7 @@
   const SLOT_META = {
     hat:    { key: 'hat',    name: '모자', order: 1 },
     outfit: { key: 'outfit', name: '의상', order: 2 },
-    hand:   { key: 'hand',   name: '도구', order: 3 },
+    hand:   { key: 'hand',   name: '소품', order: 3 },
     bg:     { key: 'bg',     name: '배경', order: 4 },
     expr:   { key: 'expr',   name: '표정', order: 5 }
   };
@@ -69,7 +74,7 @@
       name: '현대 데일리룩', shortName: '데일리룩',
       hatName: '데일리 코튼 볼캡', hatShort: '코튼 볼캡',
       outfitName: '파스텔 후드집업', outfitShort: '파스텔 후드',
-      handName: '아이스 텀블러', handShort: '텀블러',
+      handName: '아이스 커피잔', handShort: '아이스 커피',
       bgName: '햇살 가득 오후 창가', bgShort: '오후 창가'
     },
     {
@@ -85,7 +90,7 @@
       name: '캠프파이어 라이프', shortName: '캠프파이어',
       hatName: '탐험가 사파리 모자', hatShort: '사파리 모자',
       outfitName: '포근한 여행자 판초', outfitShort: '캠핑 판초',
-      handName: '음유시인 나무 류트', handShort: '나무 류트',
+      handName: '미니 모닥불 화로', handShort: '모닥불 화로',
       bgName: '타오르는 모닥불 밤하늘', bgShort: '모닥불 밤'
     },
     {
@@ -93,7 +98,7 @@
       name: '감성 북카페', shortName: '북카페',
       hatName: '파티시에 크림 베레모', hatShort: '크림 베레모',
       outfitName: '바리스타 앞치마', outfitShort: '앞치마',
-      handName: '딸기 케이크 포크', handShort: '케이크 포크',
+      handName: '딸기 케이크 스탠드', handShort: '케이크 세트',
       bgName: '아늑한 북카페 가렌드', bgShort: '북카페'
     },
     {
@@ -101,7 +106,7 @@
       name: '중세 왕국 기사단', shortName: '왕국 기사단',
       hatName: '은빛 기사단 철투구', hatShort: '기사 철투구',
       outfitName: '왕국 기사 플레이트 갑주', outfitShort: '기사 갑주',
-      handName: '수호자의 실버 롱소드', handShort: '실버 롱소드',
+      handName: '바위 제단 수호검', handShort: '수호의 성검',
       bgName: '왕국 성채의 푸른 깃발', bgShort: '왕국 성채'
     },
     {
@@ -109,7 +114,7 @@
       name: '성균관 선비와 고전', shortName: '성균관 선비',
       hatName: '정갈한 선비 흑립(갓)', hatShort: '선비 갓',
       outfitName: '쪽빛 성균관 유생 도포', outfitShort: '유생 도포',
-      handName: '고전시가 비단 족자', handShort: '비단 족자',
+      handName: '백자 필통과 고전 족자', handShort: '필통과 족자',
       bgName: '보름달과 매화 수묵화', bgShort: '달빛 매화'
     },
     {
@@ -117,7 +122,7 @@
       name: '별빛 마법학회', shortName: '별빛 마법사',
       hatName: '별장식 대마법사 고깔', hatShort: '마법사 고깔',
       outfitName: '아스트랄 벨벳 로브', outfitShort: '벨벳 로브',
-      handName: '마력 보주 스태프', handShort: '보주 스태프',
+      handName: '마력 수정구슬 제단', handShort: '수정구슬',
       bgName: '고대 한글 룬 마법진', bgShort: '룬 마법진'
     },
     {
@@ -125,7 +130,7 @@
       name: '네온 사이버펑크', shortName: '사이버 러너',
       hatName: '홀로그램 네온 헤드셋', hatShort: '네온 헤드셋',
       outfitName: '사이버 테크웨어 재킷', outfitShort: '테크웨어',
-      handName: '플라즈마 에너지 블레이드', handShort: '에너지 검',
+      handName: '네온 에너지 블레이드 독', handShort: '에너지 블레이드',
       bgName: '디지털 매트릭스 오라', bgShort: '디지털 오라'
     },
     {
@@ -133,7 +138,7 @@
       name: '태양의 황실 성기사', shortName: '황실 성기사',
       hatName: '루비 황금 대왕관', hatShort: '황금 대왕관',
       outfitName: '크림슨 황제 벨벳 망토', outfitShort: '황제 망토',
-      handName: '황금 만년필 성검', handShort: '만년필 성검',
+      handName: '황금 만년필 성검 단상', handShort: '만년필 성검',
       bgName: '찬란한 천상의 황금 날개', bgShort: '황금 성전'
     },
     {
@@ -141,7 +146,7 @@
       name: '은하수 성좌의 신화', shortName: '은하수 신화',
       hatName: '초승달 성좌 티아라', hatShort: '성좌 티아라',
       outfitName: '오로라 성운 드레스 코트', outfitShort: '성운 코트',
-      handName: '은하수 깃펜 홀', handShort: '깃펜 홀',
+      handName: '은하수 초승달 천구의', handShort: '초승달 천구의',
       bgName: '신비한 우주 오로라 유성우', bgShort: '우주 오로라'
     }
   ];
@@ -164,7 +169,7 @@
     const partDefs = [
       { slot: 'hat',    slotName: '모자', full: th.hatName || `${th.shortName || th.name} 모자`,    short: th.hatShort || '모자',   arr: HATS },
       { slot: 'outfit', slotName: '의상', full: th.outfitName || `${th.shortName || th.name} 의상`, short: th.outfitShort || '의상', arr: OUTFITS },
-      { slot: 'hand',   slotName: '도구', full: th.handName || `${th.shortName || th.name} 도구`,   short: th.handShort || '도구',   arr: HANDS }
+      { slot: 'hand',   slotName: '소품', full: th.handName || `${th.shortName || th.name} 소품`,   short: th.handShort || '소품',   arr: HANDS }
     ];
 
     partDefs.forEach((pd) => {
@@ -210,7 +215,6 @@
 
   AVATAR_THEMES.slice().forEach(registerTheme);
 
-  // 모자 정중앙 정렬 및 오른손 도구 소매 밀착 도킹 좌표
   const PART_LAYOUT = {
     casual_hat:   { x: 90,  y: -58,  w: 420, h: 273 },
     school_hat:   { x: 100, y: -74,  w: 400, h: 282 },
@@ -246,35 +250,48 @@
     cosmic_hand:  { x: 376, y: 292, w: 146, h: 284, rot: 10 }
   };
 
+  function isOnesieOutfit(outfitId) {
+    if (!outfitId || !PART_LAYOUT[outfitId]) return false;
+    const L = PART_LAYOUT[outfitId].layer;
+    return L === 'ONESIE_FACE' || L === 'FULL_SKIN';
+  }
+
   function getAssetUrl(name) {
     return `${ASSET_BASE}${name}.webp${ASSET_VER}`;
   }
 
   function injectAvatarStylesOnce() {
-    if (document.getElementById('mvAvatarPartsV8Style')) return;
+    if (document.getElementById('mvAvatarPartsV10Style')) return;
 
     const defsWrap = document.createElement('div');
-    defsWrap.id = 'mvAvatarPartsV8Defs';
+    defsWrap.id = 'mvAvatarPartsV10Defs';
     defsWrap.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;';
     defsWrap.innerHTML = `
       <svg width="0" height="0" aria-hidden="true">
         <defs>
-          <clipPath id="mvStageRoundClipV8">
+          <clipPath id="mvStageRoundClipV10">
             <rect x="0" y="-185" width="600" height="845" rx="84" ry="84"/>
           </clipPath>
-          <clipPath id="mvMascotHeadSeamlessClipV8">
+          <clipPath id="mvMascotHeadSeamlessClipV10">
             <path d="M 70,-180 H 530 V 324 C 530,353 438,366 300,366 C 162,366 70,353 70,324 Z"/>
           </clipPath>
-          <clipPath id="mvMascotTorsoOnlyClipV8">
+          <clipPath id="mvMascotNeckBibClipV10">
+            <path d="M 212,326 H 384 L 388,432 Q 298,455 208,432 Z"/>
+          </clipPath>
+          <clipPath id="mvMascotInnerFaceDefaultV10">
+            <ellipse cx="298" cy="242" rx="160" ry="120"/>
+          </clipPath>
+          <clipPath id="mvMascotTorsoOnlyClipV10">
             <path d="M 70,320 C 162,350 438,350 530,320 V 660 H 70 Z"/>
           </clipPath>
-          <clipPath id="mvOutfitFrontCollarClipV8">
-            <path d="M 120,350 Q 300,376 480,350 L 500,520 L 100,520 Z"/>
+          <!-- 양옆 후드·옷깃을 자르지 않는 깊은 U자형 앞깃 클립 (구버전 의상 하위 호환용) -->
+          <clipPath id="mvOutfitFrontCollarClipV10">
+            <path d="M 50,295 L 220,295 Q 300,395 380,295 L 550,295 L 550,660 L 50,660 Z"/>
           </clipPath>
-          <clipPath id="mvOutfitHighFurCollarClipV8">
-            <path d="M 120,340 Q 300,372 480,340 L 500,520 L 100,520 Z"/>
+          <clipPath id="mvOutfitHighFurCollarClipV10">
+            <path d="M 50,285 L 225,285 Q 300,375 375,285 L 550,285 L 550,660 L 50,660 Z"/>
           </clipPath>
-          <radialGradient id="mvDefaultStudioBgV8" cx="50%" cy="38%" r="70%">
+          <radialGradient id="mvDefaultStudioBgV10" cx="50%" cy="38%" r="70%">
             <stop offset="0%" stop-color="#FFFFFF"/>
             <stop offset="72%" stop-color="#FAF9F6"/>
             <stop offset="100%" stop-color="#F3F1EC"/>
@@ -285,31 +302,47 @@
     document.body.appendChild(defsWrap);
 
     const st = document.createElement('style');
-    st.id = 'mvAvatarPartsV8Style';
+    st.id = 'mvAvatarPartsV10Style';
     st.textContent = `
-      @keyframes mvFootBreathV8 {
+      @keyframes mvFootBreathV9 {
         0%, 100% { transform: scale(1.008, 0.992); }
         50%      { transform: scale(0.992, 1.012); }
       }
-      @keyframes mvHeadGentleNodV8 {
+      @keyframes mvHeadGentleNodV9 {
         0%, 100% { transform: rotate(-1.3deg); }
         50%      { transform: rotate(1.3deg); }
       }
-      @keyframes mvHandFollowSwingV8 {
+      @keyframes mvHeadSoftCollarNodV10 {
+        0%, 100% { transform: rotate(-0.45deg); }
+        50%      { transform: rotate(0.45deg); }
+      }
+      @keyframes mvHandFollowSwingV9 {
         0%, 100% { transform: rotate(-2.0deg); }
         50%      { transform: rotate(2.2deg); }
       }
+      @keyframes mvFloorPropIdleV9 {
+        0%, 100% { transform: scale(1.005, 0.995); }
+        50%      { transform: scale(0.995, 1.008); }
+      }
       .mv-avatar-svg { display: block; user-select: none; -webkit-user-drag: none; }
       .mv-avatar-svg .mv-css-foot-breath {
-        animation: mvFootBreathV8 3.2s ease-in-out infinite;
+        animation: mvFootBreathV9 3.2s ease-in-out infinite;
         transform-origin: 0px 0px;
       }
       .mv-avatar-svg .mv-css-head-nod {
-        animation: mvHeadGentleNodV8 3.6s ease-in-out infinite;
+        animation: mvHeadGentleNodV9 3.6s ease-in-out infinite;
+        transform-origin: 0px 0px;
+      }
+      .mv-avatar-svg .mv-css-head-nod-soft {
+        animation: mvHeadSoftCollarNodV10 3.6s ease-in-out infinite;
         transform-origin: 0px 0px;
       }
       .mv-avatar-svg .mv-css-hand-swing {
-        animation: mvHandFollowSwingV8 3.2s ease-in-out infinite;
+        animation: mvHandFollowSwingV9 3.2s ease-in-out infinite;
+        transform-origin: 0px 0px;
+      }
+      .mv-avatar-svg .mv-css-floor-prop {
+        animation: mvFloorPropIdleV9 3.2s ease-in-out infinite;
         transform-origin: 0px 0px;
       }
       .mv-part-img-thumb {
@@ -321,7 +354,6 @@
     document.head.appendChild(st);
   }
 
-  // 구버전(costume 문자열) 및 3파츠(hat/outfit/hand) 혼합 데이터 완벽 정규화
   function normalizeEquippedParts(raw) {
     if (!raw) return {};
     if (typeof raw === 'string') {
@@ -341,7 +373,6 @@
     if (raw.outfit && PART_LAYOUT[raw.outfit]) out.outfit = raw.outfit;
     if (raw.hand && PART_LAYOUT[raw.hand]) out.hand = raw.hand;
 
-    // 구버전 일체형 장착 데이터(costume) 보유 유저(주간리그 타 유저 포함) 자동 호환
     if (raw.costume && typeof raw.costume === 'string') {
       const tk = raw.costume.replace(/_costume$/, '');
       if (THEME_MAP[tk]) {
@@ -349,6 +380,11 @@
         if (!out.outfit) out.outfit = `${tk}_outfit`;
         if (!out.hand) out.hand = `${tk}_hand`;
       }
+    }
+
+    // 인형탈·풀스킨 착용 시 모자 겹침 자동 방지
+    if (out.outfit && isOnesieOutfit(out.outfit)) {
+      delete out.hat;
     }
     return out;
   }
@@ -363,25 +399,7 @@
     return `<image href="${getAssetUrl(itemId)}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="xMidYMid meet"${rotAttr}${clipAttr}/>`;
   }
 
-  function renderOutfitSandwichLayers(outfitId, exprKey) {
-    const hasOutfit = Boolean(outfitId && PART_LAYOUT[outfitId]);
-    if (!hasOutfit) {
-      return {
-        bodySvg: `<image href="${getAssetUrl(exprKey)}" x="0" y="0" width="600" height="660" clip-path="url(#mvMascotTorsoOnlyClipV8)"/>`,
-        headSvg: `<image href="${getAssetUrl(exprKey)}" x="0" y="0" width="600" height="660" clip-path="url(#mvMascotHeadSeamlessClipV8)"/>`,
-        frontCollarSvg: ''
-      };
-    }
-    const p = PART_LAYOUT[outfitId];
-    const collarClip = p.highCollar ? 'mvOutfitHighFurCollarClipV8' : 'mvOutfitFrontCollarClipV8';
-    return {
-      bodySvg: renderPartImageLayer(outfitId),
-      headSvg: `<image href="${getAssetUrl(exprKey)}" x="0" y="0" width="600" height="660" clip-path="url(#mvMascotHeadSeamlessClipV8)"/>`,
-      frontCollarSvg: renderPartImageLayer(outfitId, collarClip)
-    };
-  }
-
-  // 부모-자식 관절 트리 렌더러 (서로 다른 테마의 모자·의상·도구를 자유롭게 섞어 입어도 각 관절에 100% 종속!)
+  // 의상 4모드 + 바닥 세우기형 소품 통합 관절 렌더러
   function renderRiggedFigureSvg(equippedOrTheme, exprKey, opts) {
     injectAvatarStylesOnce();
     const o = opts || {};
@@ -397,14 +415,134 @@
     const jNeck = charMeta.joints.neck;
     const jHand = charMeta.joints.handR;
 
+    const outfitId = norm.outfit || '';
+    const outfitCfg = outfitId ? PART_LAYOUT[outfitId] : null;
+    const layerMode = (outfitCfg && outfitCfg.layer) ? outfitCfg.layer : (outfitCfg ? 'SANDWICH' : 'NONE');
+    const lockNeck = (layerMode === 'ONESIE_FACE' || layerMode === 'FULL_SKIN');
+    const collarHug = (layerMode === 'OVER_NECK');
+
     const rootAttr = useStudioIds ? ' id="mvRigRoot"' : (cssAnim ? ' class="mv-css-foot-breath"' : '');
     const torsoAttr = useStudioIds ? ' id="mvRigTorso"' : '';
-    const headAttr = useStudioIds ? ' id="mvRigHead"' : (cssAnim ? ' class="mv-css-head-nod"' : '');
-    const handAttr = useStudioIds ? ' id="mvRigHand"' : (cssAnim ? ' class="mv-css-hand-swing"' : '');
+    const headAttr = useStudioIds
+      ? ` id="mvRigHead"${lockNeck ? ' data-lock-rot="1"' : (collarHug ? ' data-collar-hug="1"' : '')}`
+      : (cssAnim && !lockNeck ? (collarHug ? ' class="mv-css-head-nod-soft"' : ' class="mv-css-head-nod"') : '');
 
-    const sw = renderOutfitSandwichLayers(norm.outfit || '', resolvedExpr);
-    const hatPropSvg = norm.hat ? renderPartImageLayer(norm.hat) : '';
-    const handPropSvg = norm.hand ? renderPartImageLayer(norm.hand) : '';
+    // 소품: 바닥 세우기형(grounded:true) vs 구버전 손 부착형 분기
+    const handId = norm.hand || '';
+    const handCfg = handId ? PART_LAYOUT[handId] : null;
+    const isGroundedProp = Boolean(handCfg && handCfg.grounded);
+
+    let attachedHandSvg = '';
+    let groundedPropSvg = '';
+
+    if (handId && handCfg) {
+      if (isGroundedProp) {
+        const px = Number((handCfg.x + handCfg.w / 2).toFixed(1));
+        const py = Number((handCfg.y + handCfg.h).toFixed(1));
+        const propAttr = useStudioIds ? ' id="mvRigFloorProp"' : (cssAnim ? ' class="mv-css-floor-prop"' : '');
+        groundedPropSvg = `
+          <ellipse cx="${px}" cy="${(py + 3).toFixed(1)}" rx="${Math.round(handCfg.w * 0.38)}" ry="9" fill="rgba(25,31,40,0.09)"/>
+          <g transform="translate(${px}, ${py})">
+            <g${propAttr}>
+              <g transform="translate(${-px}, ${-py})">
+                ${renderPartImageLayer(handId)}
+              </g>
+            </g>
+          </g>
+        `;
+      } else {
+        const handAttr = useStudioIds ? ' id="mvRigHand"' : (cssAnim ? ' class="mv-css-hand-swing"' : '');
+        attachedHandSvg = `
+          <g transform="translate(${jHand.x}, ${jHand.y})">
+            <g${handAttr}>
+              <g transform="translate(${-jHand.x}, ${-jHand.y})">
+                ${renderPartImageLayer(handId)}
+              </g>
+            </g>
+          </g>
+        `;
+      }
+    }
+
+    const hatPropSvg = (!lockNeck && norm.hat) ? renderPartImageLayer(norm.hat) : '';
+    let torsoChildrenSvg = '';
+
+    if (layerMode === 'NONE') {
+      const bodySvg = `<image href="${getAssetUrl(resolvedExpr)}" x="0" y="0" width="600" height="660" clip-path="url(#mvMascotTorsoOnlyClipV10)"/>`;
+      const headSvg = `<image href="${getAssetUrl(resolvedExpr)}" x="0" y="0" width="600" height="660" clip-path="url(#mvMascotHeadSeamlessClipV10)"/>`;
+      torsoChildrenSvg = `
+        ${bodySvg}
+        <g transform="translate(${jNeck.x}, ${jNeck.y})">
+          <g${headAttr}>
+            <g transform="translate(${-jNeck.x}, ${-jNeck.y})">
+              ${headSvg}
+              ${hatPropSvg}
+            </g>
+          </g>
+        </g>
+        ${attachedHandSvg}
+      `;
+    } else if (layerMode === 'OVER_NECK') {
+      // 신규 표준 의상: 목·가슴 브이넥 살색 받침(Neck Bib) + 머리 + 클립 없는 의상 전면 배치 -> 브이넥 구멍 0% & 옷깃 잘림 0%!
+      const neckBibSvg = `
+        <path d="M 212,326 H 384 L 388,432 Q 298,455 208,432 Z" fill="#FEF0D7"/>
+        <image href="${getAssetUrl(resolvedExpr)}" x="0" y="0" width="600" height="660" clip-path="url(#mvMascotNeckBibClipV10)"/>
+      `;
+      const headSvg = `<image href="${getAssetUrl(resolvedExpr)}" x="0" y="0" width="600" height="660" clip-path="url(#mvMascotHeadSeamlessClipV10)"/>`;
+      torsoChildrenSvg = `
+        ${neckBibSvg}
+        <g transform="translate(${jNeck.x}, ${jNeck.y})">
+          <g${headAttr}>
+            <g transform="translate(${-jNeck.x}, ${-jNeck.y})">
+              ${headSvg}
+              ${hatPropSvg}
+            </g>
+          </g>
+        </g>
+        ${renderPartImageLayer(outfitId)}
+        ${attachedHandSvg}
+      `;
+    } else if (layerMode === 'ONESIE_FACE') {
+      // 토끼 인형탈 · 동물잠옷 일체형: 바깥 대머리 외곽선을 숨기고 얼굴 구멍 안쪽 표정만 표시 + 통짜 인형탈 전면 배치!
+      let customClipDefs = '';
+      let faceClipRef = 'mvMascotInnerFaceDefaultV10';
+      if (outfitCfg.fcx && outfitCfg.fcy && outfitCfg.frx && outfitCfg.fry) {
+        faceClipRef = `mvOnesieClip_${outfitId}`;
+        customClipDefs = `<defs><clipPath id="${faceClipRef}"><ellipse cx="${outfitCfg.fcx}" cy="${outfitCfg.fcy}" rx="${outfitCfg.frx}" ry="${outfitCfg.fry}"/></clipPath></defs>`;
+      }
+      const innerFaceSvg = `<image href="${getAssetUrl(resolvedExpr)}" x="0" y="0" width="600" height="660" clip-path="url(#${faceClipRef})"/>`;
+      torsoChildrenSvg = `
+        ${customClipDefs}
+        <g${headAttr}>
+          ${innerFaceSvg}
+          ${renderPartImageLayer(outfitId)}
+        </g>
+        ${attachedHandSvg}
+      `;
+    } else if (layerMode === 'FULL_SKIN') {
+      // 풀페이스 완전 변신 스킨
+      torsoChildrenSvg = `
+        ${renderPartImageLayer(outfitId)}
+        ${attachedHandSvg}
+      `;
+    } else {
+      // 구버전 단품 의상 하위 호환 (깊은 U자 클립)
+      const collarClip = (outfitCfg && outfitCfg.highCollar) ? 'mvOutfitHighFurCollarClipV10' : 'mvOutfitFrontCollarClipV10';
+      const headSvg = `<image href="${getAssetUrl(resolvedExpr)}" x="0" y="0" width="600" height="660" clip-path="url(#mvMascotHeadSeamlessClipV10)"/>`;
+      torsoChildrenSvg = `
+        ${renderPartImageLayer(outfitId)}
+        <g transform="translate(${jNeck.x}, ${jNeck.y})">
+          <g${headAttr}>
+            <g transform="translate(${-jNeck.x}, ${-jNeck.y})">
+              ${headSvg}
+              ${hatPropSvg}
+            </g>
+          </g>
+        </g>
+        ${renderPartImageLayer(outfitId, collarClip)}
+        ${attachedHandSvg}
+      `;
+    }
 
     return `
       <g transform="translate(${jFoot.x}, ${jFoot.y})">
@@ -413,30 +551,14 @@
             <g transform="translate(${jTorso.x}, ${jTorso.y})">
               <g${torsoAttr}>
                 <g transform="translate(${-jTorso.x}, ${-jTorso.y})">
-                  ${sw.bodySvg}
-                  <g transform="translate(${jNeck.x}, ${jNeck.y})">
-                    <g${headAttr}>
-                      <g transform="translate(${-jNeck.x}, ${-jNeck.y})">
-                        ${sw.headSvg}
-                        ${hatPropSvg}
-                      </g>
-                    </g>
-                  </g>
-                  ${sw.frontCollarSvg}
-                  ${handPropSvg ? `
-                  <g transform="translate(${jHand.x}, ${jHand.y})">
-                    <g${handAttr}>
-                      <g transform="translate(${-jHand.x}, ${-jHand.y})">
-                        ${handPropSvg}
-                      </g>
-                    </g>
-                  </g>` : ''}
+                  ${torsoChildrenSvg}
                 </g>
               </g>
             </g>
           </g>
         </g>
       </g>
+      ${groundedPropSvg}
     `;
   }
 
@@ -459,7 +581,7 @@
       if (norm.bg && CATALOG_MAP[norm.bg]) {
         bgLayer = `<image href="${getAssetUrl(norm.bg)}" x="0" y="-185" width="600" height="845" preserveAspectRatio="xMidYMid slice"/>`;
       } else {
-        bgLayer = `<rect x="0" y="-185" width="600" height="845" fill="url(#mvDefaultStudioBgV8)"/>`;
+        bgLayer = `<rect x="0" y="-185" width="600" height="845" fill="url(#mvDefaultStudioBgV10)"/>`;
       }
       bgLayer += `<ellipse cx="298" cy="626" rx="148" ry="20" fill="rgba(25,31,40,0.09)"/>`;
     }
@@ -467,7 +589,7 @@
     const riggedSvg = renderRiggedFigureSvg(norm, exprKey, { cssAnimate: animate, studioIds: false });
 
     return `<svg class="mv-avatar-svg" width="${size}" height="${h}" viewBox="0 -185 600 845" xmlns="http://www.w3.org/2000/svg">
-      <g clip-path="url(#mvStageRoundClipV8)">
+      <g clip-path="url(#mvStageRoundClipV10)">
         ${bgLayer}
         ${riggedSvg}
       </g>
@@ -514,12 +636,12 @@
     CATALOG: AVATAR_CATALOG,
     CATALOG_MAP,
     PART_LAYOUT,
+    isOnesieOutfit,
     registerTheme,
     normalizeEquippedParts,
     injectStyles: injectAvatarStylesOnce,
     getAssetUrl,
     renderPartImageLayer,
-    renderOutfitSandwichLayers,
     renderRiggedFigureSvg,
     getTarotBackUrl: function () { return getAssetUrl('tarot_back'); },
     getItem: function (id) { return CATALOG_MAP[id] || EXPR_MAP[id] || null; },

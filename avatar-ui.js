@@ -1,8 +1,8 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 3파츠 자유 코디 & 도감 배경 해금 UI (avatar-ui.js v8)
-// - 단일 1줄 세그먼트 탭: [ 모자 | 의상 | 도구 | 도감·배경 | 소환 ]
+// 메이드보카 (MadeVoca) 3파츠 자유 코디 · 인형탈 · 바닥소품 UI (avatar-ui.js v9)
+// - 단일 1줄 세그먼트 탭: [ 모자 | 의상 | 소품 | 도감·배경 | 소환 ]
 // - 무대 좌측 원형 퀵 아이콘: [ 표정(11종 무료) · 기본모습 · 랜덤조합 · 정면초기화 ]
-// - 테마별 모자+의상+도구(3/3) 수집 완성 시 전용 배경 무료 해금 및 즉시 적용
+// - 인형탈(ONESIE_FACE) 착용 시 모자 자동 해제 및 모자 클릭 시 일반 머리 즉시 복귀 지원
 // ============================================================================
 (function () {
   'use strict';
@@ -200,7 +200,7 @@
     const link = document.createElement('link');
     link.id = 'mvAvatarUiExternalCss';
     link.rel = 'stylesheet';
-    link.href = './avatar-ui.css?v=20261204_mix17';
+    link.href = './avatar-ui.css?v=20261204_fix19';
     document.head.appendChild(link);
   }
 
@@ -247,7 +247,7 @@
           <div class="mv-seg-tabs">
             <button type="button" id="mvSegHat" class="mv-seg-tab" onclick="switchAvatarStudioMode('HAT')">모자</button>
             <button type="button" id="mvSegOutfit" class="mv-seg-tab active" onclick="switchAvatarStudioMode('OUTFIT')">의상</button>
-            <button type="button" id="mvSegHand" class="mv-seg-tab" onclick="switchAvatarStudioMode('HAND')">도구</button>
+            <button type="button" id="mvSegHand" class="mv-seg-tab" onclick="switchAvatarStudioMode('HAND')">소품</button>
             <button type="button" id="mvSegCodex" class="mv-seg-tab" onclick="switchAvatarStudioMode('CODEX')">도감·배경</button>
             <button type="button" id="mvSegRoulette" class="mv-seg-tab" onclick="switchAvatarStudioMode('ROULETTE')">소환</button>
           </div>
@@ -271,8 +271,8 @@
           <button type="button" onclick="document.getElementById('mvGachaRateModal').classList.remove('open')" style="background:none; border:none; font-size:20px; color:var(--text-sub); cursor:pointer;">✕</button>
         </div>
         <div style="font-size:12.5px; color:var(--text-sub); background:var(--surface-muted, #F3F1EC); padding:12px 14px; border-radius:14px; margin-bottom:12px; line-height:1.6;">
-          • <strong>부위별 소환:</strong> 10대 테마 × <strong>모자 · 의상 · 도구(총 30종)</strong> 중 1개를 획득하며, 뽑은 즉시 다른 테마와 자유롭게 조합해 입힐 수 있습니다.<br>
-          • <strong>도감 완성 보상:</strong> 한 테마의 <strong>모자 + 의상 + 도구(3/3)</strong>를 모두 모으면 <strong>전용 배경이 무료로 자동 해금</strong>됩니다.<br>
+          • <strong>부위별 소환:</strong> 10대 테마 × <strong>모자 · 의상 · 소품(총 30종)</strong> 중 1개를 획득하며, 뽑은 즉시 다른 테마와 자유롭게 조합해 꾸밀 수 있습니다.<br>
+          • <strong>도감 완성 보상:</strong> 한 테마의 <strong>모자 + 의상 + 소품(3/3)</strong>을 모두 모으면 <strong>전용 배경이 무료로 자동 해금</strong>됩니다.<br>
           • <strong>중복 보너스:</strong> 중복 <strong>5회</strong>마다 미보유 파츠 1개를 100% 확정 지급합니다.<br>
           • 티켓 교환 시 누적 레벨·주간리그 XP는 차감되지 않습니다.
         </div>
@@ -398,10 +398,14 @@
 
     playAtelierChime('RANDOM');
 
+    const checkOnesie = (oid) => Boolean(oid && typeof eng.isOnesieOutfit === 'function' && eng.isOnesieOutfit(oid));
+
     if (ownedHats.length > 0 || ownedOutfits.length > 0 || ownedHands.length > 0 || ownedBgs.length > 0) {
       const nextEq = { expr: randExpr };
-      if (ownedHats.length > 0) nextEq.hat = ownedHats[Math.floor(Math.random() * ownedHats.length)].itemId;
       if (ownedOutfits.length > 0) nextEq.outfit = ownedOutfits[Math.floor(Math.random() * ownedOutfits.length)].itemId;
+      if (ownedHats.length > 0 && !checkOnesie(nextEq.outfit)) {
+        nextEq.hat = ownedHats[Math.floor(Math.random() * ownedHats.length)].itemId;
+      }
       if (ownedHands.length > 0) nextEq.hand = ownedHands[Math.floor(Math.random() * ownedHands.length)].itemId;
       if (ownedBgs.length > 0) nextEq.bg = ownedBgs[Math.floor(Math.random() * ownedBgs.length)].itemId;
 
@@ -409,12 +413,14 @@
       await persistEquippedToServer(nextEq, '', true);
     } else {
       const pickRand = (arr) => arr[Math.floor(Math.random() * arr.length)].itemId;
-      avatarState.previewEquipped = {
+      const pickedOut = pickRand(eng.OUTFITS);
+      const prevObj = {
         expr: randExpr,
-        hat: pickRand(eng.HATS),
-        outfit: pickRand(eng.OUTFITS),
+        outfit: pickedOut,
         hand: pickRand(eng.HANDS)
       };
+      if (!checkOnesie(pickedOut)) prevObj.hat = pickRand(eng.HATS);
+      avatarState.previewEquipped = prevObj;
       syncSceneEquipped(true);
       renderStudioActivePane();
     }
@@ -753,9 +759,13 @@
       if (isRealEq) badgeHtml = '<span class="mv-item-check">✓</span>';
       else if (isPrevSel) badgeHtml = '<span class="mv-item-check" style="background:#EAB308;">✓</span>';
 
+      const isOnesieItem = (slotKey === 'outfit' && typeof eng.isOnesieOutfit === 'function' && eng.isOnesieOutfit(it.itemId));
+      const onesieTagHtml = isOnesieItem ? '<span class="mv-onesie-tag">올인원</span>' : '';
+
       return `
         <div class="mv-item-card ${owned ? '' : 'dimmed'} ${isRealEq ? 'equipped' : ''} ${isPrevSel ? 'preview-sel' : ''}" onclick="onClickPartCard('${slotKey}', '${it.itemId}')">
           <span class="mv-rarity-dot" style="background:${dotCol};"></span>
+          ${onesieTagHtml}
           ${badgeHtml}
           <div class="mv-item-visual">${eng.renderPartThumb(it.itemId, 66)}</div>
           <div class="mv-item-title">${esc(it.shortName || it.itemName)}</div>
@@ -897,10 +907,26 @@
     const owned = isItemOwned(itemId);
     const curBase = { ...(getDisplayEquipped()) };
 
-    if (curBase[slotKey] === itemId) delete curBase[slotKey];
-    else curBase[slotKey] = itemId;
+    let autoToast = '';
+    if (curBase[slotKey] === itemId) {
+      delete curBase[slotKey];
+    } else {
+      curBase[slotKey] = itemId;
+      if (slotKey === 'outfit' && typeof eng.isOnesieOutfit === 'function' && eng.isOnesieOutfit(itemId)) {
+        if (curBase.hat) {
+          delete curBase.hat;
+          autoToast = '올인원 의상 착용으로 모자가 해제되었어요';
+        }
+      } else if (slotKey === 'hat' && curBase.outfit && typeof eng.isOnesieOutfit === 'function' && eng.isOnesieOutfit(curBase.outfit)) {
+        delete curBase.outfit;
+        autoToast = '모자 착용을 위해 올인원 의상이 해제되었어요';
+      }
+    }
 
     playAtelierChime('EQUIP');
+    if (autoToast && (!owned || hasAnyUnownedInEq(curBase)) && typeof window.showToast === 'function') {
+      window.showToast(autoToast);
+    }
 
     if (!owned || hasAnyUnownedInEq(curBase)) {
       avatarState.previewEquipped = curBase;
@@ -910,7 +936,7 @@
     }
 
     avatarState.previewEquipped = null;
-    await persistEquippedToServer(curBase, '', true);
+    await persistEquippedToServer(curBase, autoToast, true);
   };
 
   window.onClickBgCard = async function (bgItemId) {
@@ -948,13 +974,15 @@
     }
 
     const baseExpr = (getDisplayEquipped().expr) || 'expr_default';
+    const outId = `${themeKey}_outfit`;
+    const isOutOnesie = (typeof eng.isOnesieOutfit === 'function' && eng.isOnesieOutfit(outId));
     const fullSet = {
       expr: baseExpr,
-      hat: `${themeKey}_hat`,
-      outfit: `${themeKey}_outfit`,
+      outfit: outId,
       hand: `${themeKey}_hand`,
       bg: `${themeKey}_bg`
     };
+    if (!isOutOnesie) fullSet.hat = `${themeKey}_hat`;
 
     playAtelierChime('EQUIP');
     if (hasAnyUnownedInEq(fullSet)) {
@@ -1108,7 +1136,7 @@
     body.innerHTML = `
       <div class="mv-summon-clean-card">
         <div class="mv-summon-head-row">
-          <span style="font-size:14.5px; font-weight:800; color:var(--text-main);">모자 · 의상 · 도구 소환</span>
+          <span style="font-size:14.5px; font-weight:800; color:var(--text-main);">모자 · 의상 · 소품 소환</span>
           <button type="button" class="mv-info-icon-btn" onclick="openGachaRateGuide()" title="규칙·확률 안내">?</button>
         </div>
 
@@ -1297,6 +1325,10 @@
 
     avatarState.previewEquipped = null;
     const nextEq = { ...(avatarState.equipped || {}), [slotKey]: itemId };
+    if (eng && typeof eng.isOnesieOutfit === 'function') {
+      if (slotKey === 'outfit' && eng.isOnesieOutfit(itemId)) delete nextEq.hat;
+      else if (slotKey === 'hat' && nextEq.outfit && eng.isOnesieOutfit(nextEq.outfit)) delete nextEq.outfit;
+    }
     playAtelierChime('EQUIP');
     const msg = slotKey === 'bg' ? '배경 적용 완료' : `${cat ? cat.shortName : '파츠'} 착용 완료`;
     await persistEquippedToServer(nextEq, msg, true);

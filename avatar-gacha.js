@@ -1,6 +1,6 @@
 // ============================================================================
 // 메이드보카 (MadeVoca) 3파츠 소환 & 도감 배경 해금 연출 엔진 (avatar-gacha.js v6)
-// - 뽑은 모든 파츠(모자·의상·도구) 즉시 착용 지원 + 5중복 미보유 파츠 확정
+// - 뽑은 모든 파츠(모자·의상·소품) 즉시 착용 지원 + 5중복 미보유 파츠 확정
 // - 테마 3파츠(3/3) 완성 시 전용 배경 무료 해금 축하 배너 및 즉시 적용 지원
 // ============================================================================
 (function () {
@@ -19,7 +19,7 @@
   const SLOT_LABEL = {
     hat: '모자',
     outfit: '의상',
-    hand: '도구',
+    hand: '소품',
     bg: '배경'
   };
 
@@ -704,17 +704,24 @@
     if (!gachaSession || !itemId) return;
     const eng = window.MadeVocaAvatar;
     const slotKey = resolveItemSlot(itemId, eng);
+    const isOnesie = Boolean(eng && typeof eng.isOnesieOutfit === 'function' && slotKey === 'outfit' && eng.isOnesieOutfit(itemId));
+    const hadOnesie = Boolean(eng && typeof eng.isOnesieOutfit === 'function' && slotKey === 'hat' && gachaSession.equippedSnapshot.outfit && eng.isOnesieOutfit(gachaSession.equippedSnapshot.outfit));
+
     if (slotKey) {
       gachaSession.equippedSnapshot[slotKey] = itemId;
+      if (isOnesie) delete gachaSession.equippedSnapshot.hat;
+      if (hadOnesie) delete gachaSession.equippedSnapshot.outfit;
     }
 
-    // 동일 부위의 다른 카드 선택 표시 해제 후 현재 카드 강조
+    // 동일 부위(및 인형탈-모자 상호배타 슬롯) 카드 선택 표시 갱신
     gachaSession.results.forEach((r, idx) => {
       const fEl = document.getElementById('mvTarotFront_' + idx);
       if (!fEl) return;
       const rSlot = r.slot || resolveItemSlot(r.itemId, eng);
       if (rSlot === slotKey) {
         fEl.classList.toggle('equipped-card', r.itemId === itemId && (cardIdx === idx || cardIdx === -1));
+      } else if ((isOnesie && rSlot === 'hat') || (hadOnesie && rSlot === 'outfit')) {
+        fEl.classList.remove('equipped-card');
       }
     });
 

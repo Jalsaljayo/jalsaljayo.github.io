@@ -1,15 +1,16 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 60fps 3파츠 자유 조합 관절 스튜디오 엔진 (avatar-25d-studio.js v5)
-// - 모자(HAT) · 의상(OUTFIT) · 도구(HAND) · 배경(BG) · 표정(HEAD) 카메라 포커스 지원
-// - 서로 다른 테마 파츠를 섞어 입어도 단일 관절 트리 안에서 60fps 탄성 모션 작동
+// 메이드보카 (MadeVoca) 60fps 3파츠 · 인형탈 · 바닥소품 스튜디오 엔진 (avatar-25d-studio.js v7)
+// - 모자(HAT) · 의상(OUTFIT) · 소품(HAND) · 배경(BG) · 표정(HEAD) 카메라 포커스 지원
+// - 인형탈(ONESIE_FACE) 착용 시 목 회전 자동 잠금(얼굴 구멍 어긋남 0%)
+// - 바닥 세우기형 소품(#mvRigFloorProp) 단상 착지 진동(통! 들썩임) 물리 연동
 // ============================================================================
 (function () {
   'use strict';
 
   function inject25DStudioStyleOnce() {
-    if (document.getElementById('mv25DStudioStyleV5')) return;
+    if (document.getElementById('mv25DStudioStyleV6')) return;
     const st = document.createElement('style');
-    st.id = 'mv25DStudioStyleV5';
+    st.id = 'mv25DStudioStyleV6';
     st.textContent = `
       .mv-25d-root {
         position: relative; width: 100%; height: 100%;
@@ -48,27 +49,28 @@
         will-change: transform;
       }
 
+      /* 우측/좌측 바닥 소품까지 여유 있게 받쳐주는 와이드 세라믹 단상 */
       .mv-25d-pedestal-wrap {
-        position: absolute; left: 50%; bottom: 18px;
-        width: 214px; height: 46px;
+        position: absolute; left: 50%; bottom: 17px;
+        width: 252px; height: 50px;
         transform: translateX(-50%);
         pointer-events: none;
         will-change: transform;
       }
       .mv-25d-pedestal-base {
-        position: absolute; left: 0; right: 0; bottom: 0; height: 36px;
+        position: absolute; left: 0; right: 0; bottom: 0; height: 38px;
         border-radius: 50%;
         background: linear-gradient(180deg, #FFFFFF 0%, #EFECE6 100%);
         box-shadow: 0 10px 24px rgba(25, 31, 40, 0.08), inset 0 -2px 0 rgba(25, 31, 40, 0.05);
       }
       .mv-25d-pedestal-ceramic {
-        position: absolute; left: 8px; right: 8px; bottom: 7px; height: 32px;
+        position: absolute; left: 8px; right: 8px; bottom: 7px; height: 34px;
         border-radius: 50%;
         background: #FFFFFF;
         box-shadow: inset 0 0 0 1.6px rgba(59, 130, 166, 0.35);
       }
       .mv-25d-contact-shadow {
-        position: absolute; left: 50%; bottom: 16px;
+        position: absolute; left: 50%; bottom: 17px;
         width: 132px; height: 18px; border-radius: 50%;
         transform: translateX(-50%);
         background: radial-gradient(ellipse at center, rgba(25, 31, 40, 0.17) 0%, rgba(25, 31, 40, 0.05) 58%, transparent 100%);
@@ -94,8 +96,8 @@
 
   const CAM_PRESETS_25D = {
     FULL:   { scale: 1.02, panY: 6 },
-    OUTFIT: { scale: 1.04, panY: 4 },
-    HAND:   { scale: 1.04, panY: 4 },
+    OUTFIT: { scale: 1.02, panY: 6 },
+    HAND:   { scale: 0.99, panY: 8 },
     HAT:    { scale: 1.22, panY: 44 },
     HEAD:   { scale: 1.42, panY: 68 },
     BG:     { scale: 0.92, panY: 14 }
@@ -144,6 +146,7 @@
     let rigTorsoEl = null;
     let rigHeadEl = null;
     let rigHandEl = null;
+    let rigFloorPropEl = null;
 
     let disposed = false;
     let rafId = null;
@@ -238,6 +241,7 @@
       rigTorsoEl = svgStage.querySelector('#mvRigTorso');
       rigHeadEl = svgStage.querySelector('#mvRigHead');
       rigHandEl = svgStage.querySelector('#mvRigHand');
+      rigFloorPropEl = svgStage.querySelector('#mvRigFloorProp');
     }
 
     const activePts = new Map();
@@ -389,7 +393,7 @@
       pedestal.style.transform = `translate3d(calc(-50% + ${(tx * 3.5).toFixed(1)}px), ${(ty * 2.2).toFixed(1)}px, 0px)`;
       svgStage.style.transform = `translate3d(${(tx * 7.5).toFixed(1)}px, ${(ty * 4.5).toFixed(1)}px, 18px)`;
 
-      // 1) 발바닥(298,620) 탄성 호흡 & 점프 물리
+      // 1) 발바닥(298,620) 탄성 호흡 & 점프 물리 + 바닥 소품 착지 진동 리액션
       const breathWave = Math.sin(sec * 2.15);
       const breathSX = 1 - breathWave * 0.011;
       const breathSY = 1 + breathWave * 0.013;
@@ -400,8 +404,12 @@
       let cheerNodDeg = 0;
       let cheerWaveDeg = 0;
 
+      let propY = 0;
+      let propSX = 1 - breathWave * 0.004;
+      let propSY = 1 + breathWave * 0.005;
+
       const elapsed = (now - state.bounceStartAt) / 1000;
-      if (state.bounceStartAt > 0 && elapsed >= 0 && elapsed < 0.68) {
+      if (state.bounceStartAt > 0 && elapsed >= 0 && elapsed < 0.78) {
         if (elapsed < 0.09) {
           const p = elapsed / 0.09;
           jellySX = 1 + 0.065 * p;
@@ -414,13 +422,22 @@
           jellySY = 1 + arc * 0.055;
           cheerNodDeg = -arc * 4.5;
           cheerWaveDeg = arc * 13.0;
-        } else {
+        } else if (elapsed < 0.68) {
           const p = (elapsed - 0.38) / 0.30;
           const damp = Math.sin(p * Math.PI * 2.2) * Math.exp(-p * 4.2);
           jellySX = 1 + damp * 0.06;
           jellySY = 1 - damp * 0.06;
           cheerNodDeg = damp * 3.0;
           cheerWaveDeg = damp * 5.0;
+        }
+
+        // 마스코트가 세라믹 단상에 착지하는 순간(0.36s~) 옆에 놓인 바닥 소품도 진동으로 통! 들썩임
+        if (elapsed >= 0.36 && elapsed < 0.76) {
+          const pHop = (elapsed - 0.36) / 0.40;
+          const hopWave = Math.sin(pHop * Math.PI * 2.0) * Math.exp(-pHop * 3.8);
+          propY = -Math.max(0, hopWave) * 10.0;
+          propSX *= (1 - hopWave * 0.035);
+          propSY *= (1 + hopWave * 0.042);
         }
       }
 
@@ -437,17 +454,28 @@
         rigTorsoEl.setAttribute('transform', `rotate(${torsoSwayDeg.toFixed(2)})`);
       }
 
-      // 3) 목·머리(298,362) 고개 까딱임 (머리 + 표정 + 모자 동반 회전)
+      // 3) 목·머리(298,362) 고개 까딱임 (인형탈은 회전 잠금, 후드·하이넥 OVER_NECK은 턱선 미끄러짐 방지를 위해 0.32배 소프트 연동)
       const gazeTilt = state.lookAtMe ? (tx * 3.8) : 0;
       const headRotDeg = Math.sin(sec * 1.65 + 0.4) * 1.55 + gazeTilt + cheerNodDeg;
       if (rigHeadEl) {
-        rigHeadEl.setAttribute('transform', `rotate(${headRotDeg.toFixed(2)})`);
+        if (rigHeadEl.getAttribute('data-lock-rot') === '1') {
+          rigHeadEl.removeAttribute('transform');
+        } else if (rigHeadEl.getAttribute('data-collar-hug') === '1') {
+          rigHeadEl.setAttribute('transform', `rotate(${(headRotDeg * 0.32).toFixed(2)})`);
+        } else {
+          rigHeadEl.setAttribute('transform', `rotate(${headRotDeg.toFixed(2)})`);
+        }
       }
 
-      // 4) 오른손(412,468) 손목 스윙
+      // 4-A) 구버전 손 부착형 소품 스윙
       const handRotDeg = Math.sin(sec * 2.15 - 0.65) * 2.5 + cheerWaveDeg - tx * 2.2;
       if (rigHandEl) {
         rigHandEl.setAttribute('transform', `rotate(${handRotDeg.toFixed(2)})`);
+      }
+
+      // 4-B) 신규 바닥 세우기형 사이드 소품 착지 진동 & 미세 호흡
+      if (rigFloorPropEl) {
+        rigFloorPropEl.setAttribute('transform', `translate(0, ${propY.toFixed(2)}) scale(${propSX.toFixed(4)}, ${propSY.toFixed(4)})`);
       }
 
       // 5) 바닥 그림자 점프·탄성 연동
