@@ -52,12 +52,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v26') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v27') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261204_set26', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261205_set27', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -807,8 +807,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261204_set26">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261204_set26">
+  <link rel="stylesheet" href="./theme.css?v=20261205_set27">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261205_set27">
 </head>
 <body>
 
@@ -6998,12 +6998,12 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261204_set26"></script>
-  <script src="./avatar-25d-studio.js?v=20261204_set26"></script>
-  <script src="./avatar-gacha.js?v=20261204_set26"></script>
-  <script src="./league.js?v=20261204_set26"></script>
-  <script src="./ui-minimal.js?v=20261204_set26"></script>
-  <script src="./avatar-ui.js?v=20261204_set26"></script>
-  <script src="./tutorial.js?v=20261204_set26"></script>
+  <script src="./avatar-parts.js?v=20261205_set27"></script>
+  <script src="./avatar-25d-studio.js?v=20261205_set27"></script>
+  <script src="./avatar-gacha.js?v=20261205_set27"></script>
+  <script src="./league.js?v=20261205_set27"></script>
+  <script src="./ui-minimal.js?v=20261205_set27"></script>
+  <script src="./avatar-ui.js?v=20261205_set27"></script>
+  <script src="./tutorial.js?v=20261205_set27"></script>
 </body>
 </html>

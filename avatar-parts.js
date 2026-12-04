@@ -1,5 +1,5 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 3파츠 자유 조합 & 인형탈·사이드소품 코어 (avatar-parts.js v16)
+// 메이드보카 (MadeVoca) 3파츠 자유 조합 & 인형탈·사이드소품 코어 (avatar-parts.js v17)
 // - 소환 30종: 10대 테마 × [모자(hat) · 의상(outfit) · 소품(hand)] 자유 코디 조합
 // - 의상 4모드 지원:
 //     1) OVER_NECK   : 후드·망토·교복 등 옷깃 잘림 0% 전면 감싸기 (신규 표준)
@@ -14,7 +14,7 @@
   'use strict';
 
   const ASSET_BASE = './assets/avatar/';
-  const ASSET_VER = '?v=20261204_set26';
+  const ASSET_VER = '?v=20261205_set27';
 
   const AVATAR_CHARACTERS = [
     {
@@ -224,8 +224,8 @@
     seonbi_hat:   { x: 42.0,  y: -72.0,  w: 514.0, h: 241.4 },
     wizard_hat:   { x: 35.6,  y: -129.2, w: 528.0, h: 370.7 },
     cyber_hat:    { x: 32.2,  y: -25.6,  w: 536.0, h: 337.9 },
-    royal_hat:    { x: 162, y: -96,  w: 276, h: 234 },
-    cosmic_hat:   { x: 108, y: -38,  w: 384, h: 290 },
+    royal_hat:    { x: 105.0, y: -150.6, w: 388.0, h: 302.8 },
+    cosmic_hat:   { x: 58.5,  y: -81.0,  w: 480.0, h: 271.3 },
 
     casual_outfit:  { x: 142.1, y: 334.6, w: 308.0, h: 290.8, layer: 'OVER_NECK' },
     school_outfit:  { x: 144.8, y: 353.0, w: 302.5, h: 271.0, layer: 'OVER_NECK' },
@@ -235,8 +235,8 @@
     seonbi_outfit:  { x: 131.5, y: 346.5,  w: 336.0, h: 278.5, layer: 'OVER_NECK' },
     wizard_outfit:  { x: 129.5, y: 321.3,  w: 338.4, h: 303.9, layer: 'OVER_NECK' },
     cyber_outfit:   { x: 133.6, y: 318.0,  w: 331.6, h: 306.3, layer: 'OVER_NECK' },
-    royal_outfit:   { x: 146, y: 318, w: 300, h: 334, highCollar: true },
-    cosmic_outfit:  { x: 148, y: 328, w: 296, h: 322 },
+    royal_outfit:   { x: 47.7,  y: 316.4,  w: 506.0, h: 308.0, layer: 'OVER_NECK' },
+    cosmic_outfit:  { x: 76.0,  y: 323.5,  w: 446.0, h: 301.5, layer: 'OVER_NECK' },
 
     casual_hand:  { x: 446.4, y: 449.0, w: 99.1, h: 172.0, grounded: true },
     school_hand:  { x: 432.0, y: 493.7, w: 144.0, h: 128.3, grounded: true },
@@ -246,8 +246,8 @@
     seonbi_hand:  { x: 444.0, y: 432.0,  w: 110.7, h: 190.0, grounded: true },
     wizard_hand:  { x: 428.0, y: 486.5,  w: 148.8, h: 135.5, grounded: true },
     cyber_hand:   { x: 446.0, y: 432.0,  w: 107.8, h: 190.0, grounded: true },
-    royal_hand:   { x: 420, y: 290, w: 110, h: 286, rot: 10 },
-    cosmic_hand:  { x: 376, y: 292, w: 146, h: 284, rot: 10 }
+    royal_hand:   { x: 453.4, y: 432.0,  w: 93.3,  h: 190.0, grounded: true },
+    cosmic_hand:  { x: 432.2, y: 432.0,  w: 135.5, h: 190.0, grounded: true }
   };
 
   function isOnesieOutfit(outfitId) {
