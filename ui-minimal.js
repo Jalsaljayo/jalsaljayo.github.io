@@ -34,12 +34,6 @@
   // [1단계] 로그인 · 내 단어장 · 내 정보 · 공통 모달 다이어트
   // ==========================================================================
   function simplifyLoginScreen() {
-    const gTxt = document.getElementById('googleBtnText');
-    if (gTxt) gTxt.innerText = 'Google로 시작하기';
-
-    const eBtn = document.querySelector('#btnEmailAuthOpen span');
-    if (eBtn) eBtn.innerText = '이메일로 시작하기';
-
     const socialGroup = document.querySelector('#screen-login .social-btn-group');
     if (socialGroup && !socialGroup.dataset.mvSimplified) {
       socialGroup.dataset.mvSimplified = '1';
@@ -491,7 +485,7 @@
       `;
       introCard.insertBefore(heroHeader, introCard.firstChild);
 
-     const camBtn = document.getElementById('btnPoemPrimaryCapture');
+      const camBtn = document.getElementById('btnPoemPrimaryCapture');
       if (camBtn) {
         const camWhiteSvg = (typeof window.getLineIcon === 'function') ? window.getLineIcon('cameraWhite', 16) : '';
         camBtn.innerHTML = `<span id="iconPoemCam">${camWhiteSvg}</span><span>촬영하기</span>`;

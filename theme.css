@@ -189,18 +189,39 @@ html, body {
   box-shadow: 0 10px 28px rgba(59, 130, 166, 0.14) !important;
   font-size: 33px !important;
 }
-.google-btn {
+.social-login-btn {
+  width: 100%;
+  height: 52px;
   border: none !important;
   border-radius: 16px !important;
-  background: var(--surface) !important;
-  box-shadow: var(--shadow-card) !important;
-  padding: 16px !important;
+  padding: 0 18px !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.15s ease;
 }
-.email-auth-btn {
-  border: none !important;
-  border-radius: 16px !important;
-  padding: 16px !important;
-  box-shadow: 0 6px 18px rgba(59, 130, 166, 0.22) !important;
+.social-login-btn:active:not(:disabled) {
+  transform: scale(0.985);
+  opacity: 0.9;
+}
+.social-login-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.google-btn {
+  background: #FFFFFF !important;
+  color: #191F28 !important;
+  box-shadow: var(--shadow-card) !important;
+}
+.naver-btn {
+  background: #03C75A !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 16px rgba(3, 199, 90, 0.18) !important;
 }
 .mv-login-links {
   margin-top: 8px;

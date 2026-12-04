@@ -52,12 +52,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v15') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v17') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261203_min13', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261204_gn15', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -807,8 +807,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261203_min13">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261203_min13">
+  <link rel="stylesheet" href="./theme.css?v=20261204_gn15">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261204_gn15">
 </head>
 <body>
 
@@ -832,27 +832,26 @@
       </div>
 
       <div class="social-btn-group">
-        <button id="btnGoogleOAuth" class="google-btn" onclick="signInWithRealOAuth('google')">
-          <svg width="18" height="18" viewBox="0 0 48 48">
+        <button type="button" id="btnGoogleOAuth" class="social-login-btn google-btn" onclick="signInWithRealOAuth('google')">
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
             <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
             <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
             <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
             <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
           </svg>
-          <span id="googleBtnText">Google 계정으로 계속하기</span>
+          <span id="googleBtnText">Google로 시작하기</span>
         </button>
 
-        <button id="btnEmailAuthOpen" class="email-auth-btn" onclick="openEmailAuthModal('SIGNUP')">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect width="20" height="16" x="2" y="4" rx="2"/>
-            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+        <button type="button" id="btnNaverOAuth" class="social-login-btn naver-btn" onclick="startNaverOAuthLogin()">
+          <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
+            <path fill="#FFFFFF" d="M13.56 10.7 6.17 0H0v20h6.44V9.3L13.83 20H20V0h-6.44v10.7Z"/>
           </svg>
-          <span>이메일로 회원가입 · 로그인</span>
+          <span id="naverBtnText">네이버로 시작하기</span>
         </button>
 
-        <div style="font-size:11.5px; color:var(--text-sub); margin-top:4px; line-height:1.5;">
-          Google 계정 또는 이메일 계정으로 모든 기기에서 동기화됩니다.<br>
-          <button type="button" class="btn-link-sm" onclick="openLegalModal('TERMS')">이용약관</button> ·
+        <div class="mv-login-links">
+          <button type="button" class="btn-link-sm" onclick="openLegalModal('TERMS')">이용약관</button>
+          <span>·</span>
           <button type="button" class="btn-link-sm" onclick="openLegalModal('PRIVACY')">개인정보처리방침</button>
         </div>
       </div>
@@ -1408,96 +1407,6 @@
     </div>
   </div>
 
-  <!-- 이메일 회원가입 & 로그인 모달 (필수 연령·개인정보 동의 포함) -->
-  <div class="modal-overlay" id="emailAuthModal" onclick="if(event.target===this) closeEmailAuthModal()">
-    <div class="bottom-sheet">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <div style="font-size:17px; font-weight:800; color:var(--text-main);">이메일 계정으로 시작하기</div>
-        <button onclick="closeEmailAuthModal()" style="background:none; border:none; font-size:20px; color:var(--text-sub); cursor:pointer;">✕</button>
-      </div>
-
-      <div class="auth-mode-tabs">
-        <button id="tabBtnEmailSignup" class="auth-mode-tab active" onclick="switchEmailAuthTab('SIGNUP')">이메일 회원가입</button>
-        <button id="tabBtnEmailLogin" class="auth-mode-tab" onclick="switchEmailAuthTab('LOGIN')">이메일 로그인</button>
-      </div>
-
-      <div id="emailSignupPane">
-        <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:4px;">이름 또는 닉네임 (필수)</label>
-        <input type="text" id="suName" maxlength="30" class="input-field" placeholder="예: 홍길동">
-
-        <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:4px;">학번 / 학교 정보 (선택)</label>
-        <input type="text" id="suSchool" maxlength="40" class="input-field" placeholder="예: 30101 또는 서천고 30101">
-
-        <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:4px;">이메일 주소 (필수)</label>
-        <input type="email" id="suEmail" maxlength="100" class="input-field" placeholder="example@email.com">
-
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
-          <div>
-            <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:4px;">비밀번호 (6자 이상)</label>
-            <input type="password" id="suPassword" maxlength="72" class="input-field" placeholder="비밀번호 입력">
-          </div>
-          <div>
-            <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:4px;">비밀번호 확인</label>
-            <input type="password" id="suPasswordConfirm" maxlength="72" class="input-field" placeholder="비밀번호 재입력" onkeydown="if(event.key==='Enter') submitDirectEmailSignup()">
-          </div>
-        </div>
-
-        <div class="consent-box">
-          <div class="consent-row">
-            <label class="consent-label">
-              <input type="checkbox" id="chkSuAge14">
-              <span>[필수] 만 14세 이상입니다.</span>
-            </label>
-          </div>
-          <div class="consent-row">
-            <label class="consent-label">
-              <input type="checkbox" id="chkSuPrivacy">
-              <span>[필수] 이용약관 및 개인정보 수집·국외 이전 동의</span>
-            </label>
-            <button type="button" class="btn-link-sm" onclick="openLegalModal('PRIVACY')">전문 보기</button>
-          </div>
-        </div>
-
-        <button id="btnSubmitDirectSignup" class="action-btn btn-primary" onclick="submitDirectEmailSignup()">
-          동의하고 회원가입 완료하기
-        </button>
-      </div>
-
-      <div id="emailLoginPane" style="display:none;">
-        <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:4px;">이메일 주소</label>
-        <input type="email" id="liEmail" maxlength="100" class="input-field" placeholder="가입한 이메일 입력">
-
-        <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:4px;">비밀번호</label>
-        <input type="password" id="liPassword" maxlength="72" class="input-field" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') loginWithEmailPassword()">
-
-        <button id="btnSubmitEmailLogin" class="action-btn btn-primary" style="margin-top:4px;" onclick="loginWithEmailPassword()">
-          이메일로 로그인하기
-        </button>
-        <div style="text-align:center; margin-top:10px;">
-          <button type="button" id="btnForgotPw" class="btn-link-sm" onclick="requestPasswordResetEmail()">비밀번호를 잊으셨나요? 재설정 메일 받기</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 비밀번호 재설정 모달 (이메일 복구 링크 진입 시 자동 오픈) -->
-  <div class="modal-overlay" id="passwordResetModal">
-    <div class="bottom-sheet">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <div style="font-size:17px; font-weight:800;">새 비밀번호 설정</div>
-        <button type="button" onclick="closePasswordResetModal()" style="background:none; border:none; font-size:20px; color:var(--text-sub); cursor:pointer;">✕</button>
-      </div>
-      <p style="font-size:12px; color:var(--text-sub); margin:0 0 12px 0; line-height:1.45;">
-        계정 보안을 위해 앞으로 사용할 새 비밀번호(6자리 이상)를 입력해 주세요.
-      </p>
-      <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:4px;">새 비밀번호 (6자 이상)</label>
-      <input type="password" id="rstNewPw" class="input-field" maxlength="72" placeholder="새 비밀번호 입력">
-      <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:4px;">새 비밀번호 확인</label>
-      <input type="password" id="rstNewPwConfirm" class="input-field" maxlength="72" placeholder="새 비밀번호 재입력" onkeydown="if(event.key==='Enter') submitNewPasswordReset()">
-      <button type="button" id="btnSubmitPwReset" class="action-btn btn-primary" onclick="submitNewPasswordReset()">비밀번호 변경 완료하기</button>
-    </div>
-  </div>
-
   <!-- 단어 우측 상단 점 3개(...) 클릭 팝업 -->
   <div class="modal-overlay" id="wordDotMenuModal" onclick="if(event.target===this) closeWordDotMenu()">
     <div class="bottom-sheet">
@@ -1677,6 +1586,7 @@
     const SUPABASE_URL = 'https://reerlnjgvhxikcoewpsh.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_twGcUbujfgWFtajD5uDigg_80mLxmvQ';
     const GEMINI_PROXY_URL = `${SUPABASE_URL}/functions/v1/gemini-proxy`;
+    const NAVER_AUTH_URL = `${SUPABASE_URL}/functions/v1/naver-auth`;
     const ADMIN_EMAIL = 'joyongayo@gmail.com'.trim().toLowerCase();
     const ICON_COLOR = '#3B82A6';
 
@@ -1708,6 +1618,11 @@
         const hashParams = new URLSearchParams(parsedUrl.hash ? parsedUrl.hash.substring(1) : '');
         const queryParams = parsedUrl.searchParams;
 
+        const authErr = hashParams.get('auth_error') || queryParams.get('auth_error') || queryParams.get('error_description');
+        if (authErr) {
+          alert(decodeURIComponent(authErr));
+          return;
+        }
         const accessToken = hashParams.get('access_token') || queryParams.get('access_token');
         const refreshToken = hashParams.get('refresh_token') || queryParams.get('refresh_token');
         const authCode = queryParams.get('code');
@@ -1723,11 +1638,8 @@
           if (data && data.session && data.session.access_token) cachedAccessToken = data.session.access_token;
           if (data && data.user) await handleAuthenticatedUser(data.user);
         }
-        if (callbackUrl.includes('type=recovery')) {
-          openPasswordResetModal();
-        }
       } catch (err) {
-        alert('Google 앱 로그인 세션 연결 중 오류가 발생했습니다: ' + (err.message || err));
+        alert('소셜 로그인 세션 연결 중 오류가 발생했습니다: ' + (err.message || err));
       }
     }
 
@@ -2551,45 +2463,57 @@
     }
 
     window.onload = async function() {
-      document.getElementById('sumB').innerHTML = getStarSvg('BRONZE', 18);
-      document.getElementById('sumS').innerHTML = getStarSvg('SILVER', 18);
-      document.getElementById('sumG').innerHTML = getStarSvg('GOLD', 18);
-      document.getElementById('bStar1').innerHTML = getStarSvg('BRONZE', 16);
-      document.getElementById('bStar2').innerHTML = getStarSvg('SILVER', 16);
-      document.getElementById('bStar3').innerHTML = getStarSvg('GOLD', 16);
+      const setElHtml = (id, html) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = html;
+      };
 
-      document.getElementById('btnSoundToggle').innerHTML = getLineIcon('soundOn', 18);
-      document.getElementById('questIconBox').innerHTML = getStarSvg('GOLD', 16);
-      const fIconEl = document.getElementById('freezeTitleIcon');
-      if (fIconEl) fIconEl.innerHTML = getLineIcon('shield', 16);
-      document.getElementById('searchIconBox').innerHTML = getLineIcon('search', 16);
+      setElHtml('sumB', getStarSvg('BRONZE', 18));
+      setElHtml('sumS', getStarSvg('SILVER', 18));
+      setElHtml('sumG', getStarSvg('GOLD', 18));
+      setElHtml('bStar1', getStarSvg('BRONZE', 16));
+      setElHtml('bStar2', getStarSvg('SILVER', 16));
+      setElHtml('bStar3', getStarSvg('GOLD', 16));
 
-      document.getElementById('navIconWords').innerHTML = getLineIcon('book', 19);
-      document.getElementById('navIconPoem').innerHTML = getLineIcon('poem', 19);
-      document.getElementById('navIconQuiz').innerHTML = getLineIcon('award', 19);
-      document.getElementById('navIconRank').innerHTML = getLineIcon('trophy', 19);
-      document.getElementById('navIconProfile').innerHTML = getLineIcon('user', 19);
+      setElHtml('btnSoundToggle', getLineIcon('soundOn', 18));
+      setElHtml('questIconBox', getStarSvg('GOLD', 16));
+      setElHtml('freezeTitleIcon', getLineIcon('shield', 16));
+      setElHtml('searchIconBox', getLineIcon('search', 16));
 
-      document.getElementById('limitIcon').innerHTML = getLineIcon('lock', 28);
-      document.getElementById('iconCsvUpload').innerHTML = getLineIcon('upload', 16);
-      document.getElementById('iconCsvDownload').innerHTML = getLineIcon('download', 16);
-      document.getElementById('iconPoemCam').innerHTML = getLineIcon('cameraWhite', 16);
-      document.getElementById('iconPoemImg').innerHTML = getLineIcon('image', 16);
-      document.getElementById('iconReplayVideo').innerHTML = getLineIcon('play', 14);
+      setElHtml('navIconWords', getLineIcon('book', 19));
+      setElHtml('navIconPoem', getLineIcon('poem', 19));
+      setElHtml('navIconQuiz', getLineIcon('award', 19));
+      setElHtml('navIconRank', getLineIcon('trophy', 19));
+      setElHtml('navIconProfile', getLineIcon('user', 19));
 
-      initPoemCanvasDragEvents();
-      initNativeAppBridge();
+      setElHtml('limitIcon', getLineIcon('lock', 28));
+      setElHtml('iconCsvUpload', getLineIcon('upload', 16));
+      setElHtml('iconCsvDownload', getLineIcon('download', 16));
+      setElHtml('iconPoemCam', getLineIcon('cameraWhite', 16));
+      setElHtml('iconPoemImg', getLineIcon('image', 16));
+      setElHtml('iconReplayVideo', getLineIcon('play', 14));
 
-      const isRecoveryUrl = Boolean(window.location.hash && window.location.hash.includes('type=recovery'));
+      try { initPoemCanvasDragEvents(); } catch (e) {}
+      try { initNativeAppBridge(); } catch (e) {}
+
+      // 소셜 로그인 콜백 에러 또는 직접 전달된 해시 토큰 선처리
+      const rawHash = window.location.hash ? window.location.hash.substring(1) : '';
+      const hashParams = new URLSearchParams(rawHash);
+      const queryParams = new URLSearchParams(window.location.search || '');
+      const callbackAuthErr = hashParams.get('auth_error') || queryParams.get('auth_error') || queryParams.get('error_description');
+      if (callbackAuthErr) {
+        try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
+        setTimeout(() => alert(callbackAuthErr), 80);
+      }
+
+      const hashAccessToken = hashParams.get('access_token');
+      const hashRefreshToken = hashParams.get('refresh_token');
 
       sb.auth.onAuthStateChange((event, session) => {
         if (session && session.access_token) {
           cachedAccessToken = session.access_token;
         } else if (event === 'SIGNED_OUT') {
           cachedAccessToken = '';
-        }
-        if (event === 'PASSWORD_RECOVERY') {
-          openPasswordResetModal();
         }
         if (event === 'SIGNED_IN' && session && session.user && !myUser) {
           setTimeout(() => {
@@ -2599,16 +2523,27 @@
       });
 
       try {
-        const { data: { session } } = await Promise.race([
-          sb.auth.getSession(),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('INIT_SESSION_TIMEOUT')), 3000))
-        ]);
-        if (session && session.access_token) cachedAccessToken = session.access_token;
-        if (isRecoveryUrl) {
-          openPasswordResetModal();
+        let activeSession = null;
+        if (hashAccessToken && hashRefreshToken) {
+          const { data: setRes } = await sb.auth.setSession({
+            access_token: hashAccessToken,
+            refresh_token: hashRefreshToken
+          });
+          if (setRes && setRes.session) activeSession = setRes.session;
         }
-        if (session && session.user) {
-          await handleAuthenticatedUser(session.user);
+        if (!activeSession) {
+          const { data: { session } } = await Promise.race([
+            sb.auth.getSession(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('INIT_SESSION_TIMEOUT')), 3500))
+          ]);
+          activeSession = session;
+        }
+
+        if (activeSession && activeSession.access_token) {
+          cachedAccessToken = activeSession.access_token;
+        }
+        if (activeSession && activeSession.user && !myUser) {
+          await handleAuthenticatedUser(activeSession.user);
         }
         // 주소창 해시·쿼리에 남은 인증 토큰 즉시 소거 (브라우저 히스토리 노출 방지)
         if (window.location.hash.includes('access_token=') || window.location.search.includes('code=')) {
@@ -2789,7 +2724,59 @@
 
       const redirectUrl = window.location.origin + window.location.pathname;
       const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: redirectUrl } });
-      if (error) alert(`Google 로그인 연동 중 오류가 발생했습니다: ${error.message}`);
+      if (error) {
+        alert(`Google 로그인 연동 중 오류가 발생했습니다: ${error.message}`);
+      }
+    }
+
+    async function startNaverOAuthLogin() {
+      const btn = document.getElementById('btnNaverOAuth');
+      const txtEl = document.getElementById('naverBtnText');
+      if (btn) btn.disabled = true;
+      if (txtEl) txtEl.innerText = '네이버 연결 중...';
+
+      const returnTo = isNativeCapacitorApp()
+        ? APP_OAUTH_REDIRECT_URI
+        : (window.location.origin + window.location.pathname);
+
+      try {
+        const res = await fetch(NAVER_AUTH_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'init', returnTo })
+        });
+
+        if (res.status === 401) {
+          alert('수파베이스 Edge Functions의 [naver-auth] 설정(Settings)에서 [Enforce JWT Verification] 스위치를 꺼주세요.');
+          return;
+        }
+        if (res.status === 404) {
+          alert('수파베이스 Edge Functions에 [naver-auth] 함수를 먼저 배포해 주세요. (동봉된 6_naver_auth_엣지함수코드.ts 참고)');
+          return;
+        }
+
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok || !data.authUrl) {
+          alert((data && data.error) ? data.error : '네이버 로그인 준비 중 오류가 발생했습니다.');
+          return;
+        }
+
+        if (isNativeCapacitorApp()) {
+          const browserPlugin = getCapPlugin('Browser');
+          if (browserPlugin && typeof browserPlugin.open === 'function') {
+            await browserPlugin.open({ url: data.authUrl });
+            return;
+          }
+        }
+        window.location.href = data.authUrl;
+      } catch (err) {
+        alert('네이버 로그인 서버에 연결할 수 없습니다. 수파베이스 [naver-auth] 배포 상태를 확인해 주세요.');
+      } finally {
+        setTimeout(() => {
+          if (btn) btn.disabled = false;
+          if (txtEl) txtEl.innerText = '네이버로 시작하기';
+        }, 1200);
+      }
     }
 
     function openEmailAuthModal(defaultTab = 'SIGNUP') {
@@ -3004,12 +2991,22 @@
       return { streak: curStreak, freezes: curFreezes, freezeUsed: usedCnt };
     }
 
+    let authHandlingInProgress = false;
     async function handleAuthenticatedUser(authUser) {
-      if (!authUser || !authUser.email) return;
+      if (!authUser) return;
+      if (!authUser.email) {
+        try { await sb.auth.signOut(); } catch (e) {}
+        alert('계정의 이메일 정보 제공 동의가 필요합니다. 네이버 로그인 시 이메일 제공 항목을 허용해 주세요.');
+        return;
+      }
+      if (authHandlingInProgress) return;
+      authHandlingInProgress = true;
+      try {
       const email = authUser.email.trim().toLowerCase();
-      const rawProvider = (authUser.app_metadata && authUser.app_metadata.provider) || 'email';
-      const provider = rawProvider.toUpperCase();
-      const metaName = authUser.user_metadata && (authUser.user_metadata.full_name || authUser.user_metadata.name);
+      const customProvider = authUser.user_metadata && authUser.user_metadata.last_oauth_provider;
+      const rawProvider = customProvider || (authUser.app_metadata && authUser.app_metadata.provider) || 'GOOGLE';
+      const provider = String(rawProvider).toUpperCase();
+      const metaName = authUser.user_metadata && (authUser.user_metadata.full_name || authUser.user_metadata.name || authUser.user_metadata.nickname);
       const metaSchool = (authUser.user_metadata && authUser.user_metadata.school_info) || '';
       const defaultName = metaName || email.split('@')[0];
 
@@ -3051,6 +3048,9 @@
         document.getElementById('chkOAuthPrivacy').checked = false;
         document.getElementById('firstProfileModal').classList.add('open');
       }
+      } finally {
+        authHandlingInProgress = false;
+      }
     }
 
     async function completeOAuthOnboarding() {
@@ -3089,7 +3089,10 @@
 
     function loadMyProfileTab() {
       if (!myUser) return;
-      const pBadge = myUser.provider === 'EMAIL' ? '이메일 계정' : 'Google 계정';
+      const prov = String(myUser.provider || '').toUpperCase();
+      const pBadge = prov === 'NAVER'
+        ? '네이버 계정'
+        : (prov === 'EMAIL' ? '이메일 계정' : 'Google 계정');
       document.getElementById('profAccountEmail').innerText = `${pBadge} (${myUser.userId})`;
       document.getElementById('editUserName').value = myUser.name || '';
       document.getElementById('editSchoolInfo').value = myUser.schoolInfo || '';
@@ -6995,12 +6998,12 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261203_min13"></script>
-  <script src="./avatar-25d-studio.js?v=20261203_min13"></script>
-  <script src="./avatar-gacha.js?v=20261203_min13"></script>
-  <script src="./league.js?v=20261203_min13"></script>
-  <script src="./ui-minimal.js?v=20261203_min13"></script>
-  <script src="./avatar-ui.js?v=20261203_min13"></script>
-  <script src="./tutorial.js?v=20261203_min13"></script>
+  <script src="./avatar-parts.js?v=20261204_gn15"></script>
+  <script src="./avatar-25d-studio.js?v=20261204_gn15"></script>
+  <script src="./avatar-gacha.js?v=20261204_gn15"></script>
+  <script src="./league.js?v=20261204_gn15"></script>
+  <script src="./ui-minimal.js?v=20261204_gn15"></script>
+  <script src="./avatar-ui.js?v=20261204_gn15"></script>
+  <script src="./tutorial.js?v=20261204_gn15"></script>
 </body>
 </html>
