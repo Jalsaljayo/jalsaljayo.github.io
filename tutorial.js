@@ -9,7 +9,7 @@
 
   const TUTORIAL_STORAGE_PREFIX = 'madevoca_tutorial_done_v1_';
   const ASSET_EXPR_BASE = './assets/avatar/';
-  const ASSET_EXPR_VER = '?v=20261204_fix19';
+  const ASSET_EXPR_VER = '?v=20261204_set20';
 
   const SAMPLE_DATA = {
     word: '포용',

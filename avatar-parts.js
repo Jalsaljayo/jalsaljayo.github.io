@@ -1,5 +1,5 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 3파츠 자유 조합 & 인형탈·사이드소품 코어 (avatar-parts.js v10)
+// 메이드보카 (MadeVoca) 3파츠 자유 조합 & 인형탈·사이드소품 코어 (avatar-parts.js v11)
 // - 소환 30종: 10대 테마 × [모자(hat) · 의상(outfit) · 소품(hand)] 자유 코디 조합
 // - 의상 4모드 지원:
 //     1) OVER_NECK   : 후드·망토·교복 등 옷깃 잘림 0% 전면 감싸기 (신규 표준)
@@ -14,7 +14,7 @@
   'use strict';
 
   const ASSET_BASE = './assets/avatar/';
-  const ASSET_VER = '?v=20261204_fix19';
+  const ASSET_VER = '?v=20261204_set20';
 
   const AVATAR_CHARACTERS = [
     {
@@ -216,7 +216,7 @@
   AVATAR_THEMES.slice().forEach(registerTheme);
 
   const PART_LAYOUT = {
-    casual_hat:   { x: 90,  y: -58,  w: 420, h: 273 },
+    casual_hat:   { x: 96.0, y: -56.0, w: 376.0, h: 223.4 },
     school_hat:   { x: 100, y: -74,  w: 400, h: 282 },
     camping_hat:  { x: 84,  y: -84,  w: 432, h: 295 },
     cafe_hat:     { x: 104, y: -136, w: 392, h: 337 },
@@ -227,7 +227,7 @@
     royal_hat:    { x: 162, y: -96,  w: 276, h: 234 },
     cosmic_hat:   { x: 108, y: -38,  w: 384, h: 290 },
 
-    casual_outfit:  { x: 145, y: 326, w: 302, h: 316 },
+    casual_outfit:  { x: 142.1, y: 334.6, w: 308.0, h: 290.8, layer: 'OVER_NECK' },
     school_outfit:  { x: 150, y: 330, w: 292, h: 314 },
     camping_outfit: { x: 139, y: 326, w: 314, h: 315 },
     cafe_outfit:    { x: 155, y: 332, w: 282, h: 313 },
@@ -238,7 +238,7 @@
     royal_outfit:   { x: 146, y: 318, w: 300, h: 334, highCollar: true },
     cosmic_outfit:  { x: 148, y: 328, w: 296, h: 322 },
 
-    casual_hand:  { x: 421, y: 402, w: 98,  h: 192, rot: -6 },
+    casual_hand:  { x: 446.4, y: 449.0, w: 99.1, h: 172.0, grounded: true },
     school_hand:  { x: 415, y: 392, w: 128, h: 189, rot: 8 },
     camping_hand: { x: 424, y: 338, w: 116, h: 259, rot: 14 },
     cafe_hand:    { x: 386, y: 364, w: 80,  h: 232, rot: 6 },
