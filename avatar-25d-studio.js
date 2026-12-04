@@ -1,14 +1,15 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 60fps 일체형 관절·탄성 스튜디오 엔진 (avatar-25d-studio.js v4)
-// - 레이어 분리 미끄러짐 전면 제거 -> 단일 본(Bone) 트리 기반 탄성 호흡·고개 회전·점프 물리
+// 메이드보카 (MadeVoca) 60fps 3파츠 자유 조합 관절 스튜디오 엔진 (avatar-25d-studio.js v5)
+// - 모자(HAT) · 의상(OUTFIT) · 도구(HAND) · 배경(BG) · 표정(HEAD) 카메라 포커스 지원
+// - 서로 다른 테마 파츠를 섞어 입어도 단일 관절 트리 안에서 60fps 탄성 모션 작동
 // ============================================================================
 (function () {
   'use strict';
 
   function inject25DStudioStyleOnce() {
-    if (document.getElementById('mv25DStudioStyleV4')) return;
+    if (document.getElementById('mv25DStudioStyleV5')) return;
     const st = document.createElement('style');
-    st.id = 'mv25DStudioStyleV4';
+    st.id = 'mv25DStudioStyleV5';
     st.textContent = `
       .mv-25d-root {
         position: relative; width: 100%; height: 100%;
@@ -92,9 +93,12 @@
   }
 
   const CAM_PRESETS_25D = {
-    FULL: { scale: 1.02, panY: 6 },
-    BG:   { scale: 0.92, panY: 14 },
-    HEAD: { scale: 1.48, panY: 74 }
+    FULL:   { scale: 1.02, panY: 6 },
+    OUTFIT: { scale: 1.04, panY: 4 },
+    HAND:   { scale: 1.04, panY: 4 },
+    HAT:    { scale: 1.22, panY: 44 },
+    HEAD:   { scale: 1.42, panY: 68 },
+    BG:     { scale: 0.92, panY: 14 }
   };
 
   async function mountStudioScene(containerEl, initialEquipped) {
@@ -205,15 +209,17 @@
 
     function renderRiggedCharacter() {
       if (!eng) return;
-      const eq = state.equipped || {};
+      const normEq = typeof eng.normalizeEquippedParts === 'function'
+        ? eng.normalizeEquippedParts(state.equipped)
+        : (state.equipped || {});
       const showWearables = !state.hideClothes;
 
-      let exprKey = (eq.expr && eng.EXPR_MAP[eq.expr]) ? eq.expr : 'expr_default';
+      let exprKey = (normEq.expr && eng.EXPR_MAP[normEq.expr]) ? normEq.expr : 'expr_default';
       if (performance.now() < state.happyTempUntil) {
         exprKey = (exprKey === 'expr_happy') ? 'expr_love' : 'expr_happy';
       }
 
-      const bgId = showWearables ? (eq.bg || '') : '';
+      const bgId = showWearables ? (normEq.bg || '') : '';
       if (bgId && eng.CATALOG_MAP[bgId]) {
         bgPlane.style.backgroundImage = `url("${eng.getAssetUrl(bgId)}")`;
         bgPlane.classList.add('has-bg');
@@ -221,12 +227,9 @@
         bgPlane.classList.remove('has-bg');
       }
 
-      const themeKey = showWearables && typeof eng.resolveEquippedThemeKey === 'function'
-        ? eng.resolveEquippedThemeKey(eq)
-        : '';
-
+      const rigInput = showWearables ? normEq : {};
       if (typeof eng.renderRiggedFigureSvg === 'function') {
-        svgStage.innerHTML = eng.renderRiggedFigureSvg(themeKey, exprKey, { studioIds: true });
+        svgStage.innerHTML = eng.renderRiggedFigureSvg(rigInput, exprKey, { studioIds: true });
       } else {
         svgStage.innerHTML = `<image href="${eng.getAssetUrl(exprKey)}" x="0" y="0" width="600" height="660"/>`;
       }
@@ -331,7 +334,8 @@
     }
 
     function setCameraFocus(mode) {
-      const preset = CAM_PRESETS_25D[mode] || CAM_PRESETS_25D.FULL;
+      const key = String(mode || 'FULL').toUpperCase();
+      const preset = CAM_PRESETS_25D[key] || CAM_PRESETS_25D.FULL;
       state.camTargetScale = preset.scale;
       state.camTargetPanY = preset.panY;
       state.userPinchScale = 0;
@@ -385,7 +389,7 @@
       pedestal.style.transform = `translate3d(calc(-50% + ${(tx * 3.5).toFixed(1)}px), ${(ty * 2.2).toFixed(1)}px, 0px)`;
       svgStage.style.transform = `translate3d(${(tx * 7.5).toFixed(1)}px, ${(ty * 4.5).toFixed(1)}px, 18px)`;
 
-      // 1) 발바닥(298,620) 기준 탄성 호흡 Squash & Stretch + 터치 점프 물리
+      // 1) 발바닥(298,620) 탄성 호흡 & 점프 물리
       const breathWave = Math.sin(sec * 2.15);
       const breathSX = 1 - breathWave * 0.011;
       const breathSY = 1 + breathWave * 0.013;
@@ -433,14 +437,14 @@
         rigTorsoEl.setAttribute('transform', `rotate(${torsoSwayDeg.toFixed(2)})`);
       }
 
-      // 3) 목 관절(298,362) 고개 까딱임 (머리 + 표정 + 안경 + 모자 한 몸 회전)
+      // 3) 목·머리(298,362) 고개 까딱임 (머리 + 표정 + 모자 동반 회전)
       const gazeTilt = state.lookAtMe ? (tx * 3.8) : 0;
       const headRotDeg = Math.sin(sec * 1.65 + 0.4) * 1.55 + gazeTilt + cheerNodDeg;
       if (rigHeadEl) {
         rigHeadEl.setAttribute('transform', `rotate(${headRotDeg.toFixed(2)})`);
       }
 
-      // 4) 오른손 관절(412,468) 손목 스윙
+      // 4) 오른손(412,468) 손목 스윙
       const handRotDeg = Math.sin(sec * 2.15 - 0.65) * 2.5 + cheerWaveDeg - tx * 2.2;
       if (rigHandEl) {
         rigHandEl.setAttribute('transform', `rotate(${handRotDeg.toFixed(2)})`);

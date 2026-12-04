@@ -1,9 +1,10 @@
 /* ============================================================================
-   메이드보카 (MadeVoca) 웜 미니멀 의상실 · 소환 스타일시트 (avatar-ui.css v13)
-   - #FAF9F6 배경 · #FFFFFF 무테두리 카드 · #3B82A6 포인트 통일 & 불필요 텍스트 제거
+   메이드보카 (MadeVoca) 웜 미니멀 의상실 · 도감 · 소환 스타일시트 (avatar-ui.css v17)
+   - #FAF9F6 배경 · #FFFFFF 무테두리 카드 · #3B82A6 라인 아이콘 통일
+   - 3파츠(모자·의상·도구) 자유 코디 + 3/3 도감 완성 배경 해금 레이아웃
    ============================================================================ */
 
-/* 상단 네비바 미니 마스코트 버튼 (우측 사운드·플러스 버튼과 동일 38px 규격) */
+/* 상단 네비바 미니 마스코트 버튼 */
 .mv-nav-brand-wrap { display: flex; align-items: center; gap: 10px; }
 .mv-header-avatar-btn {
   width: 38px; height: 38px; border-radius: 13px; border: none;
@@ -20,7 +21,7 @@
 }
 .mv-header-avatar-dot.show { display: block; }
 
-/* 활동·기록 탭 진입 카드 (앱 공통 무테두리 #FFFFFF 소프트 카드 통일) */
+/* 활동·기록 탭 진입 카드 */
 .mv-mascot-stage-card {
   background: var(--surface, #FFFFFF);
   border-radius: var(--radius-card, 20px);
@@ -59,12 +60,8 @@
   transition: transform 0.12s ease;
 }
 .mv-stage-btn:active { transform: scale(0.96); }
-.mv-stage-btn.closet {
-  background: var(--primary, #3B82A6); color: #FFFFFF;
-}
-.mv-stage-btn.roulette {
-  background: var(--surface-muted, #F3F1EC); color: var(--text-main, #191F28);
-}
+.mv-stage-btn.closet { background: var(--primary, #3B82A6); color: #FFFFFF; }
+.mv-stage-btn.roulette { background: var(--surface-muted, #F3F1EC); color: var(--text-main, #191F28); }
 
 /* 풀스크린 의상실 오버레이 */
 .mv-fullscreen-studio {
@@ -86,9 +83,9 @@
   position: relative; box-shadow: 0 0 44px rgba(25, 31, 40, 0.14);
 }
 
-/* 상단 무대 영역 (#FAF9F6 웜 미니멀 톤 통일) */
+/* 상단 무대 영역 */
 .mv-3d-stage-area {
-  position: relative; height: 45dvh; min-height: 244px; max-height: 410px;
+  position: relative; height: 44dvh; min-height: 238px; max-height: 400px;
   flex-shrink: 0; overflow: hidden;
   background: radial-gradient(circle at 50% 42%, #FFFFFF 0%, #FAF9F6 66%, #F3F1EC 100%);
   transition: height 0.24s cubic-bezier(0.22, 1, 0.36, 1), min-height 0.24s ease;
@@ -106,7 +103,7 @@
 
 #mv3DViewportHost { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
 
-/* 상단 플로팅 바 (좌: 뒤로가기 / 우: 티켓·XP 요약 칩) */
+/* 상단 플로팅 HUD */
 .mv-3d-top-hud {
   position: absolute; top: calc(12px + env(safe-area-inset-top, 0px));
   left: 16px; right: 16px; z-index: 5;
@@ -137,13 +134,13 @@
 }
 .mv-hud-wallet-btn strong { color: var(--primary-dark, #2C6786); font-weight: 800; }
 
-/* 좌측 아이콘 전용 미니 퀵 레일 (글씨 라벨 완전 제거) */
+/* 좌측 원형 아이콘 전용 퀵 레일 (표정 · 기본모습 · 랜덤코디 · 정면초기화) */
 .mv-left-quick-rail {
-  position: absolute; left: 16px; top: 52%; transform: translateY(-50%);
-  z-index: 5; display: flex; flex-direction: column; gap: 8px;
+  position: absolute; left: 14px; top: 53%; transform: translateY(-50%);
+  z-index: 5; display: flex; flex-direction: column; gap: 7px;
 }
 .mv-quick-icon-btn {
-  width: 38px; height: 38px; border-radius: 13px; border: none;
+  width: 36px; height: 36px; border-radius: 12px; border: none;
   background: rgba(255, 255, 255, 0.90);
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   box-shadow: var(--shadow-card, 0 4px 16px rgba(25, 31, 40, 0.06));
@@ -154,10 +151,10 @@
 .mv-quick-icon-btn:active { transform: scale(0.92); }
 .mv-quick-icon-btn.active {
   background: var(--primary-soft, #EEF5F9);
-  box-shadow: inset 0 0 0 1.5px var(--primary, #3B82A6);
+  box-shadow: inset 0 0 0 1.6px var(--primary, #3B82A6);
 }
 
-/* 미리보기 시에만 나타나는 미니 배지 (평소에는 숨김) */
+/* 미보유 파츠 피팅 시에만 뜨는 미니 배지 */
 .mv-stage-bottom-pill {
   position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
   z-index: 5; white-space: nowrap; display: none;
@@ -174,19 +171,20 @@
   border-radius: 24px 24px 0 0;
   box-shadow: 0 -6px 24px rgba(25, 31, 40, 0.045);
   display: flex; flex-direction: column; overflow: hidden;
-  padding: 14px 16px calc(14px + var(--safe-bottom, 0px));
+  padding: 13px 15px calc(14px + var(--safe-bottom, 0px));
 }
 .mv-studio-shell.mode-sub .mv-wardrobe-sheet { margin-top: 0; border-radius: 20px 20px 0 0; }
 
-/* 단일 1줄 세그먼트 탭 바 ([ 코스튬 | 배경 | 표정 | 소환 ]) */
+/* 단일 1줄 5분할 세그먼트 탭 ([ 모자 | 의상 | 도구 | 도감·배경 | 소환 ]) */
 .mv-seg-tabs {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px;
   background: var(--surface-muted, #F3F1EC);
-  padding: 4px; border-radius: 13px; margin-bottom: 12px; flex-shrink: 0;
+  padding: 4px; border-radius: 13px; margin-bottom: 11px; flex-shrink: 0;
 }
 .mv-seg-tab {
-  padding: 8px 4px; border: none; border-radius: 10px;
-  background: transparent; font-size: 12.5px; font-weight: 700;
+  padding: 8px 2px; border: none; border-radius: 10px;
+  background: transparent; font-size: 12px; font-weight: 700;
+  letter-spacing: -0.03em;
   color: var(--text-sub, #6B7684); cursor: pointer; white-space: nowrap;
   transition: background 0.14s ease, color 0.14s ease;
 }
@@ -198,7 +196,7 @@
 
 .mv-studio-scroll-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; }
 
-/* 통일된 3열 심플 비주얼 그리드 (코스튬 · 배경 · 표정 공용) */
+/* 3열 · 4열 미니멀 그리드 */
 .mv-clean-grid-3 {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
   padding-bottom: 10px;
@@ -226,22 +224,21 @@
   border-color: #EAB308;
 }
 .mv-item-card.dimmed .mv-item-visual {
-  opacity: 0.44; filter: grayscale(0.5);
+  opacity: 0.36; filter: grayscale(0.65);
 }
 
 .mv-item-visual {
-  height: 88px; width: 100%;
+  height: 72px; width: 100%;
   display: flex; align-items: center; justify-content: center;
 }
-.mv-item-card.compact .mv-item-visual { height: 62px; }
+.mv-item-card.compact .mv-item-visual { height: 56px; }
 
 .mv-item-title {
-  font-size: 11.5px; font-weight: 700; color: var(--text-main, #191F28);
+  font-size: 11px; font-weight: 700; color: var(--text-main, #191F28);
   text-align: center; line-height: 1.2;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%;
 }
 
-/* 카드 우측 상단 미니 상태 (✓ 체크 또는 3/9 숫자만 깔끔하게 표시) */
 .mv-item-check {
   position: absolute; top: 6px; right: 6px; z-index: 2;
   width: 18px; height: 18px; border-radius: 50%;
@@ -249,26 +246,146 @@
   font-size: 10px; font-weight: 900;
   display: flex; align-items: center; justify-content: center;
 }
-.mv-item-frac {
-  position: absolute; top: 6px; right: 7px; z-index: 2;
-  font-size: 9.5px; font-weight: 800; color: var(--text-muted, #8B95A1);
-}
 .mv-rarity-dot {
   position: absolute; top: 9px; left: 8px;
   width: 6px; height: 6px; border-radius: 50%;
 }
 
-/* 코스튬 하단 3px 초슬림 진행 바 (글씨 없음) */
-.mv-slim-bar {
-  width: 82%; height: 3.5px; border-radius: 99px;
-  background: #E5E1D8; overflow: hidden; margin-top: 1px;
+/* 표정 패널 상단 슬림 바 */
+.mv-expr-bar-top {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 9px; padding: 0 2px;
 }
-.mv-slim-bar > div {
-  height: 100%; border-radius: 99px;
-  background: var(--primary, #3B82A6);
-  transition: width 0.3s ease;
+.mv-mini-back-chip {
+  border: none; border-radius: 8px; padding: 5px 10px;
+  background: var(--surface-muted, #F3F1EC); color: var(--text-sub, #6B7684);
+  font-size: 11.5px; font-weight: 700; cursor: pointer;
 }
-.mv-slim-bar.done > div { background: #EAB308; }
+
+/* ============================================================================
+   [도감 · 배경] 탭 전용 스타일 (3파츠 수집 현황 + 무료 배경 보상 직관적 표시)
+   ============================================================================ */
+.mv-codex-summary-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  background: var(--bg-app, #FAF9F6); border-radius: 13px;
+  padding: 9px 12px; margin-bottom: 9px;
+  font-size: 12px; font-weight: 700; color: var(--text-sub, #6B7684);
+}
+.mv-codex-summary-bar strong { color: var(--primary-dark, #2C6786); font-weight: 800; }
+.mv-codex-bg-reset-btn {
+  border: none; border-radius: 8px; padding: 5px 9px;
+  background: var(--surface, #FFFFFF); color: var(--text-sub, #6B7684);
+  font-size: 11px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 1px 4px rgba(25, 31, 40, 0.05);
+}
+.mv-codex-bg-reset-btn.active {
+  background: var(--primary-soft, #EEF5F9); color: var(--primary-dark, #2C6786); font-weight: 800;
+}
+
+.mv-codex-list {
+  display: flex; flex-direction: column; gap: 8px; padding-bottom: 10px;
+}
+.mv-codex-card {
+  background: var(--bg-app, #FAF9F6);
+  border-radius: 16px; padding: 10px 11px;
+  display: flex; align-items: center; gap: 11px;
+  border: 1.5px solid transparent;
+}
+.mv-codex-card.unlocked {
+  background: #FFFFFF;
+  border-color: rgba(59, 130, 166, 0.20);
+  box-shadow: 0 2px 10px rgba(25, 31, 40, 0.03);
+}
+.mv-codex-card.bg-equipped {
+  background: var(--primary-soft, #EEF5F9);
+  border-color: var(--primary, #3B82A6);
+}
+.mv-codex-card.bg-preview {
+  background: #FEFCE8;
+  border-color: #EAB308;
+}
+
+/* 좌측 보상 배경 썸네일 박스 */
+.mv-codex-bg-box {
+  position: relative; width: 64px; height: 64px; border-radius: 12px;
+  overflow: hidden; flex-shrink: 0; cursor: pointer;
+  background: #EAE7DF;
+  box-shadow: inset 0 0 0 1px rgba(25, 31, 40, 0.08);
+}
+.mv-codex-bg-box.locked img {
+  filter: grayscale(0.75) brightness(0.92); opacity: 0.55;
+}
+.mv-codex-bg-lock {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(250, 249, 246, 0.32);
+}
+.mv-codex-bg-lock-circle {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 6px rgba(25, 31, 40, 0.10);
+}
+
+.mv-codex-main {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px;
+}
+.mv-codex-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+}
+.mv-codex-title-wrap {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+}
+.mv-codex-dot {
+  width: 6.5px; height: 6.5px; border-radius: 50%; flex-shrink: 0;
+}
+.mv-codex-title {
+  font-size: 12.5px; font-weight: 800; color: var(--text-main, #191F28);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mv-codex-status {
+  font-size: 11px; font-weight: 800; color: var(--text-muted, #8B95A1);
+  white-space: nowrap;
+}
+.mv-codex-status.done { color: var(--primary-dark, #2C6786); }
+
+.mv-codex-bottom-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+}
+.mv-codex-parts-row {
+  display: flex; align-items: center; gap: 6px;
+}
+.mv-codex-part-slot {
+  width: 40px; height: 40px; border-radius: 10px;
+  background: #FFFFFF; cursor: pointer; position: relative;
+  display: flex; align-items: center; justify-content: center;
+  border: 1.5px solid rgba(25, 31, 40, 0.07);
+  transition: transform 0.12s ease, border-color 0.14s ease;
+}
+.mv-codex-part-slot:active { transform: scale(0.93); }
+.mv-codex-part-slot.owned {
+  border-color: rgba(59, 130, 166, 0.35);
+}
+.mv-codex-part-slot.equipped {
+  background: var(--primary-soft, #EEF5F9);
+  border-color: var(--primary, #3B82A6);
+}
+.mv-codex-part-slot.missing {
+  background: rgba(255, 255, 255, 0.55);
+  border-style: dashed;
+}
+.mv-codex-part-slot.missing img {
+  opacity: 0.28; filter: grayscale(1);
+}
+
+.mv-codex-act-btn {
+  border: none; border-radius: 9px; padding: 6.5px 10px;
+  background: var(--surface-muted, #F3F1EC); color: var(--text-main, #191F28);
+  font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
+}
+.mv-codex-act-btn.primary {
+  background: var(--primary, #3B82A6); color: #FFFFFF;
+}
 
 /* 하단 고정 푸터 바 */
 .mv-wardrobe-footer {
@@ -287,7 +404,7 @@
 }
 
 /* ============================================================================
-   웜 미니멀 소환 탭 (어두운 보라색 박스를 걷어내고 앱 공통 #FAF9F6/#FFFFFF 톤 통일)
+   웜 미니멀 소환 탭
    ============================================================================ */
 .mv-summon-clean-card {
   background: var(--bg-app, #FAF9F6);
@@ -314,9 +431,7 @@
   background: var(--surface, #FFFFFF); color: var(--text-main, #191F28);
   box-shadow: var(--shadow-card, 0 4px 16px rgba(25, 31, 40, 0.04));
 }
-.mv-summon-btn.ten {
-  background: var(--primary, #3B82A6); color: #FFFFFF;
-}
+.mv-summon-btn.ten { background: var(--primary, #3B82A6); color: #FFFFFF; }
 .mv-summon-btn:disabled { opacity: 0.42; cursor: not-allowed; }
 
 /* 5중복 보너스 슬림 점 게이지 */

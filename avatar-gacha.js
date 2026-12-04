@@ -1,6 +1,7 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 소환 연출 엔진 (avatar-gacha.js v5 · 미니멀 텍스트 & 디자인 통일)
-// - 등급별 실사 컷신(.mp4) -> 타로 카드 오픈 -> 중복 5회 보너스 / 9조각 코스튬 완성 공개
+// 메이드보카 (MadeVoca) 3파츠 소환 & 도감 배경 해금 연출 엔진 (avatar-gacha.js v6)
+// - 뽑은 모든 파츠(모자·의상·도구) 즉시 착용 지원 + 5중복 미보유 파츠 확정
+// - 테마 3파츠(3/3) 완성 시 전용 배경 무료 해금 축하 배너 및 즉시 적용 지원
 // ============================================================================
 (function () {
   'use strict';
@@ -13,6 +14,13 @@
     RARE:     { name: '레어',   hex: '#0284C7', light: '#E0F2FE', dark: '#0369A1', flash: '#E0F2FE' },
     ELITE:    { name: '엘리트', hex: '#8B5CF6', light: '#F5F3FF', dark: '#6D28D9', flash: '#F3E8FF' },
     LEGEND:   { name: '전설',   hex: '#EAB308', light: '#FEF9C3', dark: '#A16207', flash: '#FEF08A' }
+  };
+
+  const SLOT_LABEL = {
+    hat: '모자',
+    outfit: '의상',
+    hand: '도구',
+    bg: '배경'
   };
 
   const CUTSCENE_SOURCES = {
@@ -93,10 +101,10 @@
   }
 
   function injectGachaStageOnce() {
-    if (document.getElementById('mvGachaStageStyleV5')) return;
+    if (document.getElementById('mvGachaStageStyleV6')) return;
 
     const st = document.createElement('style');
-    st.id = 'mvGachaStageStyleV5';
+    st.id = 'mvGachaStageStyleV6';
     st.textContent = `
       .mv-gacha-overlay {
         position: fixed; inset: 0; z-index: 650;
@@ -169,8 +177,8 @@
         perspective: 950px; cursor: pointer;
         opacity: 0; animation: mvCardDealIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       }
-      .mv-tarot-slot.single-size { width: 216px; height: 292px; }
-      .mv-tarot-slot.ten-size { width: 100%; aspect-ratio: 3 / 4.2; }
+      .mv-tarot-slot.single-size { width: 218px; height: 298px; }
+      .mv-tarot-slot.ten-size { width: 100%; aspect-ratio: 3 / 4.25; }
 
       .mv-tarot-inner {
         position: relative; width: 100%; height: 100%;
@@ -207,13 +215,12 @@
       .mv-tarot-front.rar-RARE { border-color: #7DD3FC; }
       .mv-tarot-front.rar-ELITE { border-color: #C4B5FD; }
       .mv-tarot-front.rar-LEGEND { border-color: #FDE047; background: linear-gradient(180deg, #FFFDF2 0%, #FFFFFF 100%); }
+      .mv-tarot-front.equipped-card { border-color: var(--primary, #3B82A6); background: var(--primary-soft, #EEF5F9); }
 
       .mv-tarot-badge-top {
         width: 100%; display: flex; justify-content: space-between; align-items: center;
       }
-      .mv-tarot-rar-dot {
-        width: 6.5px; height: 6.5px; border-radius: 50%;
-      }
+      .mv-tarot-rar-dot { width: 6.5px; height: 6.5px; border-radius: 50%; }
       .mv-tarot-slot.single-size .mv-tarot-rar-dot { width: 8px; height: 8px; }
 
       .mv-tarot-tag {
@@ -225,26 +232,28 @@
 
       .mv-tarot-thumb-box {
         flex: 1; display: flex; align-items: center; justify-content: center;
-        gap: 10px; width: 100%; min-height: 0;
+        width: 100%; min-height: 0;
       }
       .mv-tarot-item-title {
         font-size: 8.5px; font-weight: 700; color: #191F28; text-align: center;
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%;
       }
-      .mv-tarot-slot.single-size .mv-tarot-item-title { font-size: 14px; font-weight: 800; margin-top: 2px; }
+      .mv-tarot-slot.single-size .mv-tarot-item-title { font-size: 14.5px; font-weight: 800; margin-top: 2px; }
 
       .mv-tarot-sub-prog {
-        font-size: 8px; font-weight: 800; color: #8B95A1;
+        font-size: 7.5px; font-weight: 800; color: #8B95A1;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
+      .mv-tarot-sub-prog.done { color: #B45309; }
       .mv-tarot-slot.single-size .mv-tarot-sub-prog { font-size: 11.5px; margin-bottom: 2px; color: var(--primary-dark, #2C6786); }
+      .mv-tarot-slot.single-size .mv-tarot-sub-prog.done { color: #B45309; }
 
       .mv-tarot-equip-mini {
-        margin-top: 8px; width: 100%; padding: 8px 10px; border: none; border-radius: 10px;
+        margin-top: 8px; width: 100%; padding: 8.5px 10px; border: none; border-radius: 10px;
         background: var(--primary, #3B82A6); color: #FFFFFF; font-size: 12px; font-weight: 800; cursor: pointer;
       }
       .mv-tarot-equip-mini.done { background: #F3F1EC; color: #6B7684; }
 
-      /* 중복 5회 보너스 & 코스튬 완성 미니멀 배너 카드 */
       #mvGachaSpecialExtras { width: 100%; display: none; flex-direction: column; gap: 8px; }
       #mvGachaSpecialExtras.show { display: flex; animation: mvCardDealIn 0.3s ease-out; }
 
@@ -263,6 +272,11 @@
         font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
       }
       .mv-unlock-equip-btn.done { background: #F3F1EC; color: #6B7684; }
+
+      .mv-gacha-hint-sub {
+        font-size: 11px; font-weight: 700; color: var(--text-muted, #8B95A1);
+        text-align: center; margin-top: -2px;
+      }
 
       .mv-gacha-bottombar {
         position: relative; z-index: 10; width: 100%; max-width: 440px; margin: 0 auto;
@@ -294,6 +308,7 @@
       <div class="mv-gacha-center-stage">
         <div id="mvTarotStage" class="mv-tarot-stage">
           <div id="mvTarotCardsHost" style="width:100%;"></div>
+          <div id="mvTarotTenTapHint" class="mv-gacha-hint-sub" style="display:none;">카드를 한 번 더 터치하면 바로 착용됩니다</div>
           <div id="mvGachaSpecialExtras"></div>
         </div>
       </div>
@@ -303,9 +318,9 @@
     document.body.appendChild(ov);
   }
 
-  function getBestRarityAcrossAll(results, bonusRewards, unlockedCostumes) {
+  function getBestRarityAcrossAll(results, bonusRewards, unlockedBgs) {
     let best = 'COMMON';
-    [].concat(results || [], bonusRewards || [], unlockedCostumes || []).forEach((r) => {
+    [].concat(results || [], bonusRewards || [], unlockedBgs || []).forEach((r) => {
       if (r && (RARITY_RANK[r.rarity] || 1) > (RARITY_RANK[best] || 1)) best = r.rarity;
     });
     return best;
@@ -325,16 +340,29 @@
     setTimeout(() => flashEl.classList.remove('bang'), 70);
   }
 
-  function getConciseItemTitle(res, eng) {
-    const th = (eng && eng.THEME_MAP && res.themeKey) ? eng.THEME_MAP[res.themeKey] : null;
-    if (res.slot === 'piece') {
-      const base = th ? th.shortName : (res.themeName || '');
-      return `${base} #${res.pieceNo || 1}`;
+  function getConcisePartTitle(res, eng) {
+    if (eng && eng.CATALOG_MAP && eng.CATALOG_MAP[res.itemId]) {
+      return eng.CATALOG_MAP[res.itemId].shortName || eng.CATALOG_MAP[res.itemId].itemName;
     }
-    if (res.slot === 'bg') {
-      return th ? th.bgShort : (res.itemName || '');
+    return res.itemName || '';
+  }
+
+  function getConciseThemeName(res, eng) {
+    if (eng && eng.THEME_MAP && res.themeKey && eng.THEME_MAP[res.themeKey]) {
+      return eng.THEME_MAP[res.themeKey].shortName || eng.THEME_MAP[res.themeKey].name;
     }
-    return th ? th.shortName : (res.itemName || '');
+    return res.themeName || '';
+  }
+
+  function resolveItemSlot(itemId, eng) {
+    if (eng && eng.CATALOG_MAP && eng.CATALOG_MAP[itemId]) {
+      return eng.CATALOG_MAP[itemId].slot;
+    }
+    if (itemId.endsWith('_hat')) return 'hat';
+    if (itemId.endsWith('_outfit')) return 'outfit';
+    if (itemId.endsWith('_hand')) return 'hand';
+    if (itemId.endsWith('_bg')) return 'bg';
+    return '';
   }
 
   function playSummonSequence(results, opts) {
@@ -346,19 +374,20 @@
 
     const options = opts || {};
     const bonusRewards = Array.isArray(options.bonusRewards) ? options.bonusRewards : [];
-    const unlockedCostumes = Array.isArray(options.unlockedCostumes) ? options.unlockedCostumes : [];
-    const bestRarity = getBestRarityAcrossAll(list, bonusRewards, unlockedCostumes);
+    const unlockedBgs = Array.isArray(options.unlockedBackgrounds)
+      ? options.unlockedBackgrounds
+      : (Array.isArray(options.unlockedCostumes) ? options.unlockedCostumes : []);
+    const bestRarity = getBestRarityAcrossAll(list, bonusRewards, unlockedBgs);
     const rStyle = GACHA_RARITY_STYLE[bestRarity] || GACHA_RARITY_STYLE.COMMON;
 
     gachaSession = {
       results: list,
       bonusRewards,
-      unlockedCostumes,
+      unlockedBackgrounds: unlockedBgs,
       bestRarity,
       refundedTickets: Number(options.refundedTickets) || 0,
       dupStamp: Number(options.dupStamp) || 0,
       remainingTickets: Number(options.remainingTickets) || 0,
-      ownedPieceMap: options.ownedPieceMap || {},
       onEquip: typeof options.onEquip === 'function' ? options.onEquip : null,
       onAgain: typeof options.onAgain === 'function' ? options.onAgain : null,
       onClose: typeof options.onClose === 'function' ? options.onClose : null,
@@ -373,12 +402,14 @@
     const videoEl = document.getElementById('mvGachaCutsceneVideo');
     const tarotStage = document.getElementById('mvTarotStage');
     const extrasEl = document.getElementById('mvGachaSpecialExtras');
+    const tapHintEl = document.getElementById('mvTarotTenTapHint');
     const skipBtn = document.getElementById('mvGachaSkipBtn');
     const bottomBar = document.getElementById('mvGachaBottomBar');
     const topPill = document.getElementById('mvGachaTopStatusPill');
 
     ov.classList.remove('cards-phase');
     tarotStage.classList.remove('show');
+    if (tapHintEl) tapHintEl.style.display = 'none';
     if (extrasEl) { extrasEl.classList.remove('show'); extrasEl.innerHTML = ''; }
     vidWrap.style.display = 'flex';
     skipBtn.style.display = 'inline-block';
@@ -490,41 +521,31 @@
 
     const cardsHtml = list.map((res, idx) => {
       const rStyle = GACHA_RARITY_STYLE[res.rarity] || GACHA_RARITY_STYLE.COMMON;
-      const isPiece = (res.slot === 'piece');
-      const pNo = Number(res.pieceNo) || 1;
-      const pCnt = Math.min(9, Math.max(1, Number(res.themePieceCount) || 1));
+      const slotKey = res.slot || resolveItemSlot(res.itemId, eng);
+      const slotKor = SLOT_LABEL[slotKey] || '파츠';
+      const pCnt = Math.min(3, Math.max(1, Number(res.themePartCount != null ? res.themePartCount : 1)));
+      const isCodexDone = (pCnt >= 3);
 
-      const tagHtml = res.isDuplicate
-        ? `<span class="mv-tarot-tag dup">중복</span>`
-        : `<span class="mv-tarot-tag">${isPiece ? '신규' : '배경'}</span>`;
+      const tagLabel = isSingle
+        ? `${res.isDuplicate ? '중복' : '신규'} · ${slotKor}`
+        : (res.isDuplicate ? '중복' : slotKor);
+      const tagHtml = `<span class="mv-tarot-tag ${res.isDuplicate ? 'dup' : ''}">${esc(tagLabel)}</span>`;
 
-      let centerVisualHtml = '';
-      if (isSingle && isPiece && eng && typeof eng.renderPuzzleBoard === 'function') {
-        const pieceArr = gachaSession.ownedPieceMap[res.themeKey] || [pNo];
-        centerVisualHtml = `
-          ${eng.renderPartThumb(res.itemId, 82)}
-          ${eng.renderPuzzleBoard(res.themeKey, pieceArr, 76)}
-        `;
-      } else {
-        const thumbSz = isSingle ? 118 : 42;
-        centerVisualHtml = (eng && typeof eng.renderPartThumb === 'function')
-          ? eng.renderPartThumb(res.itemId, thumbSz)
-          : '';
-      }
+      const thumbSz = isSingle ? 116 : 44;
+      const centerVisualHtml = (eng && typeof eng.renderPartThumb === 'function')
+        ? eng.renderPartThumb(res.itemId, thumbSz)
+        : '';
 
-      const subProgText = isPiece ? `${pCnt} / 9` : '배경 해금';
-      const conciseTitle = getConciseItemTitle(res, eng);
+      const themeShort = getConciseThemeName(res, eng);
+      const subProgText = isSingle
+        ? (isCodexDone ? `${themeShort} 3/3 완성` : `${themeShort} ${pCnt}/3`)
+        : `${pCnt}/3`;
+      const conciseTitle = getConcisePartTitle(res, eng);
 
+      const isAlreadyEq = (gachaSession.equippedSnapshot[slotKey] === res.itemId);
       let singleActionBtn = '';
       if (isSingle) {
-        if (!isPiece) {
-          const isBgEq = (gachaSession.equippedSnapshot.bg === res.itemId);
-          singleActionBtn = `<button type="button" id="mvSingleEquipBtn" class="mv-tarot-equip-mini ${isBgEq ? 'done' : ''}" onclick="event.stopPropagation(); window.MadeVocaGacha.equipDirectItem('${res.itemId}', 'mvSingleEquipBtn')">${isBgEq ? '착용 중' : '바로 적용'}</button>`;
-        } else if (pCnt >= 9) {
-          const cosId = `${res.themeKey}_costume`;
-          const isCosEq = (gachaSession.equippedSnapshot.costume === cosId);
-          singleActionBtn = `<button type="button" id="mvSingleEquipBtn" class="mv-tarot-equip-mini ${isCosEq ? 'done' : ''}" onclick="event.stopPropagation(); window.MadeVocaGacha.equipDirectItem('${cosId}', 'mvSingleEquipBtn')">${isCosEq ? '착용 중' : '바로 착용'}</button>`;
-        }
+        singleActionBtn = `<button type="button" id="mvSingleEquipBtn" class="mv-tarot-equip-mini ${isAlreadyEq ? 'done' : ''}" onclick="event.stopPropagation(); window.MadeVocaGacha.equipDirectItem('${res.itemId}', 'mvSingleEquipBtn', ${idx})">${isAlreadyEq ? '착용 중' : '바로 착용'}</button>`;
       }
 
       return `
@@ -533,14 +554,14 @@
             <div class="mv-tarot-face mv-tarot-back">
               <img src="${tarotBackUrl}" alt="카드">
             </div>
-            <div class="mv-tarot-face mv-tarot-front rar-${res.rarity}">
+            <div class="mv-tarot-face mv-tarot-front rar-${res.rarity} ${isAlreadyEq ? 'equipped-card' : ''}" id="mvTarotFront_${idx}">
               <div class="mv-tarot-badge-top">
                 <span class="mv-tarot-rar-dot" style="background:${rStyle.hex};" title="${rStyle.name}"></span>
                 ${tagHtml}
               </div>
               <div class="mv-tarot-thumb-box">${centerVisualHtml}</div>
               <div style="width:100%; text-align:center;">
-                <div class="mv-tarot-sub-prog">${subProgText}</div>
+                <div class="mv-tarot-sub-prog ${isCodexDone ? 'done' : ''}">${esc(subProgText)}</div>
                 <div class="mv-tarot-item-title">${esc(conciseTitle)}</div>
                 ${singleActionBtn}
               </div>
@@ -568,57 +589,67 @@
 
     const eng = window.MadeVocaAvatar;
     const extrasEl = document.getElementById('mvGachaSpecialExtras');
+    const tapHintEl = document.getElementById('mvTarotTenTapHint');
+    if (tapHintEl && gachaSession.results.length > 1) {
+      tapHintEl.style.display = 'block';
+    }
     if (!extrasEl) return;
 
     let html = '';
 
-    (gachaSession.bonusRewards || []).forEach((b) => {
+    // 1) 중복 5회 미보유 파츠 확정 보너스
+    (gachaSession.bonusRewards || []).forEach((b, bIdx) => {
       const thumb = (eng && typeof eng.renderPartThumb === 'function') ? eng.renderPartThumb(b.itemId, 46) : '';
-      const cTitle = getConciseItemTitle(b, eng);
-      const prog = b.slot === 'piece' ? `${b.themePieceCount || 1} / 9` : '배경 해금';
+      const cTitle = getConcisePartTitle(b, eng);
+      const tShort = getConciseThemeName(b, eng);
+      const pCnt = Math.min(3, Math.max(1, Number(b.themePartCount) || 1));
+      const btnId = `mvBonusPartBtn_${bIdx}`;
       html += `
         <div class="mv-extra-clean-card">
           <div style="flex-shrink:0;">${thumb}</div>
           <div style="flex:1; min-width:0; text-align:left;">
             <div style="font-size:11px; font-weight:800; color:var(--primary, #3B82A6);">중복 5회 보너스 · 미보유 확정</div>
-            <div style="font-size:13.5px; font-weight:800; color:var(--text-main, #191F28); margin-top:2px;">${esc(cTitle)} <span style="font-size:11.5px; color:#8B95A1; font-weight:700;">(${prog})</span></div>
+            <div style="font-size:13.5px; font-weight:800; color:var(--text-main, #191F28); margin-top:2px;">${esc(cTitle)} <span style="font-size:11.5px; color:#8B95A1; font-weight:700;">(${esc(tShort)} ${pCnt}/3)</span></div>
           </div>
+          <button type="button" id="${btnId}" class="mv-unlock-equip-btn" onclick="window.MadeVocaGacha.equipDirectItem('${b.itemId}', '${btnId}', -1)">착용</button>
         </div>
       `;
     });
 
+    // 2) 도감 3/3 완성 보상 -> 전용 배경 무료 해금 축하 배너!
+    (gachaSession.unlockedBackgrounds || []).forEach((u, uIdx) => {
+      const bgThumb = (eng && typeof eng.renderPartThumb === 'function') ? eng.renderPartThumb(u.itemId, 52) : '';
+      const tShort = getConciseThemeName(u, eng);
+      const bgTitle = getConcisePartTitle(u, eng);
+      const btnId = `mvUnlockBgBtn_${uIdx}`;
+      html += `
+        <div class="mv-extra-clean-card unlock">
+          <div style="flex-shrink:0;">${bgThumb}</div>
+          <div style="flex:1; min-width:0; text-align:left;">
+            <div style="font-size:11px; font-weight:800; color:#B45309;">${esc(tShort)} 도감 3/3 완성 보상</div>
+            <div style="font-size:13.5px; font-weight:800; color:#191F28; margin-top:2px;">${esc(bgTitle)} 배경 무료 해금</div>
+          </div>
+          <button type="button" id="${btnId}" class="mv-unlock-equip-btn" onclick="window.MadeVocaGacha.equipDirectItem('${u.itemId}', '${btnId}', -1)">배경 적용</button>
+        </div>
+      `;
+    });
+
+    // 3) 30종 올클리어 이후 티켓 환급
     if (gachaSession.refundedTickets > 0) {
       html += `
         <div class="mv-extra-clean-card">
           <div style="flex:1; text-align:left;">
-            <div style="font-size:12.5px; font-weight:800; color:var(--primary-dark, #2C6786);">수집 완료 보너스 · 티켓 +${gachaSession.refundedTickets}</div>
+            <div style="font-size:12.5px; font-weight:800; color:var(--primary-dark, #2C6786);">전체 파츠 수집 완료 · 티켓 +${gachaSession.refundedTickets} 환급</div>
           </div>
         </div>
       `;
     }
 
-    (gachaSession.unlockedCostumes || []).forEach((u, uIdx) => {
-      const cosThumb = (eng && typeof eng.renderPartThumb === 'function') ? eng.renderPartThumb(u.itemId, 56) : '';
-      const th = (eng && eng.THEME_MAP && u.themeKey) ? eng.THEME_MAP[u.themeKey] : null;
-      const cName = th ? th.shortName : u.itemName;
-      const btnId = `mvUnlockCosBtn_${uIdx}`;
-      html += `
-        <div class="mv-extra-clean-card unlock">
-          <div style="flex-shrink:0;">${cosThumb}</div>
-          <div style="flex:1; min-width:0; text-align:left;">
-            <div style="font-size:11px; font-weight:800; color:#B45309;">9/9 조각 완성</div>
-            <div style="font-size:14px; font-weight:800; color:#191F28; margin-top:1px;">${esc(cName)}</div>
-          </div>
-          <button type="button" id="${btnId}" class="mv-unlock-equip-btn" onclick="window.MadeVocaGacha.equipDirectItem('${u.itemId}', '${btnId}')">착용</button>
-        </div>
-      `;
-    });
-
     if (html) {
       extrasEl.innerHTML = html;
       extrasEl.classList.add('show');
       playToneSeq([523.25, 659.25, 783.99, 1046.5], 0.45);
-      if ((gachaSession.unlockedCostumes || []).length > 0 && typeof window.fireConfetti === 'function') {
+      if ((gachaSession.unlockedBackgrounds || []).length > 0 && typeof window.fireConfetti === 'function') {
         window.fireConfetti(true);
       }
     }
@@ -640,7 +671,7 @@
     }
 
     if (gachaSession.flippedSet.size >= gachaSession.results.length) {
-      scheduleTimer(revealSpecialExtrasIfNeeded, 240);
+      scheduleTimer(revealSpecialExtrasIfNeeded, 220);
     }
     renderGachaBottomButtons();
   }
@@ -665,26 +696,36 @@
       return;
     }
     const res = gachaSession.results[idx];
-    if (!res) return;
-    if (res.slot === 'bg') {
-      equipDirectItem(res.itemId, null);
-    } else if (res.slot === 'piece' && Number(res.themePieceCount) >= 9) {
-      equipDirectItem(`${res.themeKey}_costume`, null);
-    }
+    if (!res || !res.itemId) return;
+    equipDirectItem(res.itemId, gachaSession.results.length === 1 ? 'mvSingleEquipBtn' : null, idx);
   }
 
-  function equipDirectItem(itemId, btnDomId) {
+  function equipDirectItem(itemId, btnDomId, cardIdx) {
     if (!gachaSession || !itemId) return;
-    if (itemId.endsWith('_bg')) gachaSession.equippedSnapshot.bg = itemId;
-    else if (itemId.endsWith('_costume')) gachaSession.equippedSnapshot.costume = itemId;
+    const eng = window.MadeVocaAvatar;
+    const slotKey = resolveItemSlot(itemId, eng);
+    if (slotKey) {
+      gachaSession.equippedSnapshot[slotKey] = itemId;
+    }
+
+    // 동일 부위의 다른 카드 선택 표시 해제 후 현재 카드 강조
+    gachaSession.results.forEach((r, idx) => {
+      const fEl = document.getElementById('mvTarotFront_' + idx);
+      if (!fEl) return;
+      const rSlot = r.slot || resolveItemSlot(r.itemId, eng);
+      if (rSlot === slotKey) {
+        fEl.classList.toggle('equipped-card', r.itemId === itemId && (cardIdx === idx || cardIdx === -1));
+      }
+    });
 
     if (btnDomId) {
       const btn = document.getElementById(btnDomId);
       if (btn) {
         btn.classList.add('done');
-        btn.innerText = '착용됨';
+        btn.innerText = slotKey === 'bg' ? '적용됨' : '착용됨';
       }
     }
+    haptic(12);
     if (gachaSession.onEquip) gachaSession.onEquip(itemId);
   }
 
