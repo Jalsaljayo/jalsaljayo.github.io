@@ -1,5 +1,5 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 3파츠 자유 조합 & 인형탈·사이드소품 코어 (avatar-parts.js v14)
+// 메이드보카 (MadeVoca) 3파츠 자유 조합 & 인형탈·사이드소품 코어 (avatar-parts.js v15)
 // - 소환 30종: 10대 테마 × [모자(hat) · 의상(outfit) · 소품(hand)] 자유 코디 조합
 // - 의상 4모드 지원:
 //     1) OVER_NECK   : 후드·망토·교복 등 옷깃 잘림 0% 전면 감싸기 (신규 표준)
@@ -14,7 +14,7 @@
   'use strict';
 
   const ASSET_BASE = './assets/avatar/';
-  const ASSET_VER = '?v=20261204_set24';
+  const ASSET_VER = '?v=20261204_set25';
 
   const AVATAR_CHARACTERS = [
     {
@@ -219,9 +219,9 @@
     casual_hat:   { x: 94.2, y: -55.5, w: 367.8, h: 219.5 },
     school_hat:   { x: 118.0, y: -49.0, w: 386.0, h: 228.2 },
     camping_hat:  { x: 78.0, y: -56.0, w: 446.0, h: 257.9 },
-    cafe_hat:     { x: 104, y: -136, w: 392, h: 337 },
-    knight_hat:   { x: 168, y: -142, w: 264, h: 350, rot: -4 },
-    seonbi_hat:   { x: 42,  y: -34,  w: 516, h: 500 },
+    cafe_hat:     { x: 96.0,  y: -52.0,  w: 404.0, h: 220.4 },
+    knight_hat:   { x: 109.0, y: -124.0, w: 382.0, h: 298.1 },
+    seonbi_hat:   { x: 42.0,  y: -72.0,  w: 514.0, h: 241.4 },
     wizard_hat:   { x: 82,  y: -178, w: 436, h: 387 },
     cyber_hat:    { x: 64,  y: 56,   w: 472, h: 318 },
     royal_hat:    { x: 162, y: -96,  w: 276, h: 234 },
@@ -230,9 +230,9 @@
     casual_outfit:  { x: 142.1, y: 334.6, w: 308.0, h: 290.8, layer: 'OVER_NECK' },
     school_outfit:  { x: 144.8, y: 353.0, w: 302.5, h: 271.0, layer: 'OVER_NECK' },
     camping_outfit: { x: 142.5, y: 345.0, w: 310.0, h: 279.5, layer: 'OVER_NECK' },
-    cafe_outfit:    { x: 155, y: 332, w: 282, h: 313 },
-    knight_outfit:  { x: 149, y: 324, w: 296, h: 320 },
-    seonbi_outfit:  { x: 146, y: 330, w: 300, h: 320 },
+    cafe_outfit:    { x: 144.0, y: 351.0,  w: 304.0, h: 273.0, layer: 'OVER_NECK' },
+    knight_outfit:  { x: 111.0, y: 335.0,  w: 380.0, h: 290.0, layer: 'OVER_NECK' },
+    seonbi_outfit:  { x: 131.5, y: 346.5,  w: 336.0, h: 278.5, layer: 'OVER_NECK' },
     wizard_outfit:  { x: 142, y: 326, w: 308, h: 318 },
     cyber_outfit:   { x: 153, y: 324, w: 286, h: 320 },
     royal_outfit:   { x: 146, y: 318, w: 300, h: 334, highCollar: true },
@@ -241,9 +241,9 @@
     casual_hand:  { x: 446.4, y: 449.0, w: 99.1, h: 172.0, grounded: true },
     school_hand:  { x: 432.0, y: 493.7, w: 144.0, h: 128.3, grounded: true },
     camping_hand: { x: 428.0, y: 456.0, w: 148.0, h: 166.0, grounded: true },
-    cafe_hand:    { x: 386, y: 364, w: 80,  h: 232, rot: 6 },
-    knight_hand:  { x: 418, y: 300, w: 94,  h: 282, rot: 10 },
-    seonbi_hand:  { x: 420, y: 362, w: 114, h: 232, rot: -5 },
+    cafe_hand:    { x: 428.0, y: 492.0,  w: 150.8, h: 129.8, grounded: true },
+    knight_hand:  { x: 444.0, y: 432.0,  w: 111.1, h: 190.0, grounded: true },
+    seonbi_hand:  { x: 444.0, y: 432.0,  w: 110.7, h: 190.0, grounded: true },
     wizard_hand:  { x: 393, y: 292, w: 110, h: 288, rot: 9 },
     cyber_hand:   { x: 417, y: 290, w: 56,  h: 300, rot: 12 },
     royal_hand:   { x: 420, y: 290, w: 110, h: 286, rot: 10 },
