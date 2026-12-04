@@ -1,5 +1,5 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 3파츠 자유 조합 & 인형탈·사이드소품 코어 (avatar-parts.js v17)
+// 메이드보카 (MadeVoca) 3파츠 자유 조합 & 인형탈·사이드소품 코어 (avatar-parts.js v18)
 // - 소환 30종: 10대 테마 × [모자(hat) · 의상(outfit) · 소품(hand)] 자유 코디 조합
 // - 의상 4모드 지원:
 //     1) OVER_NECK   : 후드·망토·교복 등 옷깃 잘림 0% 전면 감싸기 (신규 표준)
@@ -14,7 +14,7 @@
   'use strict';
 
   const ASSET_BASE = './assets/avatar/';
-  const ASSET_VER = '?v=20261205_set27';
+  const ASSET_VER = '?v=20261205_set28';
 
   const AVATAR_CHARACTERS = [
     {
@@ -224,7 +224,7 @@
     seonbi_hat:   { x: 42.0,  y: -72.0,  w: 514.0, h: 241.4 },
     wizard_hat:   { x: 35.6,  y: -129.2, w: 528.0, h: 370.7 },
     cyber_hat:    { x: 32.2,  y: -25.6,  w: 536.0, h: 337.9 },
-    royal_hat:    { x: 105.0, y: -150.6, w: 388.0, h: 302.8 },
+    royal_hat:    { x: 117.5, y: -109.9, w: 362.0, h: 282.5 },
     cosmic_hat:   { x: 58.5,  y: -81.0,  w: 480.0, h: 271.3 },
 
     casual_outfit:  { x: 142.1, y: 334.6, w: 308.0, h: 290.8, layer: 'OVER_NECK' },
