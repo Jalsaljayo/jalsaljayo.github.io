@@ -1,12 +1,30 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 일체형 코스튬(9조각 퍼즐) & 배경 코어 엔진 (avatar-parts.js v6)
-// - 웜 미니멀 디자인 통일: 불필요한 이모지·퍼즐 숫자 텍스트 제거, 시각 중심 3×3 실루엣 보드
+// 메이드보카 (MadeVoca) 일체형 스킨 & 2D 관절 종속 코어 엔진 (avatar-parts.js v7)
+// - 발바닥(298,620) -> 몸통(298,530) -> 목·머리(298,362) & 오른손(412,468) 부모-자식 리깅
+// - 손 소품 공중부양 도킹 보정 & 향후 신규 캐릭터·통짜 스킨(skinMode:'UNIFIED') 확장 지원
 // ============================================================================
 (function () {
   'use strict';
 
   const ASSET_BASE = './assets/avatar/';
-  const ASSET_VER = '?v=20261203_min13';
+  const ASSET_VER = '?v=20261204_mot16';
+
+  const AVATAR_CHARACTERS = [
+    {
+      key: 'mochi',
+      name: '모찌',
+      defaultExpr: 'expr_default',
+      joints: {
+        foot:  { x: 298, y: 620 },
+        torso: { x: 298, y: 530 },
+        neck:  { x: 298, y: 362 },
+        handR: { x: 412, y: 468 }
+      }
+    }
+  ];
+
+  const CHARACTER_MAP = {};
+  AVATAR_CHARACTERS.forEach((c) => { CHARACTER_MAP[c.key] = c; });
 
   const RARITY_META = {
     COMMON:   { key: 'COMMON',   name: '일반',   prob: '50%',   color: '#6B7684', bg: '#F3F1EC', border: '#E5E1D8', glow: 'rgba(107,118,132,0.18)', beam: '#94A3B8' },
@@ -41,16 +59,16 @@
   };
 
   const AVATAR_THEMES = [
-    { key: 'casual',  order: 1,  name: '현대 데일리룩',     shortName: '데일리 후드',   bgShort: '오후 창가',   rarity: 'COMMON',   desc: '캠퍼스 산책 코디',     costumeName: '캠퍼스 데일리 후드 세트', bgName: '햇살 가득 오후 창가' },
-    { key: 'school',  order: 2,  name: '하이스쿨 교복',     shortName: '하이스쿨 교복', bgShort: '노을 교실',   rarity: 'COMMON',   desc: '방과후 교실의 설렘',   costumeName: '하이스쿨 단정 교복 세트', bgName: '방과후 노을빛 교실' },
-    { key: 'camping', order: 3,  name: '캠프파이어 라이프', shortName: '캠핑 판초',     bgShort: '모닥불 밤',   rarity: 'UNCOMMON', desc: '모닥불 옆 류트 선율',   costumeName: '별밤 음유시인 판초 세트', bgName: '타오르는 모닥불 밤하늘' },
-    { key: 'cafe',    order: 4,  name: '감성 북카페',       shortName: '북카페 앞치마', bgShort: '북카페',      rarity: 'UNCOMMON', desc: '디저트와 책 향기',     costumeName: '파티시에 바리스타 세트',   bgName: '아늑한 북카페 가렌드' },
-    { key: 'knight',  order: 5,  name: '중세 왕국 기사단',   shortName: '왕국 기사단',   bgShort: '왕국 성채',   rarity: 'RARE',     desc: '은빛 성채의 수호검',   costumeName: '은빛 성채 수호기사 세트', bgName: '왕국 성채의 푸른 깃발' },
-    { key: 'seonbi',  order: 6,  name: '성균관 선비와 고전', shortName: '성균관 선비',   bgShort: '달빛 매화',   rarity: 'RARE',     desc: '달빛 아래 풍류 유생',   costumeName: '달빛 성균관 유생 세트',   bgName: '보름달과 매화 수묵화' },
-    { key: 'wizard',  order: 7,  name: '별빛 마법학회',     shortName: '별빛 마법사',   bgShort: '룬 마법진',   rarity: 'ELITE',    desc: '한글 룬의 대마법사',   costumeName: '아스트랄 대마법사 세트',   bgName: '고대 한글 룬 마법진' },
-    { key: 'cyber',   order: 8,  name: '네온 사이버펑크',   shortName: '사이버 러너',   bgShort: '디지털 오라', rarity: 'ELITE',    desc: '홀로그램 시티 러너',   costumeName: '네온 시티 러너 세트',     bgName: '디지털 매트릭스 오라' },
-    { key: 'royal',   order: 9,  name: '태양의 황실 성기사', shortName: '황실 성기사',   bgShort: '황금 성전',   rarity: 'LEGEND',   desc: '황금 만년필 성검',     costumeName: '태양의 황실 성기사 세트', bgName: '찬란한 천상의 황금 날개' },
-    { key: 'cosmic',  order: 10, name: '은하수 성좌의 신화', shortName: '은하수 신화',   bgShort: '우주 오로라', rarity: 'LEGEND',   desc: '별자리를 수놓는 예복', costumeName: '은하수 성좌의 신화 세트', bgName: '신비한 우주 오로라 유성우' }
+    { key: 'casual',  charKey: 'mochi', skinMode: 'RIGGED', order: 1,  name: '현대 데일리룩',     shortName: '데일리 후드',   bgShort: '오후 창가',   rarity: 'COMMON',   desc: '캠퍼스 산책 코디',     costumeName: '캠퍼스 데일리 후드 세트', bgName: '햇살 가득 오후 창가' },
+    { key: 'school',  charKey: 'mochi', skinMode: 'RIGGED', order: 2,  name: '하이스쿨 교복',     shortName: '하이스쿨 교복', bgShort: '노을 교실',   rarity: 'COMMON',   desc: '방과후 교실의 설렘',   costumeName: '하이스쿨 단정 교복 세트', bgName: '방과후 노을빛 교실' },
+    { key: 'camping', charKey: 'mochi', skinMode: 'RIGGED', order: 3,  name: '캠프파이어 라이프', shortName: '캠핑 판초',     bgShort: '모닥불 밤',   rarity: 'UNCOMMON', desc: '모닥불 옆 류트 선율',   costumeName: '별밤 음유시인 판초 세트', bgName: '타오르는 모닥불 밤하늘' },
+    { key: 'cafe',    charKey: 'mochi', skinMode: 'RIGGED', order: 4,  name: '감성 북카페',       shortName: '북카페 앞치마', bgShort: '북카페',      rarity: 'UNCOMMON', desc: '디저트와 책 향기',     costumeName: '파티시에 바리스타 세트',   bgName: '아늑한 북카페 가렌드' },
+    { key: 'knight',  charKey: 'mochi', skinMode: 'RIGGED', order: 5,  name: '중세 왕국 기사단',   shortName: '왕국 기사단',   bgShort: '왕국 성채',   rarity: 'RARE',     desc: '은빛 성채의 수호검',   costumeName: '은빛 성채 수호기사 세트', bgName: '왕국 성채의 푸른 깃발' },
+    { key: 'seonbi',  charKey: 'mochi', skinMode: 'RIGGED', order: 6,  name: '성균관 선비와 고전', shortName: '성균관 선비',   bgShort: '달빛 매화',   rarity: 'RARE',     desc: '달빛 아래 풍류 유생',   costumeName: '달빛 성균관 유생 세트',   bgName: '보름달과 매화 수묵화' },
+    { key: 'wizard',  charKey: 'mochi', skinMode: 'RIGGED', order: 7,  name: '별빛 마법학회',     shortName: '별빛 마법사',   bgShort: '룬 마법진',   rarity: 'ELITE',    desc: '한글 룬의 대마법사',   costumeName: '아스트랄 대마법사 세트',   bgName: '고대 한글 룬 마법진' },
+    { key: 'cyber',   charKey: 'mochi', skinMode: 'RIGGED', order: 8,  name: '네온 사이버펑크',   shortName: '사이버 러너',   bgShort: '디지털 오라', rarity: 'ELITE',    desc: '홀로그램 시티 러너',   costumeName: '네온 시티 러너 세트',     bgName: '디지털 매트릭스 오라' },
+    { key: 'royal',   charKey: 'mochi', skinMode: 'RIGGED', order: 9,  name: '태양의 황실 성기사', shortName: '황실 성기사',   bgShort: '황금 성전',   rarity: 'LEGEND',   desc: '황금 만년필 성검',     costumeName: '태양의 황실 성기사 세트', bgName: '찬란한 천상의 황금 날개' },
+    { key: 'cosmic',  charKey: 'mochi', skinMode: 'RIGGED', order: 10, name: '은하수 성좌의 신화', shortName: '은하수 신화',   bgShort: '우주 오로라', rarity: 'LEGEND',   desc: '별자리를 수놓는 예복', costumeName: '은하수 성좌의 신화 세트', bgName: '신비한 우주 오로라 유성우' }
   ];
 
   const THEME_MAP = {};
@@ -60,67 +78,78 @@
   const AVATAR_CATALOG = [];
   const CATALOG_MAP = {};
 
-  AVATAR_THEMES.forEach((th) => {
+  function registerTheme(th) {
+    if (!th || !th.key || THEME_MAP[th.key]) return;
+    if (!th.charKey) th.charKey = 'mochi';
+    if (!th.skinMode) th.skinMode = 'UNIFIED';
+    if (!AVATAR_THEMES.includes(th)) AVATAR_THEMES.push(th);
     THEME_MAP[th.key] = th;
 
     const costumeEntry = {
       itemId: `${th.key}_costume`,
       themeKey: th.key,
+      charKey: th.charKey,
+      skinMode: th.skinMode,
       themeName: th.name,
-      shortName: th.shortName,
-      themeDesc: th.desc,
-      themeOrder: th.order,
+      shortName: th.shortName || th.name,
+      themeDesc: th.desc || '',
+      themeOrder: th.order || AVATAR_THEMES.length,
       slot: 'costume',
       slotName: '코스튬',
-      rarity: th.rarity,
-      itemName: th.costumeName,
+      rarity: th.rarity || 'COMMON',
+      itemName: th.costumeName || th.name,
       totalPieces: 9
     };
     COSTUMES.push(costumeEntry);
     AVATAR_CATALOG.push(costumeEntry);
     CATALOG_MAP[costumeEntry.itemId] = costumeEntry;
 
-    const bgEntry = {
-      itemId: `${th.key}_bg`,
-      themeKey: th.key,
-      themeName: th.name,
-      shortName: th.bgShort,
-      themeDesc: th.desc,
-      themeOrder: th.order,
-      slot: 'bg',
-      slotName: '배경',
-      rarity: th.rarity,
-      itemName: th.bgName
-    };
-    BACKGROUNDS.push(bgEntry);
-    AVATAR_CATALOG.push(bgEntry);
-    CATALOG_MAP[bgEntry.itemId] = bgEntry;
+    if (th.bgName) {
+      const bgEntry = {
+        itemId: `${th.key}_bg`,
+        themeKey: th.key,
+        themeName: th.name,
+        shortName: th.bgShort || th.bgName,
+        themeDesc: th.desc || '',
+        themeOrder: th.order || AVATAR_THEMES.length,
+        slot: 'bg',
+        slotName: '배경',
+        rarity: th.rarity || 'COMMON',
+        itemName: th.bgName
+      };
+      BACKGROUNDS.push(bgEntry);
+      AVATAR_CATALOG.push(bgEntry);
+      CATALOG_MAP[bgEntry.itemId] = bgEntry;
+    }
 
     for (let p = 1; p <= 9; p++) {
+      const sName = th.shortName || th.name;
       const pieceEntry = {
         itemId: `${th.key}_piece_${p}`,
         themeKey: th.key,
         themeName: th.name,
-        shortName: `${th.shortName} #${p}`,
-        themeOrder: th.order,
+        shortName: `${sName} #${p}`,
+        themeOrder: th.order || AVATAR_THEMES.length,
         slot: 'piece',
         slotName: `조각 ${p}`,
         pieceNo: p,
-        rarity: th.rarity,
-        itemName: `${th.shortName} 조각 ${p}`
+        rarity: th.rarity || 'COMMON',
+        itemName: `${sName} 조각 ${p}`
       };
       PIECES.push(pieceEntry);
       AVATAR_CATALOG.push(pieceEntry);
       CATALOG_MAP[pieceEntry.itemId] = pieceEntry;
     }
-  });
+  }
+
+  AVATAR_THEMES.slice().forEach(registerTheme);
 
   const PART_LAYOUT = {
-    casual_hat:   { x: 72,  y: -58,  w: 420, h: 273 },
+    casual_hat:   { x: 90,  y: -58,  w: 420, h: 273 },
     school_hat:   { x: 100, y: -74,  w: 400, h: 282 },
     camping_hat:  { x: 84,  y: -84,  w: 432, h: 295 },
     cafe_hat:     { x: 104, y: -136, w: 392, h: 337 },
-    knight_hat:   { x: 170, y: -142, w: 264, h: 350, rot: -4 },
+    knight_hat:   { x: 168, y: -142, w: 264, h: 350, rot: -4 },
     seonbi_hat:   { x: 42,  y: -34,  w: 516, h: 500 },
     wizard_hat:   { x: 82,  y: -178, w: 436, h: 387 },
     cyber_hat:    { x: 64,  y: 56,   w: 472, h: 318 },
@@ -149,16 +178,16 @@
     royal_face:   { x: 166, y: 52,  w: 268, h: 262 },
     cosmic_face:  { x: 144, y: 210, w: 312, h: 145 },
 
-    casual_hand:  { x: 432, y: 402, w: 98,  h: 192, rot: -6 },
-    school_hand:  { x: 424, y: 392, w: 128, h: 189, rot: 8 },
-    camping_hand: { x: 426, y: 338, w: 116, h: 259, rot: 14 },
-    cafe_hand:    { x: 438, y: 364, w: 80,  h: 232, rot: 6 },
-    knight_hand:  { x: 434, y: 300, w: 94,  h: 282, rot: 10 },
-    seonbi_hand:  { x: 426, y: 362, w: 114, h: 232, rot: -5 },
-    wizard_hand:  { x: 428, y: 292, w: 110, h: 288, rot: 9,  float: true },
-    cyber_hand:   { x: 452, y: 290, w: 56,  h: 300, rot: 12 },
-    royal_hand:   { x: 430, y: 290, w: 110, h: 286, rot: 10, float: true },
-    cosmic_hand:  { x: 416, y: 292, w: 146, h: 284, rot: 10, float: true }
+    casual_hand:  { x: 421, y: 402, w: 98,  h: 192, rot: -6 },
+    school_hand:  { x: 415, y: 392, w: 128, h: 189, rot: 8 },
+    camping_hand: { x: 424, y: 338, w: 116, h: 259, rot: 14 },
+    cafe_hand:    { x: 386, y: 364, w: 80,  h: 232, rot: 6 },
+    knight_hand:  { x: 418, y: 300, w: 94,  h: 282, rot: 10 },
+    seonbi_hand:  { x: 420, y: 362, w: 114, h: 232, rot: -5 },
+    wizard_hand:  { x: 393, y: 292, w: 110, h: 288, rot: 9 },
+    cyber_hand:   { x: 417, y: 290, w: 56,  h: 300, rot: 12 },
+    royal_hand:   { x: 420, y: 290, w: 110, h: 286, rot: 10 },
+    cosmic_hand:  { x: 376, y: 292, w: 146, h: 284, rot: 10 }
   };
 
   function getAssetUrl(name) {
@@ -166,27 +195,30 @@
   }
 
   function injectAvatarStylesOnce() {
-    if (document.getElementById('mvAvatarPartsV6Style')) return;
+    if (document.getElementById('mvAvatarPartsV7Style')) return;
 
     const defsWrap = document.createElement('div');
-    defsWrap.id = 'mvAvatarPartsV6Defs';
+    defsWrap.id = 'mvAvatarPartsV7Defs';
     defsWrap.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;';
     defsWrap.innerHTML = `
       <svg width="0" height="0" aria-hidden="true">
         <defs>
-          <clipPath id="mvStageRoundClipV6">
+          <clipPath id="mvStageRoundClipV7">
             <rect x="0" y="-185" width="600" height="845" rx="84" ry="84"/>
           </clipPath>
-          <clipPath id="mvMascotHeadSeamlessClipV6">
+          <clipPath id="mvMascotHeadSeamlessClipV7">
             <path d="M 70,-180 H 530 V 324 C 530,353 438,366 300,366 C 162,366 70,353 70,324 Z"/>
           </clipPath>
-          <clipPath id="mvOutfitFrontCollarClipV6">
+          <clipPath id="mvMascotTorsoOnlyClipV7">
+            <path d="M 70,320 C 162,350 438,350 530,320 V 660 H 70 Z"/>
+          </clipPath>
+          <clipPath id="mvOutfitFrontCollarClipV7">
             <path d="M 120,350 Q 300,376 480,350 L 500,520 L 100,520 Z"/>
           </clipPath>
-          <clipPath id="mvOutfitHighFurCollarClipV6">
+          <clipPath id="mvOutfitHighFurCollarClipV7">
             <path d="M 120,340 Q 300,372 480,340 L 500,520 L 100,520 Z"/>
           </clipPath>
-          <radialGradient id="mvDefaultStudioBgV6" cx="50%" cy="38%" r="70%">
+          <radialGradient id="mvDefaultStudioBgV7" cx="50%" cy="38%" r="70%">
             <stop offset="0%" stop-color="#FFFFFF"/>
             <stop offset="72%" stop-color="#FAF9F6"/>
             <stop offset="100%" stop-color="#F3F1EC"/>
@@ -197,34 +229,39 @@
     document.body.appendChild(defsWrap);
 
     const st = document.createElement('style');
-    st.id = 'mvAvatarPartsV6Style';
+    st.id = 'mvAvatarPartsV7Style';
     st.textContent = `
-      @keyframes mvMascotBreathV6 {
-        0%, 100% { transform: translateY(0px); }
-        50% { transform: translateY(-7px); }
+      @keyframes mvFootBreathV7 {
+        0%, 100% { transform: scale(1.008, 0.992); }
+        50%      { transform: scale(0.992, 1.012); }
       }
-      @keyframes mvFloatPropV6 {
-        0%, 100% { transform: translateY(0px) rotate(0deg); }
-        50% { transform: translateY(-11px) rotate(1.5deg); }
+      @keyframes mvHeadGentleNodV7 {
+        0%, 100% { transform: rotate(-1.3deg); }
+        50%      { transform: rotate(1.3deg); }
+      }
+      @keyframes mvHandFollowSwingV7 {
+        0%, 100% { transform: rotate(-2.0deg); }
+        50%      { transform: rotate(2.2deg); }
       }
       .mv-avatar-svg { display: block; user-select: none; -webkit-user-drag: none; }
-      .mv-avatar-svg .mv-anim-bob {
-        animation: mvMascotBreathV6 3.2s ease-in-out infinite;
-        transform-origin: 300px 580px;
+      .mv-avatar-svg .mv-css-foot-breath {
+        animation: mvFootBreathV7 3.2s ease-in-out infinite;
+        transform-origin: 0px 0px;
       }
-      .mv-avatar-svg .mv-float-prop {
-        animation: mvFloatPropV6 2.6s ease-in-out infinite;
-        transform-origin: 480px 440px;
+      .mv-avatar-svg .mv-css-head-nod {
+        animation: mvHeadGentleNodV7 3.6s ease-in-out infinite;
+        transform-origin: 0px 0px;
+      }
+      .mv-avatar-svg .mv-css-hand-swing {
+        animation: mvHandFollowSwingV7 3.2s ease-in-out infinite;
+        transform-origin: 0px 0px;
       }
       .mv-part-img-thumb {
         width: 100%; height: 100%; object-fit: contain; display: block;
         pointer-events: none;
       }
-      .mv-part-img-thumb.bg-cover {
-        object-fit: cover; border-radius: 11px;
-      }
+      .mv-part-img-thumb.bg-cover { object-fit: cover; border-radius: 11px; }
 
-      /* 미니멀 퍼즐 조각 타일 & 무텍스트 3×3 실루엣 퍼즐 보드 */
       .mv-piece-tile-thumb {
         position: relative; border-radius: 10px; overflow: hidden;
         background-color: #FAF9F6;
@@ -241,23 +278,14 @@
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         grid-template-rows: repeat(3, 1fr);
-        gap: 2px;
-        background: #EAE7DF;
-        padding: 2px;
-        border-radius: 13px;
-        overflow: hidden;
-        position: relative;
+        gap: 2px; background: #EAE7DF; padding: 2px;
+        border-radius: 13px; overflow: hidden; position: relative;
       }
-      .mv-puzzle-board-3x3.completed {
-        gap: 0; padding: 0;
-        background: #FFFFFF;
-      }
+      .mv-puzzle-board-3x3.completed { gap: 0; padding: 0; background: #FFFFFF; }
       .mv-puzzle-cell {
         position: relative; width: 100%; height: 100%;
         overflow: hidden; border-radius: 3.5px;
-        background-color: #FAF9F6;
-        background-repeat: no-repeat;
-        background-size: 300% 300%;
+        background-color: #FAF9F6; background-repeat: no-repeat; background-size: 300% 300%;
       }
       .mv-puzzle-board-3x3.completed .mv-puzzle-cell { border-radius: 0; }
       .mv-puzzle-cell.missing {
@@ -275,11 +303,7 @@
     const cy = (p.y + p.h / 2).toFixed(1);
     const rotAttr = p.rot ? ` transform="rotate(${p.rot} ${cx} ${cy})"` : '';
     const clipAttr = extraClipId ? ` clip-path="url(#${extraClipId})"` : '';
-    const imgTag = `<image href="${getAssetUrl(itemId)}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="xMidYMid meet"${rotAttr}${clipAttr}/>`;
-    if (p.float && !extraClipId) {
-      return `<g class="mv-float-prop">${imgTag}</g>`;
-    }
-    return imgTag;
+    return `<image href="${getAssetUrl(itemId)}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="xMidYMid meet"${rotAttr}${clipAttr}/>`;
   }
 
   function resolveEquippedThemeKey(eq) {
@@ -299,18 +323,96 @@
     const hasOutfit = Boolean(outfitId && PART_LAYOUT[outfitId]);
     if (!hasOutfit) {
       return {
-        bodySvg: `<image href="${getAssetUrl(exprKey)}" x="0" y="0" width="600" height="660"/>`,
-        headSvg: '',
+        bodySvg: `<image href="${getAssetUrl(exprKey)}" x="0" y="0" width="600" height="660" clip-path="url(#mvMascotTorsoOnlyClipV7)"/>`,
+        headSvg: `<image href="${getAssetUrl(exprKey)}" x="0" y="0" width="600" height="660" clip-path="url(#mvMascotHeadSeamlessClipV7)"/>`,
         frontCollarSvg: ''
       };
     }
     const p = PART_LAYOUT[outfitId];
-    const collarClip = p.highCollar ? 'mvOutfitHighFurCollarClipV6' : 'mvOutfitFrontCollarClipV6';
+    const collarClip = p.highCollar ? 'mvOutfitHighFurCollarClipV7' : 'mvOutfitFrontCollarClipV7';
     return {
       bodySvg: renderPartImageLayer(outfitId),
-      headSvg: `<image href="${getAssetUrl(exprKey)}" x="0" y="0" width="600" height="660" clip-path="url(#mvMascotHeadSeamlessClipV6)"/>`,
+      headSvg: `<image href="${getAssetUrl(exprKey)}" x="0" y="0" width="600" height="660" clip-path="url(#mvMascotHeadSeamlessClipV7)"/>`,
       frontCollarSvg: renderPartImageLayer(outfitId, collarClip)
     };
+  }
+
+  function renderRiggedFigureSvg(themeKey, exprKey, opts) {
+    injectAvatarStylesOnce();
+    const o = opts || {};
+    const useStudioIds = Boolean(o.studioIds);
+    const cssAnim = Boolean(o.cssAnimate && !useStudioIds);
+
+    const th = themeKey ? THEME_MAP[themeKey] : null;
+    const charMeta = (th && CHARACTER_MAP[th.charKey]) ? CHARACTER_MAP[th.charKey] : CHARACTER_MAP.mochi;
+    const jFoot = charMeta.joints.foot;
+    const jTorso = charMeta.joints.torso;
+    const jNeck = charMeta.joints.neck;
+    const jHand = charMeta.joints.handR;
+
+    const rootAttr = useStudioIds ? ' id="mvRigRoot"' : (cssAnim ? ' class="mv-css-foot-breath"' : '');
+    const torsoAttr = useStudioIds ? ' id="mvRigTorso"' : '';
+    const headAttr = useStudioIds ? ' id="mvRigHead"' : (cssAnim ? ' class="mv-css-head-nod"' : '');
+    const handAttr = useStudioIds ? ' id="mvRigHand"' : (cssAnim ? ' class="mv-css-hand-swing"' : '');
+
+    if (th && th.skinMode === 'UNIFIED') {
+      const unifiedImg = `<image href="${getAssetUrl(themeKey + '_costume')}" x="-17.65" y="-186.18" width="635.29" height="847.35" preserveAspectRatio="none"/>`;
+      return `
+        <g transform="translate(${jFoot.x}, ${jFoot.y})">
+          <g${rootAttr}>
+            <g transform="translate(${-jFoot.x}, ${-jFoot.y})">
+              <g transform="translate(${jTorso.x}, ${jTorso.y})">
+                <g${torsoAttr}>
+                  <g transform="translate(${-jTorso.x}, ${-jTorso.y})">
+                    ${unifiedImg}
+                  </g>
+                </g>
+              </g>
+            </g>
+          </g>
+        </g>
+      `;
+    }
+
+    const outfitId = th ? `${themeKey}_outfit` : '';
+    const sw = renderOutfitSandwichLayers(outfitId, exprKey);
+    const facePropSvg = th ? renderPartImageLayer(`${themeKey}_face`) : '';
+    const hatPropSvg = th ? renderPartImageLayer(`${themeKey}_hat`) : '';
+    const handPropSvg = th ? renderPartImageLayer(`${themeKey}_hand`) : '';
+
+    return `
+      <g transform="translate(${jFoot.x}, ${jFoot.y})">
+        <g${rootAttr}>
+          <g transform="translate(${-jFoot.x}, ${-jFoot.y})">
+            <g transform="translate(${jTorso.x}, ${jTorso.y})">
+              <g${torsoAttr}>
+                <g transform="translate(${-jTorso.x}, ${-jTorso.y})">
+                  ${sw.bodySvg}
+                  <g transform="translate(${jNeck.x}, ${jNeck.y})">
+                    <g${headAttr}>
+                      <g transform="translate(${-jNeck.x}, ${-jNeck.y})">
+                        ${sw.headSvg}
+                        ${facePropSvg}
+                        ${hatPropSvg}
+                      </g>
+                    </g>
+                  </g>
+                  ${sw.frontCollarSvg}
+                  ${handPropSvg ? `
+                  <g transform="translate(${jHand.x}, ${jHand.y})">
+                    <g${handAttr}>
+                      <g transform="translate(${-jHand.x}, ${-jHand.y})">
+                        ${handPropSvg}
+                      </g>
+                    </g>
+                  </g>` : ''}
+                </g>
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+    `;
   }
 
   function renderMadeVocaAvatar(equippedObj, opts) {
@@ -328,46 +430,27 @@
     }
 
     const themeKey = resolveEquippedThemeKey(eq);
-    const bobCls = animate ? ' class="mv-anim-bob"' : '';
 
     let bgLayer = '';
     if (showBg) {
       if (eq.bg && CATALOG_MAP[eq.bg]) {
         bgLayer = `<image href="${getAssetUrl(eq.bg)}" x="0" y="-185" width="600" height="845" preserveAspectRatio="xMidYMid slice"/>`;
       } else {
-        bgLayer = `<rect x="0" y="-185" width="600" height="845" fill="url(#mvDefaultStudioBgV6)"/>`;
+        bgLayer = `<rect x="0" y="-185" width="600" height="845" fill="url(#mvDefaultStudioBgV7)"/>`;
       }
-      bgLayer += `<ellipse cx="298" cy="632" rx="154" ry="22" fill="rgba(25,31,40,0.09)"/>`;
+      bgLayer += `<ellipse cx="298" cy="626" rx="148" ry="20" fill="rgba(25,31,40,0.09)"/>`;
     }
 
-    let figureSvg = '';
-    if (!themeKey) {
-      figureSvg = `<image href="${getAssetUrl(exprKey)}" x="0" y="0" width="600" height="660"/>`;
-    } else if (exprKey === 'expr_default') {
-      figureSvg = `<image href="${getAssetUrl(themeKey + '_costume')}" x="-17.65" y="-186.18" width="635.29" height="847.35" preserveAspectRatio="none"/>`;
-    } else {
-      const sw = renderOutfitSandwichLayers(`${themeKey}_outfit`, exprKey);
-      figureSvg = `
-        ${sw.bodySvg}
-        ${sw.headSvg}
-        ${sw.frontCollarSvg}
-        ${renderPartImageLayer(themeKey + '_face')}
-        ${renderPartImageLayer(themeKey + '_hat')}
-        ${renderPartImageLayer(themeKey + '_hand')}
-      `;
-    }
+    const riggedSvg = renderRiggedFigureSvg(themeKey, exprKey, { cssAnimate: animate, studioIds: false });
 
     return `<svg class="mv-avatar-svg" width="${size}" height="${h}" viewBox="0 -185 600 845" xmlns="http://www.w3.org/2000/svg">
-      <g clip-path="url(#mvStageRoundClipV6)">
+      <g clip-path="url(#mvStageRoundClipV7)">
         ${bgLayer}
-        <g${bobCls}>
-          ${figureSvg}
-        </g>
+        ${riggedSvg}
       </g>
     </svg>`;
   }
 
-  // 글자(#1~#9) 없이 시각적 명암만으로 깔끔하게 보여주는 3×3 퍼즐 보드
   function renderCostumePuzzleBoard(themeKey, ownedPieceNumbers, widthPx) {
     injectAvatarStylesOnce();
     const w = Number(widthPx) || 76;
@@ -423,6 +506,8 @@
   window.MadeVocaAvatar = {
     ASSET_BASE,
     ASSET_VER,
+    CHARACTERS: AVATAR_CHARACTERS,
+    CHARACTER_MAP,
     RARITY_META,
     EXPRESSIONS,
     EXPR_MAP,
@@ -435,11 +520,13 @@
     CATALOG: AVATAR_CATALOG,
     CATALOG_MAP,
     PART_LAYOUT,
+    registerTheme,
     injectStyles: injectAvatarStylesOnce,
     getAssetUrl,
     resolveEquippedThemeKey,
     renderPartImageLayer,
     renderOutfitSandwichLayers,
+    renderRiggedFigureSvg,
     renderPuzzleBoard: renderCostumePuzzleBoard,
     getTarotBackUrl: function () { return getAssetUrl('tarot_back'); },
     getItem: function (id) { return CATALOG_MAP[id] || EXPR_MAP[id] || null; },

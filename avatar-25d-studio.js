@@ -1,14 +1,14 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 웜 미니멀 세라믹 2.5D 스튜디오 뷰어 (avatar-25d-studio.js v3)
-// - #FAF9F6 미색 무대 + #FFFFFF 순백 소프트 세라믹 단상 + #3B82A6 포인트 링으로 디자인 통일
+// 메이드보카 (MadeVoca) 60fps 일체형 관절·탄성 스튜디오 엔진 (avatar-25d-studio.js v4)
+// - 레이어 분리 미끄러짐 전면 제거 -> 단일 본(Bone) 트리 기반 탄성 호흡·고개 회전·점프 물리
 // ============================================================================
 (function () {
   'use strict';
 
   function inject25DStudioStyleOnce() {
-    if (document.getElementById('mv25DStudioStyleV3')) return;
+    if (document.getElementById('mv25DStudioStyleV4')) return;
     const st = document.createElement('style');
-    st.id = 'mv25DStudioStyleV3';
+    st.id = 'mv25DStudioStyleV4';
     st.textContent = `
       .mv-25d-root {
         position: relative; width: 100%; height: 100%;
@@ -47,7 +47,6 @@
         will-change: transform;
       }
 
-      /* 메이드보카 웜 미니멀 세라믹 단상 (#FFFFFF + #3B82A6 링) */
       .mv-25d-pedestal-wrap {
         position: absolute; left: 50%; bottom: 18px;
         width: 214px; height: 46px;
@@ -71,24 +70,17 @@
         position: absolute; left: 50%; bottom: 16px;
         width: 132px; height: 18px; border-radius: 50%;
         transform: translateX(-50%);
-        background: radial-gradient(ellipse at center, rgba(25, 31, 40, 0.16) 0%, rgba(25, 31, 40, 0.05) 58%, transparent 100%);
-        will-change: transform;
+        background: radial-gradient(ellipse at center, rgba(25, 31, 40, 0.17) 0%, rgba(25, 31, 40, 0.05) 58%, transparent 100%);
+        will-change: transform, opacity;
       }
 
-      .mv-25d-mascot-bounce {
-        position: absolute; inset: 0;
-        transform-origin: 50% 84%;
-        will-change: transform;
-      }
-      .mv-25d-svg-plane {
+      .mv-25d-svg-stage {
         position: absolute; left: 50%; top: 47%;
         width: 276px; height: 388px;
         margin-left: -138px; margin-top: -194px;
         overflow: visible; pointer-events: none;
-        will-change: transform;
-      }
-      .mv-25d-svg-plane.drop-soft {
         filter: drop-shadow(0 8px 18px rgba(25, 31, 40, 0.09));
+        will-change: transform;
       }
 
       .mv-25d-fx-canvas {
@@ -127,11 +119,7 @@
             <div class="mv-25d-contact-shadow" id="mv25dShadow"></div>
           </div>
 
-          <div class="mv-25d-mascot-bounce" id="mv25dBounceWrap">
-            <svg class="mv-25d-svg-plane drop-soft" id="mv25dPlaneMain" viewBox="0 -185 600 845" xmlns="http://www.w3.org/2000/svg"></svg>
-            <svg class="mv-25d-svg-plane" id="mv25dPlaneHead" viewBox="0 -185 600 845" xmlns="http://www.w3.org/2000/svg"></svg>
-            <svg class="mv-25d-svg-plane" id="mv25dPlaneFront" viewBox="0 -185 600 845" xmlns="http://www.w3.org/2000/svg"></svg>
-          </div>
+          <svg class="mv-25d-svg-stage" id="mv25dUnifiedStage" viewBox="0 -185 600 845" xmlns="http://www.w3.org/2000/svg"></svg>
         </div>
       </div>
 
@@ -144,12 +132,14 @@
     const tiltCard = root.querySelector('#mv25dTiltCard');
     const pedestal = root.querySelector('#mv25dPedestal');
     const shadowEl = root.querySelector('#mv25dShadow');
-    const bounceWrap = root.querySelector('#mv25dBounceWrap');
-    const planeMain = root.querySelector('#mv25dPlaneMain');
-    const planeHead = root.querySelector('#mv25dPlaneHead');
-    const planeFront = root.querySelector('#mv25dPlaneFront');
+    const svgStage = root.querySelector('#mv25dUnifiedStage');
     const fxCanvas = root.querySelector('#mv25dFxCanvas');
     const fctx = fxCanvas.getContext('2d');
+
+    let rigRootEl = null;
+    let rigTorsoEl = null;
+    let rigHeadEl = null;
+    let rigHandEl = null;
 
     let disposed = false;
     let rafId = null;
@@ -213,7 +203,7 @@
       }
     }
 
-    function renderArtworkPlanes() {
+    function renderRiggedCharacter() {
       if (!eng) return;
       const eq = state.equipped || {};
       const showWearables = !state.hideClothes;
@@ -235,23 +225,16 @@
         ? eng.resolveEquippedThemeKey(eq)
         : '';
 
-      if (!themeKey) {
-        planeMain.innerHTML = `<image href="${eng.getAssetUrl(exprKey)}" x="0" y="0" width="600" height="660"/>`;
-        planeHead.innerHTML = '';
-        planeFront.innerHTML = '';
-      } else if (exprKey === 'expr_default') {
-        planeMain.innerHTML = `<image href="${eng.getAssetUrl(themeKey + '_costume')}" x="-17.65" y="-186.18" width="635.29" height="847.35" preserveAspectRatio="none"/>`;
-        planeHead.innerHTML = '';
-        planeFront.innerHTML = '';
+      if (typeof eng.renderRiggedFigureSvg === 'function') {
+        svgStage.innerHTML = eng.renderRiggedFigureSvg(themeKey, exprKey, { studioIds: true });
       } else {
-        const sw = eng.renderOutfitSandwichLayers(`${themeKey}_outfit`, exprKey);
-        planeMain.innerHTML = sw.bodySvg;
-        planeHead.innerHTML = sw.headSvg + sw.frontCollarSvg;
-        planeFront.innerHTML =
-          eng.renderPartImageLayer(`${themeKey}_face`) +
-          eng.renderPartImageLayer(`${themeKey}_hat`) +
-          eng.renderPartImageLayer(`${themeKey}_hand`);
+        svgStage.innerHTML = `<image href="${eng.getAssetUrl(exprKey)}" x="0" y="0" width="600" height="660"/>`;
       }
+
+      rigRootEl = svgStage.querySelector('#mvRigRoot');
+      rigTorsoEl = svgStage.querySelector('#mvRigTorso');
+      rigHeadEl = svgStage.querySelector('#mvRigHead');
+      rigHandEl = svgStage.querySelector('#mvRigHand');
     }
 
     const activePts = new Map();
@@ -294,14 +277,14 @@
       if (state.isDragging && activePts.size === 1) {
         const dxTotal = (e.clientX - state.startX) / Math.max(120, rect.width * 0.42);
         const dyTotal = (e.clientY - state.startY) / Math.max(120, rect.height * 0.42);
-        state.targetTiltX = Math.max(-1.1, Math.min(1.1, dxTotal));
-        state.targetTiltY = Math.max(-0.8, Math.min(0.8, dyTotal));
+        state.targetTiltX = Math.max(-1.0, Math.min(1.0, dxTotal));
+        state.targetTiltY = Math.max(-0.75, Math.min(0.75, dyTotal));
 
         const stepMove = Math.hypot(e.clientX - state.lastX, e.clientY - state.lastY);
         state.lastX = e.clientX;
         state.lastY = e.clientY;
 
-        if (stepMove > 5) {
+        if (stepMove > 6) {
           spawnSparkles(e.clientX - rect.left, e.clientY - rect.top, 1);
         }
       }
@@ -320,7 +303,7 @@
           if (moved < 9 && elapsed < 300) {
             const rect = root.getBoundingClientRect();
             triggerReaction('HAPPY');
-            spawnSparkles(e.clientX - rect.left, e.clientY - rect.top, 8);
+            spawnSparkles(e.clientX - rect.left, e.clientY - rect.top, 9);
             if (typeof window.triggerHaptic === 'function') window.triggerHaptic(12);
           }
           downRecord = null;
@@ -338,7 +321,7 @@
     function updateEquipped(nextEquipped, opts) {
       const o = opts || {};
       state.equipped = { ...(nextEquipped || {}) };
-      renderArtworkPlanes();
+      renderRiggedCharacter();
       if (o.celebrate) {
         triggerReaction('EQUIP');
         const w = fxCanvas.width || 320;
@@ -357,11 +340,11 @@
     function triggerReaction(kind) {
       state.bounceStartAt = performance.now();
       state.happyTempUntil = performance.now() + 1050;
-      if (kind === 'SPIN') state.velTiltX = 0.22;
-      renderArtworkPlanes();
+      if (kind === 'SPIN') state.velTiltX = 0.20;
+      renderRiggedCharacter();
       setTimeout(() => {
         if (!disposed && performance.now() >= state.happyTempUntil - 20) {
-          renderArtworkPlanes();
+          renderRiggedCharacter();
         }
       }, 1080);
     }
@@ -382,8 +365,8 @@
       state.curTiltX += state.velTiltX;
       state.curTiltY += state.velTiltY;
 
-      const idleX = state.isDragging ? 0 : Math.sin(sec * 1.3) * 0.035;
-      const idleY = state.isDragging ? 0 : Math.cos(sec * 1.0) * 0.024;
+      const idleX = state.isDragging ? 0 : Math.sin(sec * 1.25) * 0.03;
+      const idleY = state.isDragging ? 0 : Math.cos(sec * 0.95) * 0.02;
       const tx = state.curTiltX + idleX;
       const ty = state.curTiltY + idleY;
 
@@ -394,36 +377,81 @@
 
       camRig.style.transform = `translate3d(0px, ${state.camCurPanY.toFixed(2)}px, 0px) scale(${state.camCurScale.toFixed(4)})`;
 
-      const rotYDeg = (tx * 15.5).toFixed(2);
-      const rotXDeg = (-ty * 9.5).toFixed(2);
+      const rotYDeg = (tx * 13.5).toFixed(2);
+      const rotXDeg = (-ty * 8.5).toFixed(2);
       tiltCard.style.transform = `rotateX(${rotXDeg}deg) rotateY(${rotYDeg}deg)`;
 
       bgPlane.style.transform = `translate3d(${(-tx * 16).toFixed(1)}px, ${(-ty * 10).toFixed(1)}px, 0px) scale(1.08)`;
-      pedestal.style.transform = `translate3d(calc(-50% + ${(tx * 4).toFixed(1)}px), ${(ty * 2.5).toFixed(1)}px, 0px)`;
-      shadowEl.style.transform = `translate3d(calc(-50% + ${(-tx * 7).toFixed(1)}px), 0px, 0px) scale(${(1 - Math.abs(tx) * 0.05).toFixed(3)})`;
+      pedestal.style.transform = `translate3d(calc(-50% + ${(tx * 3.5).toFixed(1)}px), ${(ty * 2.2).toFixed(1)}px, 0px)`;
+      svgStage.style.transform = `translate3d(${(tx * 7.5).toFixed(1)}px, ${(ty * 4.5).toFixed(1)}px, 18px)`;
 
-      const gazeFactor = state.lookAtMe ? 0.6 : 1.0;
-      planeMain.style.transform = `translate3d(${(tx * 9 * gazeFactor).toFixed(1)}px, ${(ty * 5.5 * gazeFactor).toFixed(1)}px, 14px)`;
-      planeHead.style.transform = `translate3d(${(tx * 12 * gazeFactor).toFixed(1)}px, ${(ty * 7 * gazeFactor).toFixed(1)}px, 20px)`;
-      planeFront.style.transform = `translate3d(${(tx * 16 * gazeFactor).toFixed(1)}px, ${(ty * 9 * gazeFactor).toFixed(1)}px, 26px)`;
+      // 1) 발바닥(298,620) 기준 탄성 호흡 Squash & Stretch + 터치 점프 물리
+      const breathWave = Math.sin(sec * 2.15);
+      const breathSX = 1 - breathWave * 0.011;
+      const breathSY = 1 + breathWave * 0.013;
 
-      const breathY = Math.sin(sec * 2.2) * -3.8;
-      const breathSX = 1 - Math.sin(sec * 2.2) * 0.008;
-      const breathSY = 1 + Math.sin(sec * 2.2) * 0.011;
-
+      let jumpY = 0;
       let jellySX = 1;
       let jellySY = 1;
-      let jumpY = 0;
-      const elapsedBounce = (now - state.bounceStartAt) / 1000;
-      if (state.bounceStartAt > 0 && elapsedBounce >= 0 && elapsedBounce < 0.58) {
-        const p = elapsedBounce / 0.58;
-        const wave = Math.sin(p * Math.PI * 2.4) * Math.exp(-p * 3.8);
-        jellySX = 1 + wave * 0.075;
-        jellySY = 1 - wave * 0.075;
-        jumpY = -Math.sin(p * Math.PI) * 14;
+      let cheerNodDeg = 0;
+      let cheerWaveDeg = 0;
+
+      const elapsed = (now - state.bounceStartAt) / 1000;
+      if (state.bounceStartAt > 0 && elapsed >= 0 && elapsed < 0.68) {
+        if (elapsed < 0.09) {
+          const p = elapsed / 0.09;
+          jellySX = 1 + 0.065 * p;
+          jellySY = 1 - 0.065 * p;
+        } else if (elapsed < 0.38) {
+          const p = (elapsed - 0.09) / 0.29;
+          const arc = Math.sin(p * Math.PI);
+          jumpY = -arc * 28;
+          jellySX = 1 - arc * 0.045;
+          jellySY = 1 + arc * 0.055;
+          cheerNodDeg = -arc * 4.5;
+          cheerWaveDeg = arc * 13.0;
+        } else {
+          const p = (elapsed - 0.38) / 0.30;
+          const damp = Math.sin(p * Math.PI * 2.2) * Math.exp(-p * 4.2);
+          jellySX = 1 + damp * 0.06;
+          jellySY = 1 - damp * 0.06;
+          cheerNodDeg = damp * 3.0;
+          cheerWaveDeg = damp * 5.0;
+        }
       }
 
-      bounceWrap.style.transform = `translate3d(0px, ${(breathY + jumpY).toFixed(2)}px, 0px) scale(${(breathSX * jellySX).toFixed(4)}, ${(breathSY * jellySY).toFixed(4)})`;
+      const finalSX = (breathSX * jellySX).toFixed(4);
+      const finalSY = (breathSY * jellySY).toFixed(4);
+
+      if (rigRootEl) {
+        rigRootEl.setAttribute('transform', `translate(0, ${jumpY.toFixed(2)}) scale(${finalSX}, ${finalSY})`);
+      }
+
+      // 2) 몸통(298,530) 진자 스웨이
+      const torsoSwayDeg = Math.sin(sec * 1.1) * 0.85 + tx * 2.8;
+      if (rigTorsoEl) {
+        rigTorsoEl.setAttribute('transform', `rotate(${torsoSwayDeg.toFixed(2)})`);
+      }
+
+      // 3) 목 관절(298,362) 고개 까딱임 (머리 + 표정 + 안경 + 모자 한 몸 회전)
+      const gazeTilt = state.lookAtMe ? (tx * 3.8) : 0;
+      const headRotDeg = Math.sin(sec * 1.65 + 0.4) * 1.55 + gazeTilt + cheerNodDeg;
+      if (rigHeadEl) {
+        rigHeadEl.setAttribute('transform', `rotate(${headRotDeg.toFixed(2)})`);
+      }
+
+      // 4) 오른손 관절(412,468) 손목 스윙
+      const handRotDeg = Math.sin(sec * 2.15 - 0.65) * 2.5 + cheerWaveDeg - tx * 2.2;
+      if (rigHandEl) {
+        rigHandEl.setAttribute('transform', `rotate(${handRotDeg.toFixed(2)})`);
+      }
+
+      // 5) 바닥 그림자 점프·탄성 연동
+      const jumpRatio = Math.min(1, Math.abs(jumpY) / 28);
+      const shadowScale = ((1 - jumpRatio * 0.26) * Number(finalSX) * (1 - Math.abs(tx) * 0.04)).toFixed(3);
+      const shadowAlpha = (1 - jumpRatio * 0.42).toFixed(2);
+      shadowEl.style.transform = `translate3d(calc(-50% + ${(-tx * 6).toFixed(1)}px), 0px, 0px) scale(${shadowScale})`;
+      shadowEl.style.opacity = shadowAlpha;
 
       fctx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
       for (let j = burstSparks.length - 1; j >= 0; j--) {
@@ -455,7 +483,7 @@
       fctx.globalAlpha = 1;
     }
 
-    renderArtworkPlanes();
+    renderRiggedCharacter();
     rafId = requestAnimationFrame(tick);
 
     return {
@@ -469,7 +497,7 @@
       getLookAtMe: function () { return state.lookAtMe; },
       setHideClothes: function (flag) {
         state.hideClothes = Boolean(flag);
-        renderArtworkPlanes();
+        renderRiggedCharacter();
         return state.hideClothes;
       },
       getHideClothes: function () { return state.hideClothes; },
