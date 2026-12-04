@@ -1,5 +1,5 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 3파츠 자유 조합 & 인형탈·사이드소품 코어 (avatar-parts.js v13)
+// 메이드보카 (MadeVoca) 3파츠 자유 조합 & 인형탈·사이드소품 코어 (avatar-parts.js v14)
 // - 소환 30종: 10대 테마 × [모자(hat) · 의상(outfit) · 소품(hand)] 자유 코디 조합
 // - 의상 4모드 지원:
 //     1) OVER_NECK   : 후드·망토·교복 등 옷깃 잘림 0% 전면 감싸기 (신규 표준)
@@ -14,7 +14,7 @@
   'use strict';
 
   const ASSET_BASE = './assets/avatar/';
-  const ASSET_VER = '?v=20261204_hat22';
+  const ASSET_VER = '?v=20261204_set24';
 
   const AVATAR_CHARACTERS = [
     {
@@ -217,8 +217,8 @@
 
   const PART_LAYOUT = {
     casual_hat:   { x: 94.2, y: -55.5, w: 367.8, h: 219.5 },
-    school_hat:   { x: 100, y: -74,  w: 400, h: 282 },
-    camping_hat:  { x: 84,  y: -84,  w: 432, h: 295 },
+    school_hat:   { x: 118.0, y: -49.0, w: 386.0, h: 228.2 },
+    camping_hat:  { x: 78.0, y: -56.0, w: 446.0, h: 257.9 },
     cafe_hat:     { x: 104, y: -136, w: 392, h: 337 },
     knight_hat:   { x: 168, y: -142, w: 264, h: 350, rot: -4 },
     seonbi_hat:   { x: 42,  y: -34,  w: 516, h: 500 },
@@ -228,8 +228,8 @@
     cosmic_hat:   { x: 108, y: -38,  w: 384, h: 290 },
 
     casual_outfit:  { x: 142.1, y: 334.6, w: 308.0, h: 290.8, layer: 'OVER_NECK' },
-    school_outfit:  { x: 150, y: 330, w: 292, h: 314 },
-    camping_outfit: { x: 139, y: 326, w: 314, h: 315 },
+    school_outfit:  { x: 144.8, y: 353.0, w: 302.5, h: 271.0, layer: 'OVER_NECK' },
+    camping_outfit: { x: 142.5, y: 345.0, w: 310.0, h: 279.5, layer: 'OVER_NECK' },
     cafe_outfit:    { x: 155, y: 332, w: 282, h: 313 },
     knight_outfit:  { x: 149, y: 324, w: 296, h: 320 },
     seonbi_outfit:  { x: 146, y: 330, w: 300, h: 320 },
@@ -239,8 +239,8 @@
     cosmic_outfit:  { x: 148, y: 328, w: 296, h: 322 },
 
     casual_hand:  { x: 446.4, y: 449.0, w: 99.1, h: 172.0, grounded: true },
-    school_hand:  { x: 415, y: 392, w: 128, h: 189, rot: 8 },
-    camping_hand: { x: 424, y: 338, w: 116, h: 259, rot: 14 },
+    school_hand:  { x: 432.0, y: 493.7, w: 144.0, h: 128.3, grounded: true },
+    camping_hand: { x: 428.0, y: 456.0, w: 148.0, h: 166.0, grounded: true },
     cafe_hand:    { x: 386, y: 364, w: 80,  h: 232, rot: 6 },
     knight_hand:  { x: 418, y: 300, w: 94,  h: 282, rot: 10 },
     seonbi_hand:  { x: 420, y: 362, w: 114, h: 232, rot: -5 },
@@ -276,7 +276,7 @@
             <path d="M 70,-180 H 530 V 324 C 530,353 438,366 300,366 C 162,366 70,353 70,324 Z"/>
           </clipPath>
           <clipPath id="mvMascotUpperWithBibClipV12">
-            <path d="M 70,-180 H 530 V 356 C 530,366 440,368 386,370 L 388,434 Q 298,455 208,434 L 210,370 C 160,368 70,366 70,356 Z"/>
+            <path d="M 50,-180 H 550 V 374 L 386,375 L 364,418 Q 298,434 232,418 L 208,367 L 50,365 Z"/>
           </clipPath>
           <clipPath id="mvMascotInnerFaceDefaultV12">
             <ellipse cx="298" cy="242" rx="160" ry="120"/>
@@ -470,7 +470,7 @@
       // 신규 표준 의상: 머리+브이넥 피부를 단일 클립 1장으로 통합하고 의상과 일체화 -> 분리·옷깃 미끄러짐 0%!
       torsoChildrenSvg = `
         <g${headAttr}>
-          <path d="M 210,340 H 386 L 388,434 Q 298,455 208,434 Z" fill="#FEF0D7"/>
+          <path d="M 208,346 H 386 L 364,418 Q 298,434 232,418 Z" fill="#FDEED6"/>
           <image href="${getAssetUrl(resolvedExpr)}" x="0" y="0" width="600" height="660" clip-path="url(#mvMascotUpperWithBibClipV12)"/>
           ${hatPropSvg}
           ${renderPartImageLayer(outfitId)}
