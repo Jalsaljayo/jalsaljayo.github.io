@@ -1,5 +1,5 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 60fps 3파츠 · 인형탈 · 바닥소품 스튜디오 엔진 (avatar-25d-studio.js v7)
+// 메이드보카 (MadeVoca) 60fps 3파츠 · 인형탈 · 바닥소품 스튜디오 엔진 (avatar-25d-studio.js v8)
 // - 모자(HAT) · 의상(OUTFIT) · 소품(HAND) · 배경(BG) · 표정(HEAD) 카메라 포커스 지원
 // - 인형탈(ONESIE_FACE) 착용 시 목 회전 자동 잠금(얼굴 구멍 어긋남 0%)
 // - 바닥 세우기형 소품(#mvRigFloorProp) 단상 착지 진동(통! 들썩임) 물리 연동
@@ -448,23 +448,14 @@
         rigRootEl.setAttribute('transform', `translate(0, ${jumpY.toFixed(2)}) scale(${finalSX}, ${finalSY})`);
       }
 
-      // 2) 몸통(298,530) 진자 스웨이
-      const torsoSwayDeg = Math.sin(sec * 1.1) * 0.85 + tx * 2.8;
+      // 2) 일체형 모찌 전신(298,608 발목 축) 탄성 스웨이 & 드래그 시선 기울기 (목 절단 회전 원천 제거 -> 머리·몸통 분리 0%!)
+      const gazeLean = state.lookAtMe ? (tx * 3.2) : (tx * 1.8);
+      const torsoSwayDeg = Math.sin(sec * 1.35) * 0.92 + gazeLean + cheerNodDeg * 0.42;
       if (rigTorsoEl) {
         rigTorsoEl.setAttribute('transform', `rotate(${torsoSwayDeg.toFixed(2)})`);
       }
-
-      // 3) 목·머리(298,362) 고개 까딱임 (인형탈은 회전 잠금, 후드·하이넥 OVER_NECK은 턱선 미끄러짐 방지를 위해 0.32배 소프트 연동)
-      const gazeTilt = state.lookAtMe ? (tx * 3.8) : 0;
-      const headRotDeg = Math.sin(sec * 1.65 + 0.4) * 1.55 + gazeTilt + cheerNodDeg;
       if (rigHeadEl) {
-        if (rigHeadEl.getAttribute('data-lock-rot') === '1') {
-          rigHeadEl.removeAttribute('transform');
-        } else if (rigHeadEl.getAttribute('data-collar-hug') === '1') {
-          rigHeadEl.setAttribute('transform', `rotate(${(headRotDeg * 0.32).toFixed(2)})`);
-        } else {
-          rigHeadEl.setAttribute('transform', `rotate(${headRotDeg.toFixed(2)})`);
-        }
+        rigHeadEl.removeAttribute('transform');
       }
 
       // 4-A) 구버전 손 부착형 소품 스윙
