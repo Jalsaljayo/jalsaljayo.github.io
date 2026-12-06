@@ -80,7 +80,7 @@
       const xpNextEl = document.getElementById('xpNextText');
       if (xpNextEl) {
         const m = xpNextEl.innerText.match(/(\d+)\s*XP/);
-        if (m) xpNextEl.innerText = `다음 레벨 -${m[1]} XP`;
+        if (m) xpNextEl.innerText = `다음 레벨까지 ${m[1]} XP`;
       }
 
       // 3단계 벤토 위젯 실시간 동기화
@@ -1247,5 +1247,262 @@
     document.addEventListener('DOMContentLoaded', initMinimalAllSteps);
   } else {
     initMinimalAllSteps();
+  }
+})();
+
+
+// ============================================================================
+// [v30 QA 통합 패치 · UI/모달/수식/커스텀 삭제창] BUG-07, BUG-10, BUG-11, BUG-14, BUG-15
+// ============================================================================
+(function () {
+  'use strict';
+
+  const CLEAN_CLOSE_SVG =
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+
+  function injectQaUiStyles() {
+    if (document.getElementById('mvQaUiStyleV30')) return;
+    const st = document.createElement('style');
+    st.id = 'mvQaUiStyleV30';
+    st.textContent = `
+      /* [BUG-10] 40자 장문 단어 오버플로우 및 우측 버튼 잘림 완벽 방지 */
+      .mv-sum-head {
+        align-items: flex-start !important;
+        gap: 10px !important;
+      }
+      .mv-sum-word {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
+        line-height: 1.35 !important;
+      }
+      .mv-icon-actions {
+        flex-shrink: 0 !important;
+        margin-top: 2px;
+      }
+
+      /* [BUG-14] 모든 바텀시트 뷰포트 하단 잘림 방지 및 안전 여백 확보 */
+      .modal-overlay {
+        z-index: 670 !important;
+      }
+      .bottom-sheet {
+        max-height: 82vh !important;
+        max-height: 82dvh !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: calc(34px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+
+      /* [BUG-07] 깨짐 없는 SVG 닫기 버튼 */
+      .mv-clean-close-btn {
+        width: 34px !important;
+        height: 34px !important;
+        border-radius: 10px !important;
+        border: none !important;
+        background: var(--surface-muted, #F3F1EC) !important;
+        color: var(--text-sub, #6B7684) !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        cursor: pointer !important;
+        padding: 0 !important;
+        flex-shrink: 0 !important;
+      }
+      .mv-clean-close-btn:active {
+        background: #E2E8F0 !important;
+        color: var(--text-main, #191F28) !important;
+      }
+
+      /* 10문제 완주 결과 요약 배너 */
+      .mv-quiz-summary-strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin: 10px 0 14px;
+        padding: 12px 10px;
+        border-radius: 14px;
+        background: var(--surface-muted, #F3F1EC);
+      }
+      .mv-quiz-sum-cell { text-align: center; }
+      .mv-quiz-sum-val { font-size: 16px; font-weight: 800; color: var(--primary-dark, #2C6786); }
+      .mv-quiz-sum-lbl { font-size: 11px; font-weight: 600; color: var(--text-muted, #8B95A1); margin-top: 2px; }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function upgradeBrokenCloseButtons() {
+    const skipOpenBtn = document.getElementById('btnSkipOpening');
+    if (skipOpenBtn && !skipOpenBtn.dataset.qaIconFixed) {
+      skipOpenBtn.dataset.qaIconFixed = '1';
+      skipOpenBtn.style.display = 'inline-flex';
+      skipOpenBtn.style.alignItems = 'center';
+      skipOpenBtn.style.gap = '4px';
+      skipOpenBtn.innerHTML = `<span>건너뛰기</span>${CLEAN_CLOSE_SVG}`;
+    }
+
+    const buttons = document.querySelectorAll('.modal-overlay button');
+    buttons.forEach((btn) => {
+      const txt = (btn.textContent || '').trim();
+      if (txt === '✕' || txt === '×' || txt === 'X') {
+        if (btn.closest('.wrong-note-item')) {
+          btn.innerHTML = CLEAN_CLOSE_SVG;
+          return;
+        }
+        btn.classList.add('mv-clean-close-btn');
+        btn.innerHTML = CLEAN_CLOSE_SVG;
+        btn.setAttribute('aria-label', '닫기');
+
+        if (!btn.dataset.qaCloseBound) {
+          btn.dataset.qaCloseBound = '1';
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            const parentModal = btn.closest('.modal-overlay');
+            if (parentModal && parentModal.id !== 'firstProfileModal') {
+              if (parentModal.id === 'poemCameraModal' && typeof window.closePoemCameraModal === 'function') {
+                window.closePoemCameraModal();
+              } else {
+                parentModal.classList.remove('open');
+              }
+            }
+          });
+        }
+      }
+    });
+  }
+
+  // [BUG-15] 브라우저 기본 confirm 대신 인앱 웹뷰 100% 호환 커스텀 삭제 확인 바텀시트
+  let pendingConfirmAction = null;
+  function openCustomDeleteSheet(wordTitle, onConfirmFn) {
+    let modal = document.getElementById('mvCustomConfirmModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.className = 'modal-overlay';
+      modal.id = 'mvCustomConfirmModal';
+      modal.onclick = function (e) { if (e.target === modal) modal.classList.remove('open'); };
+      modal.innerHTML = `
+        <div class="bottom-sheet">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div style="font-size:17px; font-weight:800; color:var(--text-main);">단어 삭제</div>
+            <button type="button" class="mv-clean-close-btn" onclick="document.getElementById('mvCustomConfirmModal').classList.remove('open')">${CLEAN_CLOSE_SVG}</button>
+          </div>
+          <div id="mvCustomConfirmDesc" style="font-size:13.5px; color:var(--text-sub); line-height:1.55; margin-bottom:18px;"></div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="action-btn" style="background:var(--surface-muted); color:var(--text-main); width:42%;" onclick="document.getElementById('mvCustomConfirmModal').classList.remove('open')">취소</button>
+            <button type="button" id="mvBtnExecConfirmDel" class="action-btn" style="background:#DC2626; color:#FFFFFF; flex:1;">삭제하기</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      document.getElementById('mvBtnExecConfirmDel').onclick = function () {
+        modal.classList.remove('open');
+        if (typeof pendingConfirmAction === 'function') {
+          const fn = pendingConfirmAction;
+          pendingConfirmAction = null;
+          fn();
+        }
+      };
+    }
+    pendingConfirmAction = onConfirmFn;
+    const descEl = document.getElementById('mvCustomConfirmDesc');
+    if (descEl) descEl.textContent = `'${wordTitle}' 단어를 단어장에서 삭제할까요? 삭제한 단어는 되돌릴 수 없습니다.`;
+    modal.classList.add('open');
+  }
+
+  function patchQuizSummaryAndDeleteModals() {
+    if (typeof window.generateQuiz === 'function' && !window.generateQuiz.__qaSumFixed) {
+      const prevGen = window.generateQuiz;
+      window.generateQuiz = function () {
+        const r = prevGen.apply(this, arguments);
+        const limitArea = document.getElementById('quizLimitArea');
+        if (limitArea && limitArea.style.display !== 'none' && typeof dailyQuizCache !== 'undefined' && dailyQuizCache) {
+          const used = Math.max(1, Number(dailyQuizCache.used) || 10);
+          const corr = Math.min(used, Math.max(0, Number(dailyQuizCache.correctToday) || 0));
+          const acc = Math.round((corr / used) * 100);
+          const maxCombo = Math.max(Number(dailyQuizCache.maxCombo) || 0, Number(dailyQuizCache.combo) || 0);
+
+          let sumStrip = document.getElementById('mvQuizSummaryStrip');
+          if (!sumStrip) {
+            sumStrip = document.createElement('div');
+            sumStrip.id = 'mvQuizSummaryStrip';
+            sumStrip.className = 'mv-quiz-summary-strip';
+            const lDesc = document.getElementById('limitDesc');
+            if (lDesc && lDesc.parentNode) {
+              lDesc.parentNode.insertBefore(sumStrip, lDesc);
+            }
+          }
+          sumStrip.innerHTML = `
+            <div class="mv-quiz-sum-cell">
+              <div class="mv-quiz-sum-val">${corr} / ${used}</div>
+              <div class="mv-quiz-sum-lbl">오늘 정답</div>
+            </div>
+            <div class="mv-quiz-sum-cell">
+              <div class="mv-quiz-sum-val">${acc}%</div>
+              <div class="mv-quiz-sum-lbl">정답률</div>
+            </div>
+            <div class="mv-quiz-sum-cell">
+              <div class="mv-quiz-sum-val">${maxCombo}콤보</div>
+              <div class="mv-quiz-sum-lbl">최고 연속</div>
+            </div>
+          `;
+        }
+        return r;
+      };
+      window.generateQuiz.__qaSumFixed = true;
+    }
+
+    // 단어 점 3개(...) 삭제 & 상세 화면 삭제를 커스텀 바텀시트로 교체
+    window.deleteWordFromDotMenu = function () {
+      const target = (typeof myWords !== 'undefined' ? myWords : []).find((w) => w.id === dotMenuTargetWordId);
+      if (!target) return;
+      closeWordDotMenu();
+      openCustomDeleteSheet(target.word, async () => {
+        myWords = myWords.filter((w) => w.id !== target.id);
+        if (wordGroupMap[target.id]) {
+          delete wordGroupMap[target.id];
+          saveUserGroupsAndMap();
+        }
+        renderMyList();
+        await sb.from('words').delete().eq('id', target.id);
+        showToast('단어가 삭제되었습니다.');
+      });
+    };
+
+    window.doDelete = function () {
+      if (typeof curItem === 'undefined' || !curItem) return;
+      const target = curItem;
+      openCustomDeleteSheet(target.word, async () => {
+        myWords = myWords.filter((w) => w.id !== target.id);
+        if (wordGroupMap[target.id]) {
+          delete wordGroupMap[target.id];
+          saveUserGroupsAndMap();
+        }
+        goToList();
+        await sb.from('words').delete().eq('id', target.id);
+        showToast('단어가 삭제되었습니다.');
+      });
+    };
+  }
+
+  function initQaUiPatch() {
+    injectQaUiStyles();
+    upgradeBrokenCloseButtons();
+    patchQuizSummaryAndDeleteModals();
+
+    const obs = new MutationObserver((mutations) => {
+      for (let i = 0; i < mutations.length; i++) {
+        if (mutations[i].addedNodes && mutations[i].addedNodes.length > 0) {
+          upgradeBrokenCloseButtons();
+          break;
+        }
+      }
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initQaUiPatch);
+  } else {
+    initQaUiPatch();
   }
 })();

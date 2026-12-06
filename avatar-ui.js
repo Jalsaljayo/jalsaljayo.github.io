@@ -594,11 +594,12 @@
 
     const modal = document.getElementById('mvAvatarStudioModal');
     if (modal) modal.classList.add('open');
+    document.body.classList.add('mv-studio-open');
 
     await syncAvatarStateFromServer(false);
     renderStudioActivePane();
 
-    if (avatarState.activeMode !== 'ROULETTE') {
+    {
       const api = await ensureStudioSceneMounted();
       if (api) {
         api.resize();
@@ -617,6 +618,7 @@
     }
     const modal = document.getElementById('mvAvatarStudioModal');
     if (modal) modal.classList.remove('open');
+    document.body.classList.remove('mv-studio-open');
     refreshAllAvatarWidgets();
   };
 
@@ -636,7 +638,7 @@
 
     renderStudioActivePane();
 
-    if (nextMode !== 'ROULETTE') {
+    {
       const api = await ensureStudioSceneMounted();
       if (api) {
         setTimeout(() => {
@@ -1053,8 +1055,16 @@
 
   window.resetAllAvatarParts = async function () {
     avatarState.previewEquipped = null;
+    if (avatarState.studio25d && typeof avatarState.studio25d.setHideClothes === 'function') {
+      avatarState.studio25d.setHideClothes(false);
+    }
     playAtelierChime('EQUIP');
-    await persistEquippedToServer({ expr: 'expr_default' }, '', false);
+    await persistEquippedToServer({ expr: 'expr_default' }, '기본 모습으로 초기화되었어요.', false);
+    const api = await ensureStudioSceneMounted();
+    if (api) {
+      api.updateEquipped({ expr: 'expr_default' }, { celebrate: false });
+      api.resize();
+    }
   };
 
   async function persistEquippedToServer(nextEq, toastMsg, celebrateFlag) {

@@ -9,7 +9,7 @@
 
   const TUTORIAL_STORAGE_PREFIX = 'madevoca_tutorial_done_v1_';
   const ASSET_EXPR_BASE = './assets/avatar/';
-  const ASSET_EXPR_VER = '?v=20261204_set24';
+  const ASSET_EXPR_VER = '?v=20261207_set30';
 
   const SAMPLE_DATA = {
     word: '포용',
@@ -570,10 +570,11 @@
     const rootEl = document.getElementById('mvTutorialRoot');
     if (!rootEl || !targetEl) return null;
 
+    const zoomVal = parseFloat(document.documentElement.style.zoom || '1') || 1;
     const rootRect = rootEl.getBoundingClientRect();
     const scale = (rootEl.offsetWidth > 0 && rootRect.width > 0)
       ? (rootRect.width / rootEl.offsetWidth)
-      : 1;
+      : zoomVal;
     const rootW = rootEl.offsetWidth || Math.round((window.innerWidth || 390) / scale);
     const rootH = rootEl.offsetHeight || Math.round((window.innerHeight || 780) / scale);
 
@@ -683,14 +684,12 @@
       <div class="mv-tut-bubble-box">
         <div id="mvTutTailArrow" class="mv-tut-arrow top"></div>
         <div class="mv-tut-mascot-fig">
-          <svg viewBox="95 55 410 360" xmlns="http://www.w3.org/2000/svg">
-            <image href="${getExprImgUrl(cfg.expr)}" x="0" y="0" width="600" height="660"/>
-          </svg>
+          <img src="${getExprImgUrl(cfg.expr)}" alt="모찌" style="width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block;" onerror="this.style.display='none'"/>
         </div>
         <div class="mv-tut-content">
           <div class="mv-tut-meta-row">
             <span class="mv-tut-step-badge">가이드 ${cfg.stepNum}</span>
-            <button type="button" class="mv-tut-skip-btn" onclick="window.MadeVocaTutorial.skipTutorial()">건너뛰기 ✕</button>
+            <button type="button" class="mv-tut-skip-btn" onclick="window.MadeVocaTutorial.skipTutorial()">건너뛰기</button>
           </div>
           <div class="mv-tut-title">${cfg.title}</div>
           <div class="mv-tut-desc">${cfg.desc}</div>
@@ -920,10 +919,17 @@
       tutState.step = 6;
       tutState.lastRectKey = '';
       markTutorialCompleted(getMyUid());
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      if (typeof window.refreshAllAvatarWidgets === 'function') {
+        try { window.refreshAllAvatarWidgets(); } catch (e) {}
+      }
       triggerBriefStepGlide();
       playCoachSound('STEP');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
       updateSpotlightPosition(true);
+      setTimeout(() => {
+        tutState.lastRectKey = '';
+        updateSpotlightPosition(true);
+      }, 150);
       return;
     }
   }

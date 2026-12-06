@@ -473,3 +473,41 @@
   font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 5px;
   background: var(--surface-muted, #F3F1EC); color: var(--text-sub, #6B7684);
 }
+
+
+/* === [v30 QA 안정화 패치: BUG-05 · BUG-08 의상실 레이어 불투명화 및 소환 상단 뷰 유지] === */
+.mv-fullscreen-studio {
+  z-index: 660 !important;
+  background: var(--bg-app, #FAF9F6) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+body.mv-studio-open #bottomTabBar,
+body.mv-studio-open .bottom-tab-bar {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+.mv-studio-shell {
+  background: var(--bg-app, #FAF9F6) !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+}
+/* BUG-08: 소환(ROULETTE) 탭에서도 상단 캐릭터 무대가 빈 여백이 되지 않도록 컴팩트 무대로 유지 */
+.mv-studio-shell.mode-sub .mv-3d-stage-area {
+  height: 25dvh !important;
+  min-height: 168px !important;
+  max-height: 220px !important;
+  background: radial-gradient(circle at 50% 44%, #FFFFFF 0%, #FAF9F6 68%, #F3F1EC 100%) !important;
+}
+.mv-studio-shell.mode-sub #mv3DViewportHost {
+  display: block !important;
+}
+.mv-studio-shell.mode-sub .mv-left-quick-rail,
+.mv-studio-shell.mode-sub .mv-stage-bottom-pill {
+  display: none !important;
+}
+.mv-wardrobe-sheet {
+  background: var(--surface, #FFFFFF) !important;
+  padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+}

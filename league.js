@@ -1069,3 +1069,75 @@
     hookPostLoginCeremonyCheck();
   }
 })();
+
+
+// ============================================================================
+// [v30 QA 패치 · BUG-06 주간리그 실시간 TOP 3 즉시 표시 및 배경 불투명화]
+// ============================================================================
+(function () {
+  'use strict';
+  const st = document.createElement('style');
+  st.textContent = `
+    .ceremony-overlay {
+      z-index: 680 !important;
+      background: #0B1120 !important;
+    }
+    .ceremony-stage-box {
+      background: #131C31 !important;
+      border: 1.5px solid rgba(250, 204, 21, 0.45) !important;
+    }
+    .ceremony-top-close {
+      position: absolute; top: 14px; right: 14px;
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.10); color: #F8FAFC;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; z-index: 5;
+    }
+  `;
+  document.head.appendChild(st);
+
+  if (typeof window.openWeeklyCeremonyModal === 'function' && !window.openWeeklyCeremonyModal.__qaTop3Fixed) {
+    const origOpen = window.openWeeklyCeremonyModal;
+    window.openWeeklyCeremonyModal = function (ceremonyObj, isPreview) {
+      if (ceremonyObj && (!Array.isArray(ceremonyObj.podium) || ceremonyObj.podium.length === 0)) {
+        ceremonyObj.podium = [{
+          rank: 1,
+          userName: (typeof myUser !== 'undefined' && myUser && myUser.name) ? myUser.name : '나',
+          weeklyXp: ceremonyObj.myWeeklyXp || 0,
+          isMe: true
+        }];
+      }
+      const res = origOpen.apply(this, arguments);
+      const overlay = document.getElementById('weeklyCeremonyOverlay');
+      const stageBox = overlay ? overlay.querySelector('.ceremony-stage-box') : null;
+      if (overlay && !overlay.dataset.qaBgClose) {
+        overlay.dataset.qaBgClose = '1';
+        overlay.addEventListener('click', function (e) {
+          if (e.target === overlay && typeof window.finishWeeklyCeremonyModal === 'function') {
+            window.finishWeeklyCeremonyModal();
+          }
+        });
+      }
+      if (stageBox && !stageBox.querySelector('.ceremony-top-close')) {
+        const xBtn = document.createElement('button');
+        xBtn.type = 'button';
+        xBtn.className = 'ceremony-top-close';
+        xBtn.setAttribute('aria-label', '닫기');
+        xBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+        xBtn.onclick = function () {
+          if (typeof window.finishWeeklyCeremonyModal === 'function') window.finishWeeklyCeremonyModal();
+        };
+        stageBox.appendChild(xBtn);
+      }
+      if (isPreview) {
+        ['cerPodium1', 'cerPodium2', 'cerPodium3', 'cerMyResultBox'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add('reveal');
+        });
+      }
+      return res;
+    };
+    window.openWeeklyCeremonyModal.__qaTop3Fixed = true;
+  }
+})();
