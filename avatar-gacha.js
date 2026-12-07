@@ -117,7 +117,7 @@
     st.id = 'mvGachaStageStyleV9';
     st.textContent = `
       .mv-gacha-overlay {
-        position: fixed; inset: 0; z-index: 650;
+        position: fixed; inset: 0; z-index: 760 !important;
         background: #121620;
         display: none; flex-direction: column; justify-content: space-between;
         padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(18px + var(--safe-bottom, 0px));
@@ -139,6 +139,8 @@
       #mvGachaCutsceneVideo {
         width: 100%; height: 100%; max-width: 480px;
         object-fit: cover; background: #FAF9F6;
+        display: block; opacity: 1; visibility: visible;
+        transform: translateZ(0); -webkit-transform: translateZ(0);
       }
       .mv-ten-sparkle-layer {
         position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden;
@@ -569,9 +571,12 @@
       }
       const srcUrl = candidates[candIdx++];
       videoEl.onerror = tryPlayCandidate;
-      videoEl.src = srcUrl;
-      videoEl.currentTime = 0;
+      videoEl.playsInline = true;
+      videoEl.setAttribute('playsinline', '');
+      videoEl.setAttribute('webkit-playsinline', '');
       videoEl.muted = !isSoundOn();
+      videoEl.src = srcUrl;
+      try { videoEl.load(); } catch (e) {}
 
       const p = videoEl.play();
       if (p && typeof p.catch === 'function') {

@@ -1305,5 +1305,5 @@ html, body {
 }
 
 #toast {
-  z-index: 700 !important;
+  z-index: 900 !important;
 }
