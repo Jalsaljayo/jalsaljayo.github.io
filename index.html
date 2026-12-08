@@ -79,7 +79,7 @@
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261208_set37', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261208_set38', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -833,8 +833,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261208_set37">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261208_set37">
+  <link rel="stylesheet" href="./theme.css?v=20261208_set38">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261208_set38">
 </head>
 <body>
 
@@ -3213,9 +3213,11 @@
         myUser = {
           userId: existing.user_id, name: existing.user_name, provider: existing.provider || provider,
           schoolInfo: existing.school_info || '', isAdmin,
-          streak: streakSync.streak,
-          streakFreezes: streakSync.freezes,
-          bonusXp: Number(existing.bonus_xp) || 0
+          streak: Math.max(1, Number(streakSync.streak) || 1),
+          streakFreezes: Math.max(0, Math.min(2, Number(streakSync.freezes != null ? streakSync.freezes : 1))),
+          bonusXp: Math.max(0, Number(existing.bonus_xp) || 0),
+          spentXp: Math.max(0, Number(existing.avatar_spent_xp) || 0),
+          leagueTier: Math.max(0, Math.min(9, Number(existing.league_tier) || 0))
         };
         myWords = await fetchUserWords(email, isAdmin);
         await loadUserGroupsAndMap();
@@ -7230,13 +7232,13 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261208_set37"></script>
-  <script src="./avatar-25d-studio.js?v=20261208_set37"></script>
-  <script src="./avatar-gacha.js?v=20261208_set37"></script>
-  <script src="./league.js?v=20261208_set37"></script>
-  <script src="./ui-minimal.js?v=20261208_set37"></script>
-  <script src="./avatar-ui.js?v=20261208_set37"></script>
-  <script src="./tutorial.js?v=20261208_set37"></script>
+  <script src="./avatar-parts.js?v=20261208_set38"></script>
+  <script src="./avatar-25d-studio.js?v=20261208_set38"></script>
+  <script src="./avatar-gacha.js?v=20261208_set38"></script>
+  <script src="./league.js?v=20261208_set38"></script>
+  <script src="./ui-minimal.js?v=20261208_set38"></script>
+  <script src="./avatar-ui.js?v=20261208_set38"></script>
+  <script src="./tutorial.js?v=20261208_set38"></script>
 
   <script>
     // =========================================================================
@@ -7325,9 +7327,8 @@
         const cleaned = String(word || '').trim();
         if (!cleaned || cleaned.length > 40) return false;
         if (!/[가-힣]/.test(cleaned)) return false;
-        if (/[a-zA-Z0-9<>!@#$%^&*=+_{}[\]|\\:;"'?,./~`]/.test(cleaned)) return false;
-        if (/[ㄱ-ㅎㅏ-ㅣ]/.test(cleaned)) return false;
-        return /^[가-힣\s\-·()]+$/.test(cleaned);
+        if (/[a-zA-Z<>!@#$%^&*=+_{}|\\;"'?`ㄱ-ㅎㅏ-ㅣ]/.test(cleaned)) return false;
+        return /^[가-힣\u1100-\u11FF\u3130-\u318F\uA960-\uA97F\uD7B0-\uD7FF\u4E00-\u9FFF\uF900-\uFAFF0-9\s:·ㆍ∙•()/,~∼\[\]\-]+$/.test(cleaned);
       }
 
       // [BUG-01 핵심] 새로고침 직후 DB 응답 전에도 이전 탭 화면과 유저 상태를 0ms 즉시 복원
@@ -7692,9 +7693,8 @@
         const cleaned = stripInvisibleAndTrim(word);
         if (!cleaned || cleaned.length > 40) return false;
         if (!/[가-힣]/.test(cleaned)) return false;
-        if (/[a-zA-Z0-9<>!@#$%^&*=+_{}[\]|\\:;"'?,./~`]/.test(cleaned)) return false;
-        if (/[ㄱ-ㅎㅏ-ㅣ]/.test(cleaned)) return false;
-        return /^[가-힣\s\-·()]+$/.test(cleaned);
+        if (/[a-zA-Z<>!@#$%^&*=+_{}|\\;"'?`ㄱ-ㅎㅏ-ㅣ]/.test(cleaned)) return false;
+        return /^[가-힣\u1100-\u11FF\u3130-\u318F\uA960-\uA97F\uD7B0-\uD7FF\u4E00-\u9FFF\uF900-\uFAFF0-9\s:·ㆍ∙•()/,~∼\[\]\-]+$/.test(cleaned);
       }
 
       // [NEW-03] 투명 공백('ㅤ') 및 HTML 태그 특수문자를 완벽히 차단하는 닉네임·학교학번 검증기
@@ -8327,25 +8327,12 @@
           }
         };
 
-        // 3단계 · 4단계에서도 재등록 base12 XP(0 또는 10)를 정확히 유지하고 튜토리얼 전환 즉시 알림
+        // 3단계 · 4단계 완료 시 튜토리얼 단계 전환 즉시 알림 (실제 earned_xp는 서버 영구 원장 및 xp-sync-v38이 확정 반영)
         ['doStep3CheckSynAnt', 'doStep4MySentence'].forEach((fnName) => {
           if (typeof window[fnName] === 'function' && !window[fnName].__v35Hooked) {
             const origStepFn = window[fnName];
             window[fnName] = async function () {
-              const wasReReg = Boolean(curItem && curItem.reRegistered);
               const res = await origStepFn.apply(this, arguments);
-              if (curItem && wasReReg && !isCsvImportedWord(curItem)) {
-                curItem.reRegistered = true;
-                const expectedXp = (curItem.star === 'GOLD')
-                  ? (XP_STEP3_DIRECT + XP_STEP4_DIRECT)
-                  : (curItem.star === 'SILVER' ? XP_STEP3_DIRECT : 0);
-                if (curItem.earnedXp !== expectedXp) {
-                  curItem.earnedXp = expectedXp;
-                  syncBuilder();
-                  renderMyList();
-                  sb.from('words').update({ earned_xp: expectedXp }).eq('id', curItem.id).then(() => {}).catch(() => {});
-                }
-              }
               if (window.MadeVocaTutorial && typeof window.MadeVocaTutorial.notifyStepAdvance === 'function') {
                 window.MadeVocaTutorial.notifyStepAdvance();
               }
@@ -8498,7 +8485,7 @@
                 const srcSent = srcIdx !== -1 ? stripInvisibleAndTrim(row[srcIdx]).slice(0, 250) : '';
                 const aiMean = aiMeanIdx !== -1 ? stripInvisibleAndTrim(row[aiMeanIdx]).slice(0, 350) : '';
                 const synonyms = synIdx !== -1 ? stripInvisibleAndTrim(row[synIdx]).slice(0, 120) : '';
-                const antonyms = antIdx !== -1 ? stripInvisibleAndTrim(row[antonyms]).slice(0, 120) : '';
+                const antonyms = antIdx !== -1 ? stripInvisibleAndTrim(row[antIdx]).slice(0, 120) : '';
                 const mySentence = myIdx !== -1 ? stripInvisibleAndTrim(row[myIdx]).slice(0, 250) : '';
                 const aiFeedback = aiFbIdx !== -1 ? stripInvisibleAndTrim(row[aiFbIdx]).slice(0, 300) : '';
                 const meaning = meaningRaw || aiMean || '사전 의미를 확인해 보세요.';
@@ -8576,5 +8563,6 @@
     })();
   </script>
 
+  <script src="./xp-sync-v38.js?v=20261208_set38"></script>
 </body>
 </html>

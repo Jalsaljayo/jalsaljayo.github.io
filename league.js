@@ -6,7 +6,7 @@
   'use strict';
 
   const LEAGUE_ASSET_BASE = './assets/league/';
-  const LEAGUE_ASSET_VER = '?v=20261208_set37';
+  const LEAGUE_ASSET_VER = '?v=20261208_set38';
 
   const LEAGUE_TIERS = [
     { id: 0, name: '루키',         short: '루키',    group: 'ROOKIE',  asset: 'badge_01_rookie',    accent: '#4D7C0F', bg: '#F4FCE3', glow: 'rgba(101, 163, 13, 0.24)' },
@@ -55,11 +55,12 @@
     if (!s) return '';
     if (isMe) return s;
     return s
-      .replace(/(\d+)\s*번/g, '**번')
-      .replace(/\d{2,}/g, function (num) {
-        if (num.length <= 2) return '**';
-        return num.slice(0, num.length - 2) + '**';
-      });
+      .replace(/(\d+)(\d{2})\s*번/g, '$1**번')
+      .replace(/(\d{1,2})\s*번/g, '**번')
+      .replace(/(\d{2,})(\d{2})\s*학번/g, '$1**학번')
+      .replace(/(\d+\s*[-/]\s*\d+\s*[-/]\s*)\d{1,2}\b/g, '$1**')
+      .replace(/((\d+\s*[-/]\s*\d+|반)\s+)\d{1,2}\b/g, '$1**')
+      .replace(/(\d+)(\d{2})/g, '$1**');
   }
 
   function safeEsc(str) {
@@ -859,6 +860,15 @@
       const { data, error } = await sb.rpc('get_my_weekly_league_dashboard');
       if (error) throw error;
       leagueCache = data;
+      leagueDirtyFlag = false;
+      if (data && typeof myUser !== 'undefined' && myUser) {
+        if (data.myTier != null) myUser.leagueTier = Math.max(0, Math.min(9, Number(data.myTier) || 0));
+        const meRow = Array.isArray(data.members) ? data.members.find((m) => m && m.isMe) : null;
+        if (meRow) {
+          myUser.weeklyXp = Math.max(0, Number(meRow.weeklyXp) || 0);
+          myUser.weeklyGold = Math.max(0, Number(meRow.weeklyGold) || 0);
+        }
+      }
       renderWeeklyLeagueBoard(data);
 
       if (data && data.lastCeremony && data.lastCeremony.seen === false) {
@@ -874,6 +884,27 @@
           </div>
         `;
       }
+    }
+  };
+
+  let leagueDirtyFlag = false;
+  let leagueReloadTimer = null;
+
+  window.invalidateLeagueCache = function (autoReloadIfActive) {
+    leagueDirtyFlag = true;
+    if (autoReloadIfActive && typeof currentMainTabName !== 'undefined' && currentMainTabName === 'rank') {
+      clearTimeout(leagueReloadTimer);
+      leagueReloadTimer = setTimeout(() => {
+        leagueDirtyFlag = false;
+        window.loadRanking();
+      }, 250);
+    }
+  };
+
+  window.loadRankingIfDirty = function () {
+    if (leagueDirtyFlag || !leagueCache) {
+      leagueDirtyFlag = false;
+      return window.loadRanking();
     }
   };
 

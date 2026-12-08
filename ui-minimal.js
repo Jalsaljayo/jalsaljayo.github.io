@@ -371,7 +371,7 @@
           }
           if (descEl) descEl.innerText = isReRegZero ? '이전에 등록했던 단어입니다 · 3단계를 진행해 보세요' : '다음 3단계를 진행해 보세요';
         } else if (curItem.star === 'SILVER') {
-          if (titleEl) titleEl.innerText = `3단계 완료 (+${xp} XP)`;
+          if (titleEl) titleEl.innerText = xp > 0 ? `3단계 완료 (+${xp} XP)` : '3단계 완료 (보상 지급 완료 · 0 XP)';
           if (descEl) descEl.innerText = '나만의 문장을 만들어 완성하세요';
           if (curItem.aiFeedback) {
             const sum4 = document.getElementById('sum4');
@@ -387,7 +387,7 @@
             }
           }
         } else if (curItem.star === 'GOLD') {
-          if (titleEl) titleEl.innerText = `마스터 완성 (+${xp} XP)`;
+          if (titleEl) titleEl.innerText = xp > 0 ? `마스터 완성 (+${xp} XP)` : '마스터 완성 (보상 지급 완료 · 0 XP)';
           if (descEl) descEl.innerText = '';
           const sum4 = document.getElementById('sum4');
           if (sum4) {
@@ -926,11 +926,13 @@
         const btnBuy = document.getElementById('btnBuyFreezeXp');
         const btnQuiz = document.getElementById('btnClaimFreezeQuiz');
         const freezes = (typeof myUser !== 'undefined' && myUser && myUser.streakFreezes != null) ? Number(myUser.streakFreezes) : 1;
-        const totalXp = (typeof window.getMyTotalXp === 'function') ? window.getMyTotalXp() : 0;
+        const availXp = (typeof window.getMyAvailableXpForShop === 'function')
+          ? window.getMyAvailableXpForShop()
+          : ((typeof window.getMyTotalXp === 'function') ? window.getMyTotalXp() : 0);
 
         if (btnBuy) {
           if (freezes >= 2) btnBuy.innerText = '장착 가득 참 (2/2)';
-          else if (totalXp < 50) btnBuy.innerText = `50 XP 충전 (${totalXp} XP)`;
+          else if (availXp < 50) btnBuy.innerText = `50 XP 충전 (${availXp} XP 가용)`;
           else btnBuy.innerText = '50 XP로 충전';
         }
         if (btnQuiz && typeof dailyQuizCache !== 'undefined') {

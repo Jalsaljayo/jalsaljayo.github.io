@@ -67,7 +67,9 @@
   }
 
   function getAvailableExchangeXp() {
-    return Math.max(0, getTotalEarnedXpNow() - (Number(avatarState.spentXp) || 0));
+    const total = getTotalEarnedXpNow();
+    const clampedSpent = Math.max(0, Math.min(total, Number(avatarState.spentXp) || 0));
+    return Math.max(0, total - clampedSpent);
   }
 
   function isItemOwned(itemId) {
@@ -142,6 +144,25 @@
 
   window.getMyAvailableXpForShop = getAvailableExchangeXp;
 
+  // [v38] 통합 스냅샷 및 스트릭 방어권 구매 시 의상실 지갑(spentXp · tickets) 실시간 동기화
+  window.applyAvatarServerSnapshot = function (snap) {
+    if (!snap || typeof snap !== 'object') return;
+    if (snap.spentXp != null && !Number.isNaN(Number(snap.spentXp))) {
+      avatarState.spentXp = Math.max(0, Number(snap.spentXp));
+    }
+    if (snap.tickets != null && !Number.isNaN(Number(snap.tickets))) {
+      avatarState.tickets = Math.max(0, Number(snap.tickets));
+    }
+    refreshAllAvatarWidgets();
+    if (window.isAvatarStudioOpen()) {
+      renderStudioActivePane();
+    }
+  };
+
+  window.forceSyncAvatarState = function () {
+    return syncAvatarStateFromServer(true);
+  };
+
   function getCameraPresetForMode(mode) {
     if (mode === 'HAT') return 'HAT';
     if (mode === 'EXPR') return 'HEAD';
@@ -200,7 +221,7 @@
     const link = document.createElement('link');
     link.id = 'mvAvatarUiExternalCss';
     link.rel = 'stylesheet';
-    link.href = './avatar-ui.css?v=20261208_set37';
+    link.href = './avatar-ui.css?v=20261208_set38';
     document.head.appendChild(link);
   }
 
@@ -539,9 +560,12 @@
       if (data) {
         avatarState.loadedUserId = myUser.userId;
         avatarState.sqlReady = true;
-        avatarState.spentXp = Number(data.spentXp) || 0;
-        avatarState.tickets = Number(data.tickets != null ? data.tickets : 1);
-        avatarState.dupStamp = Number(data.dupStamp) || 0;
+        avatarState.spentXp = Math.max(0, Number(data.spentXp) || 0);
+        avatarState.tickets = Math.max(0, Number(data.tickets != null ? data.tickets : 1));
+        avatarState.dupStamp = Math.max(0, Math.min(4, Number(data.dupStamp) || 0));
+        if (typeof myUser !== 'undefined' && myUser) {
+          myUser.spentXp = avatarState.spentXp;
+        }
 
         avatarState.ownedMap = {};
         if (Array.isArray(data.owned)) {
@@ -596,7 +620,7 @@
     const modal = document.getElementById('mvAvatarStudioModal');
     if (modal) modal.classList.add('open');
 
-    await syncAvatarStateFromServer(false);
+    await syncAvatarStateFromServer(true);
     renderStudioActivePane();
 
     {
@@ -1090,7 +1114,9 @@
     if (toastMsg && typeof window.showToast === 'function') {
       window.showToast(toastMsg);
     }
-    if (typeof currentMainTabName !== 'undefined' && currentMainTabName === 'rank' && typeof window.loadRanking === 'function') {
+    if (typeof window.invalidateLeagueCache === 'function') {
+      window.invalidateLeagueCache(true);
+    } else if (typeof currentMainTabName !== 'undefined' && currentMainTabName === 'rank' && typeof window.loadRanking === 'function') {
       window.loadRanking();
     }
   }
@@ -1221,9 +1247,15 @@
       const { data, error } = await sb.rpc('exchange_xp_for_tickets', { p_pack: packCount });
       if (error) throw error;
       if (data) {
-        avatarState.tickets = Number(data.tickets) || 0;
-        avatarState.spentXp = Number(data.spentXp) || avatarState.spentXp;
+        avatarState.tickets = Math.max(0, Number(data.tickets) || 0);
+        avatarState.spentXp = Math.max(0, Number(data.spentXp != null ? data.spentXp : avatarState.spentXp));
+        if (typeof myUser !== 'undefined' && myUser) {
+          myUser.spentXp = avatarState.spentXp;
+        }
         playAtelierChime('EXCHANGE');
+        if (typeof window.notifyGlobalXpChanged === 'function') {
+          window.notifyGlobalXpChanged('avatar');
+        }
         if (typeof window.renderStreakFreezeCard === 'function') window.renderStreakFreezeCard();
         if (typeof window.showToast === 'function') {
           window.showToast(`티켓 ${packCount}장 교환 완료`);
