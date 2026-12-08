@@ -358,11 +358,18 @@
 
         const isCsv = (typeof window.isCsvImportedWord === 'function') && window.isCsvImportedWord(curItem);
         const xp = (typeof window.getWordEarnedXp === 'function') ? window.getWordEarnedXp(curItem) : 0;
-        if (step12Badge) step12Badge.innerText = isCsv ? 'CSV · 0 XP' : '+10 XP';
+        const isReRegZero = (!isCsv && (Boolean(curItem.reRegistered) || (curItem.star === 'BRONZE' && xp === 0)));
+        if (step12Badge) {
+          step12Badge.innerText = isCsv ? 'CSV · 0 XP' : (isReRegZero ? '보상 지급 완료 · 0 XP' : '+10 XP');
+        }
 
         if (curItem.star === 'BRONZE') {
-          if (titleEl) titleEl.innerText = isCsv ? 'CSV 단어' : `1·2단계 완료 (+${xp} XP)`;
-          if (descEl) descEl.innerText = '다음 3단계를 진행해 보세요';
+          if (titleEl) {
+            titleEl.innerText = isCsv
+              ? 'CSV 단어 (0 XP)'
+              : (xp > 0 ? `1·2단계 완료 (+${xp} XP)` : '1·2단계 완료 (재등록 · 0 XP)');
+          }
+          if (descEl) descEl.innerText = isReRegZero ? '이전에 등록했던 단어입니다 · 3단계를 진행해 보세요' : '다음 3단계를 진행해 보세요';
         } else if (curItem.star === 'SILVER') {
           if (titleEl) titleEl.innerText = `3단계 완료 (+${xp} XP)`;
           if (descEl) descEl.innerText = '나만의 문장을 만들어 완성하세요';
@@ -1466,6 +1473,7 @@
       if (!target) return;
       closeWordDotMenu();
       openCustomDeleteSheet(target.word, async () => {
+        if (typeof window.markWordXpSettled === 'function') window.markWordXpSettled(target.word);
         myWords = myWords.filter((w) => w.id !== target.id);
         if (wordGroupMap[target.id]) {
           delete wordGroupMap[target.id];
@@ -1481,6 +1489,7 @@
       if (typeof curItem === 'undefined' || !curItem) return;
       const target = curItem;
       openCustomDeleteSheet(target.word, async () => {
+        if (typeof window.markWordXpSettled === 'function') window.markWordXpSettled(target.word);
         myWords = myWords.filter((w) => w.id !== target.id);
         if (wordGroupMap[target.id]) {
           delete wordGroupMap[target.id];

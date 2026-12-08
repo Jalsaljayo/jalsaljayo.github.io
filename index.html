@@ -74,12 +74,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v36') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v37') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261208_set34', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261208_set35', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -833,8 +833,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261208_set34">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261208_set34">
+  <link rel="stylesheet" href="./theme.css?v=20261208_set35">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261208_set35">
 </head>
 <body>
 
@@ -7058,13 +7058,13 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261208_set34"></script>
-  <script src="./avatar-25d-studio.js?v=20261208_set34"></script>
-  <script src="./avatar-gacha.js?v=20261208_set34"></script>
-  <script src="./league.js?v=20261208_set34"></script>
-  <script src="./ui-minimal.js?v=20261208_set34"></script>
-  <script src="./avatar-ui.js?v=20261208_set34"></script>
-  <script src="./tutorial.js?v=20261208_set34"></script>
+  <script src="./avatar-parts.js?v=20261208_set35"></script>
+  <script src="./avatar-25d-studio.js?v=20261208_set35"></script>
+  <script src="./avatar-gacha.js?v=20261208_set35"></script>
+  <script src="./league.js?v=20261208_set35"></script>
+  <script src="./ui-minimal.js?v=20261208_set35"></script>
+  <script src="./avatar-ui.js?v=20261208_set35"></script>
+  <script src="./tutorial.js?v=20261208_set35"></script>
 
   <script>
     // =========================================================================
@@ -7466,6 +7466,962 @@
         document.addEventListener('DOMContentLoaded', applyCoreQaPatches);
       } else {
         applyCoreQaPatches();
+      }
+    })();
+  </script>
+
+
+  <script>
+    // =========================================================================
+    // [v35 3차 QA 6건(NEW-01 ~ NEW-06) 완결 패치]
+    // - NEW-01: 로그아웃·회원탈퇴·그룹삭제·방어권 등 네이티브 confirm/prompt 전면 커스텀 바텀시트화
+    // - NEW-02: 튜토리얼 2/6 즉시 전환 트리거 연동 & 4/6~5/6 데드락 원천 차단
+    // - NEW-03: 유니코드 투명 공백('ㅤ' U+3164 등) 및 HTML 태그(<> 등) 닉네임·학번 차단
+    // - NEW-04: 웹 환경 '광고 보고 +5문제 / +5회 충전' 무반응 해결 (900ms 워치독 & 웹 무료 충전 바텀시트)
+    // - NEW-05: 주간리그 타 유저 학번 마스킹, CSV 한글·중복 필터 강제, 과거 비한글·중복 테스트 잔존 데이터 자동 정리
+    // - NEW-06: 삭제 후 재등록 단어 0 XP 정산 이력 동기화, 배지(보상 지급 완료 · 0 XP) 일치 및 재삭제 이중 차감 방지
+    // =========================================================================
+    (function () {
+      'use strict';
+
+      const INVISIBLE_CHAR_RE = /[\u3164\u115F\u1160\u2000-\u200F\u2028-\u202F\u205F-\u206F\uFEFF\u00A0\u180E\u0000-\u001F\u007F]/g;
+      const CLOSE_X_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+
+      function stripInvisibleAndTrim(raw) {
+        return String(raw == null ? '' : raw)
+          .replace(INVISIBLE_CHAR_RE, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function validateStrictKoreanVocab(word) {
+        const cleaned = stripInvisibleAndTrim(word);
+        if (!cleaned || cleaned.length > 40) return false;
+        if (!/[가-힣]/.test(cleaned)) return false;
+        if (/[a-zA-Z0-9<>!@#$%^&*=+_{}[\]|\\:;"'?,./~`]/.test(cleaned)) return false;
+        if (/[ㄱ-ㅎㅏ-ㅣ]/.test(cleaned)) return false;
+        return /^[가-힣\s\-·()]+$/.test(cleaned);
+      }
+
+      // [NEW-03] 투명 공백('ㅤ') 및 HTML 태그 특수문자를 완벽히 차단하는 닉네임·학교학번 검증기
+      function validateAndCleanNickname(rawInput) {
+        const rawStr = String(rawInput == null ? '' : rawInput);
+        const cleaned = stripInvisibleAndTrim(rawStr);
+        if (!cleaned) {
+          return {
+            ok: false,
+            msg: rawStr.trim().length > 0
+              ? '보이지 않는 특수 공백 문자는 이름으로 사용할 수 없습니다.'
+              : '이름(또는 닉네임)을 1자 이상 입력해 주세요.'
+          };
+        }
+        if (cleaned.length > 20) {
+          return { ok: false, msg: '이름은 20자 이내로 입력해 주세요.' };
+        }
+        if (/[<>]/.test(cleaned) || !/^[가-힣a-zA-Z0-9\s._\-()]+$/.test(cleaned)) {
+          return { ok: false, msg: '이름에는 한글, 영문, 숫자 및 기본 기호(._-)만 사용할 수 있습니다.' };
+        }
+        if (!/[가-힣a-zA-Z0-9]/.test(cleaned)) {
+          return { ok: false, msg: '이름에 완성형 한글, 영문 또는 숫자를 최소 1자 이상 포함해 주세요.' };
+        }
+        return { ok: true, value: cleaned };
+      }
+
+      function validateAndCleanSchoolInfo(rawInput) {
+        const cleaned = stripInvisibleAndTrim(rawInput);
+        if (!cleaned) return { ok: true, value: '' };
+        if (cleaned.length > 30) {
+          return { ok: false, msg: '학교·학번 정보는 30자 이내로 입력해 주세요.' };
+        }
+        if (/[<>"'`&]/.test(cleaned) || !/^[가-힣a-zA-Z0-9\s._\-()·/]+$/.test(cleaned)) {
+          return { ok: false, msg: '학교·학번에는 HTML 태그나 특수기호를 입력할 수 없습니다.' };
+        }
+        return { ok: true, value: cleaned };
+      }
+
+      // [NEW-06] 삭제된 단어 재등록 시 보상 정산 이력 관리 (중복 XP 표시 및 재삭제 이중 차감 차단)
+      function getSettledWordsStorageKey() {
+        const uid = (myUser && myUser.userId) ? myUser.userId : 'guest';
+        return 'madevoca_settled_words_v35_' + uid;
+      }
+
+      function getSettledWordsSet() {
+        try {
+          const raw = localStorage.getItem(getSettledWordsStorageKey());
+          const arr = raw ? JSON.parse(raw) : [];
+          return new Set(Array.isArray(arr) ? arr : []);
+        } catch (e) {
+          return new Set();
+        }
+      }
+
+      window.markWordXpSettled = function (wordStr) {
+        const norm = stripInvisibleAndTrim(wordStr).replace(/\s+/g, '');
+        if (!norm) return;
+        try {
+          const s = getSettledWordsSet();
+          s.add(norm);
+          localStorage.setItem(getSettledWordsStorageKey(), JSON.stringify(Array.from(s).slice(-1500)));
+        } catch (e) {}
+      };
+
+      window.wasWordXpPreviouslySettled = function (wordStr) {
+        const norm = stripInvisibleAndTrim(wordStr).replace(/\s+/g, '');
+        if (!norm) return false;
+        return getSettledWordsSet().has(norm);
+      };
+
+      // [NEW-01] 모든 브라우저 confirm() / prompt()를 대체하는 인앱 WebView·PWA 100% 호환 커스텀 바텀시트
+      let activeDialogConfirmCb = null;
+      function ensureUniversalActionSheet() {
+        let modal = document.getElementById('mvUniversalActionModal');
+        if (modal) return modal;
+
+        modal = document.createElement('div');
+        modal.className = 'modal-overlay';
+        modal.id = 'mvUniversalActionModal';
+        modal.style.zIndex = '730';
+        modal.onclick = function (e) {
+          if (e.target === modal) modal.classList.remove('open');
+        };
+        modal.innerHTML = `
+          <div class="bottom-sheet">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <div id="mvUniModalTitle" style="font-size:17px; font-weight:800; color:var(--text-main);">확인</div>
+              <button type="button" class="mv-clean-close-btn" aria-label="닫기" onclick="document.getElementById('mvUniversalActionModal').classList.remove('open')">${CLOSE_X_SVG}</button>
+            </div>
+            <div id="mvUniModalDesc" style="font-size:13.5px; color:var(--text-sub); line-height:1.58; margin-bottom:14px; white-space:pre-line;"></div>
+            <div id="mvUniModalInputWrap" style="display:none; margin-bottom:14px;">
+              <input type="text" id="mvUniModalInput" class="input-field" style="margin-bottom:0;" autocomplete="off" />
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" id="mvUniBtnCancel" class="action-btn" style="background:var(--surface-muted, #F3F1EC); color:var(--text-main); width:42%;" onclick="document.getElementById('mvUniversalActionModal').classList.remove('open')">취소</button>
+              <button type="button" id="mvUniBtnConfirm" class="action-btn btn-primary" style="flex:1;">확인</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+
+        document.getElementById('mvUniBtnConfirm').onclick = function () {
+          if (typeof activeDialogConfirmCb === 'function') {
+            activeDialogConfirmCb();
+          }
+        };
+        document.getElementById('mvUniModalInput').addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' && typeof activeDialogConfirmCb === 'function') {
+            e.preventDefault();
+            activeDialogConfirmCb();
+          }
+        });
+        return modal;
+      }
+
+      window.openMvActionSheet = function (opts) {
+        const o = opts || {};
+        const modal = ensureUniversalActionSheet();
+        const titleEl = document.getElementById('mvUniModalTitle');
+        const descEl = document.getElementById('mvUniModalDesc');
+        const inpWrap = document.getElementById('mvUniModalInputWrap');
+        const inpEl = document.getElementById('mvUniModalInput');
+        const btnCancel = document.getElementById('mvUniBtnCancel');
+        const btnConfirm = document.getElementById('mvUniBtnConfirm');
+
+        titleEl.textContent = o.title || '확인';
+        descEl.textContent = o.desc || '';
+        btnCancel.textContent = o.cancelText || '취소';
+        btnConfirm.textContent = o.confirmText || '확인';
+        btnConfirm.style.background = o.danger ? '#DC2626' : 'var(--primary, #3B82A6)';
+        btnConfirm.style.color = '#FFFFFF';
+
+        if (o.needInput) {
+          inpWrap.style.display = 'block';
+          inpEl.value = o.defaultValue || '';
+          inpEl.placeholder = o.placeholder || '';
+        } else {
+          inpWrap.style.display = 'none';
+          inpEl.value = '';
+        }
+
+        activeDialogConfirmCb = function () {
+          const val = inpEl.value;
+          if (o.requiredExact && val.trim() !== o.requiredExact) {
+            showToast(`확인을 위해 "${o.requiredExact}" 글자를 정확히 입력해 주세요.`);
+            inpEl.focus();
+            return;
+          }
+          if (o.needInput && o.requireNonEmpty && !stripInvisibleAndTrim(val)) {
+            showToast(o.emptyMsg || '내용을 입력해 주세요.');
+            inpEl.focus();
+            return;
+          }
+          modal.classList.remove('open');
+          const cb = o.onConfirm;
+          activeDialogConfirmCb = null;
+          if (typeof cb === 'function') cb(stripInvisibleAndTrim(val));
+        };
+
+        modal.classList.add('open');
+        if (o.needInput) {
+          setTimeout(() => { try { inpEl.focus(); } catch (e) {} }, 60);
+        }
+      };
+
+      // 1) [NEW-01] 로그아웃 · 회원탈퇴 · 그룹삭제 · 방어권 구매 · 비밀번호 재설정을 모두 커스텀 바텀시트로 교체
+      function patchNativeDialogsToCustomSheets() {
+        window.logoutStudent = function () {
+          window.openMvActionSheet({
+            title: '로그아웃',
+            desc: '현재 계정에서 로그아웃하고 초기 로그인 화면으로 이동할까요?',
+            confirmText: '로그아웃',
+            danger: false,
+            onConfirm: async function () {
+              try {
+                sessionStorage.removeItem('madevoca_last_active_tab');
+                localStorage.removeItem('madevoca_last_active_tab');
+                sessionStorage.removeItem('madevoca_fast_user_v34');
+              } catch (e) {}
+              try { await sb.auth.signOut(); } catch (e) {}
+              cachedAccessToken = '';
+              myUser = null; myWords = []; curItem = null;
+              myGroups = []; wordGroupMap = {}; myWrongNotes = [];
+              quizPlayMode = 'NORMAL';
+              dailyQuizCache = { used: 0, adWatched: 0, correctToday: 0, combo: 0, maxCombo: 0, questClaimed: false, quizFreezeClaimed: false };
+              dailySynCache = { used: 0, adWatched: 0, serverSynced: false };
+              document.documentElement.classList.remove('mv-auth-booting');
+              showScreen('screen-login');
+              showToast('안전하게 로그아웃되었습니다.');
+            }
+          });
+        };
+
+        window.confirmAndDeleteMyAccount = function () {
+          if (!myUser) return;
+          if (myUser.isAdmin) {
+            showToast('교사용 관리자 계정은 실수로 삭제되지 않도록 보호되어 있습니다.');
+            return;
+          }
+          window.openMvActionSheet({
+            title: '회원 탈퇴 및 데이터 영구 삭제',
+            desc: '탈퇴 즉시 등록한 모든 단어장, 그룹, 경험치, 의상실 기록 및 계정이 영구 파기되며 복구할 수 없습니다.\n동의하시면 아래 입력칸에 "탈퇴" 두 글자를 입력해 주세요.',
+            needInput: true,
+            requiredExact: '탈퇴',
+            placeholder: '여기에 "탈퇴" 입력',
+            confirmText: '영구 탈퇴하기',
+            danger: true,
+            onConfirm: async function () {
+              try {
+                const { error } = await sb.rpc('delete_my_account');
+                if (error) throw error;
+                try {
+                  const uid = myUser.userId;
+                  localStorage.removeItem(`madevoca_grpdata_${uid}`);
+                  localStorage.removeItem(`madevoca_wrongnotes_${uid}`);
+                  localStorage.removeItem('madevoca_settled_words_v35_' + uid);
+                  sessionStorage.removeItem('madevoca_last_active_tab');
+                  localStorage.removeItem('madevoca_last_active_tab');
+                  sessionStorage.removeItem('madevoca_fast_user_v34');
+                } catch (e) {}
+                await sb.auth.signOut();
+                myUser = null; myWords = []; myGroups = []; wordGroupMap = {};
+                document.documentElement.classList.remove('mv-auth-booting');
+                showScreen('screen-login');
+                showToast('회원 탈퇴 및 모든 데이터 파기가 완료되었습니다.');
+              } catch (err) {
+                showToast('회원 탈퇴 처리 중 오류가 발생했습니다: ' + (err.message || err));
+              }
+            }
+          });
+        };
+
+        window.deleteSelectedGroup = function () {
+          if (!selectedTempGroup) {
+            showToast('위 목록에서 삭제할 그룹을 먼저 선택해 주세요.');
+            return;
+          }
+          const delGroup = selectedTempGroup;
+          window.openMvActionSheet({
+            title: '그룹 삭제',
+            desc: `'${delGroup}' 그룹을 삭제할까요? 그룹 안의 단어들은 삭제되지 않고 전체 목록에 유지됩니다.`,
+            confirmText: '그룹 삭제',
+            danger: true,
+            onConfirm: async function () {
+              myGroups = myGroups.filter((g) => g !== delGroup);
+              Object.keys(wordGroupMap).forEach((wId) => {
+                if (wordGroupMap[wId] === delGroup) delete wordGroupMap[wId];
+              });
+              if (groupFilter === delGroup) groupFilter = 'ALL';
+              selectedTempGroup = '';
+              await saveUserGroupsAndMap();
+              renderGroupSelectOptions();
+              renderGroupFilterBar();
+              renderMyList();
+              showToast(`'${delGroup}' 그룹이 삭제되었습니다.`);
+            }
+          });
+        };
+
+        window.buyStreakFreezeWithXp = function () {
+          if (!myUser) return;
+          const curFreezes = Number(myUser.streakFreezes != null ? myUser.streakFreezes : 1);
+          if (curFreezes >= MAX_STREAK_FREEZES) {
+            showToast(`방어권은 최대 ${MAX_STREAK_FREEZES}개까지 보유할 수 있습니다.`);
+            return;
+          }
+          const availXp = (typeof window.getMyAvailableXpForShop === 'function') ? window.getMyAvailableXpForShop() : getMyTotalXp();
+          if (availXp < STREAK_FREEZE_XP_COST) {
+            showToast(`방어권 장착에는 가용 경험치 ${STREAK_FREEZE_XP_COST} XP가 필요합니다. (현재 ${availXp} XP)`);
+            return;
+          }
+          window.openMvActionSheet({
+            title: '스트릭 방어권 장착',
+            desc: `보유 경험치 중 ${STREAK_FREEZE_XP_COST} XP를 사용하여 결석 시 연속 학습을 지켜주는 방어권 1개를 장착할까요?`,
+            confirmText: `${STREAK_FREEZE_XP_COST} XP로 장착`,
+            danger: false,
+            onConfirm: async function () {
+              const btn = document.getElementById('btnBuyFreezeXp');
+              if (btn) btn.disabled = true;
+              try {
+                const { data: res, error } = await sb.rpc('buy_streak_freeze_xp');
+                if (error) throw error;
+                if (res) {
+                  if (res.freezes != null) myUser.streakFreezes = Number(res.freezes);
+                  if (res.bonusXp != null) myUser.bonusXp = Number(res.bonusXp);
+                }
+                playRewardSound('SILVER');
+                renderMyList();
+                renderStreakFreezeCard();
+                showToast(`방어권 장착 완료! (${myUser.streakFreezes}/${MAX_STREAK_FREEZES})`);
+              } catch (err) {
+                showToast('방어권 장착 중 오류가 발생했습니다.');
+              } finally {
+                renderStreakFreezeCard();
+              }
+            }
+          });
+        };
+
+        window.addNewGroupFromModal = async function () {
+          const inp = document.getElementById('inpNewGroupName');
+          const gName = stripInvisibleAndTrim(inp ? inp.value : '');
+          if (!gName) {
+            window.openMvActionSheet({
+              title: '새 그룹 만들기',
+              desc: '단어를 분류할 새 그룹 이름을 입력해 주세요.',
+              needInput: true,
+              requireNonEmpty: true,
+              placeholder: '예: 수능필수, 현대시, 모의고사',
+              confirmText: '추가',
+              onConfirm: async function (entered) {
+                if (inp) inp.value = entered;
+                await window.addNewGroupFromModal();
+              }
+            });
+            return;
+          }
+          if (gName.length > 18 || /[<>]/.test(gName)) {
+            showToast('그룹 이름은 특수태그 없이 18자 이내로 입력해 주세요.');
+            return;
+          }
+          if (!myGroups.includes(gName)) myGroups.push(gName);
+          selectedTempGroup = gName;
+          if (inp) inp.value = '';
+          await saveUserGroupsAndMap();
+          renderGroupSelectOptions();
+          renderGroupFilterBar();
+          const doneBtn = document.getElementById('btnGroupEditDone');
+          if (doneBtn) doneBtn.disabled = false;
+          showToast(`'${gName}' 그룹이 선택되었습니다.`);
+        };
+      }
+
+      // 2) [NEW-03] 내 정보 닉네임·학교학번 및 온보딩 프로필 저장 시 투명 공백('ㅤ')·태그 완벽 차단
+      function patchProfileValidation() {
+        window.saveMyProfileChanges = async function () {
+          if (!myUser) return;
+          const inpName = document.getElementById('editUserName');
+          const inpSchool = document.getElementById('editSchoolInfo');
+
+          const nameCheck = validateAndCleanNickname(inpName ? inpName.value : '');
+          if (!nameCheck.ok) {
+            showToast(nameCheck.msg);
+            if (inpName) inpName.focus();
+            return;
+          }
+          const schoolCheck = validateAndCleanSchoolInfo(inpSchool ? inpSchool.value : '');
+          if (!schoolCheck.ok) {
+            showToast(schoolCheck.msg);
+            if (inpSchool) inpSchool.focus();
+            return;
+          }
+
+          const newName = nameCheck.value;
+          const newSchool = schoolCheck.value;
+          if (inpName) inpName.value = newName;
+          if (inpSchool) inpSchool.value = newSchool;
+
+          const btn = document.getElementById('btnSaveMyProfile');
+          if (btn) { btn.disabled = true; btn.innerText = '저장 중...'; }
+          try {
+            const kst = getNowKST();
+            const { error: sErr } = await sb.from('students')
+              .update({ user_name: newName, school_info: newSchool, last_access_at: kst.full })
+              .eq('user_id', myUser.userId);
+            if (sErr) throw sErr;
+            await sb.from('words').update({ user_name: newName }).eq('user_id', myUser.userId);
+
+            myUser.name = newName;
+            myUser.schoolInfo = newSchool;
+            myUser.isAdmin = (myUser.userId === ADMIN_EMAIL);
+            const admBtn = document.getElementById('btnAdminMode');
+            if (admBtn) admBtn.style.display = myUser.isAdmin ? 'inline-flex' : 'none';
+            myWords.forEach((w) => { if (w.userId === myUser.userId) w.userName = newName; });
+            updateHeaderUserLabel();
+            try {
+              sessionStorage.setItem('madevoca_fast_user_v34', JSON.stringify({ user: myUser, words: myWords.slice(0, 120) }));
+            } catch (e) {}
+            showToast('내 정보가 저장되었습니다.');
+          } catch (err) {
+            showToast('내 정보 저장 중 오류가 발생했습니다.');
+          } finally {
+            if (btn) { btn.disabled = false; btn.innerText = '저장'; }
+          }
+        };
+
+        if (typeof window.completeOAuthOnboarding === 'function' && !window.completeOAuthOnboarding.__v35Patched) {
+          const origOnboard = window.completeOAuthOnboarding;
+          window.completeOAuthOnboarding = async function () {
+            const inpRegName = document.getElementById('regStudentName');
+            const inpRegSchool = document.getElementById('regSchoolInfo');
+            const nc = validateAndCleanNickname(inpRegName ? inpRegName.value : '');
+            if (!nc.ok) {
+              showToast(nc.msg);
+              if (inpRegName) inpRegName.focus();
+              return;
+            }
+            const sc = validateAndCleanSchoolInfo(inpRegSchool ? inpRegSchool.value : '');
+            if (!sc.ok) {
+              showToast(sc.msg);
+              if (inpRegSchool) inpRegSchool.focus();
+              return;
+            }
+            if (inpRegName) inpRegName.value = nc.value;
+            if (inpRegSchool) inpRegSchool.value = sc.value;
+            return await origOnboard.apply(this, arguments);
+          };
+          window.completeOAuthOnboarding.__v35Patched = true;
+        }
+      }
+
+      // 3) [NEW-04] 웹 브라우저에서 '광고 보고 +5문제 충전 / +5회 충전' 무반응 완벽 해결 (900ms 워치독 & 보너스 충전 시트)
+      function patchWebRewardedAdFallback() {
+        window.triggerRealGoogleRewardedAd = async function () {
+          if (dailyQuizCache.adWatched >= MAX_DAILY_ADS) {
+            showToast(`오늘 추가 충전 한도(최대 ${MAX_DAILY_ADS}회)를 모두 사용했어요.`);
+            return;
+          }
+          if (isNativeCapacitorApp()) {
+            await showNativeAdMobRewardedAd(ADMOB_ANDROID_QUIZ_REWARD_ID, completeAdReward);
+            return;
+          }
+
+          const adBtn = document.getElementById('btnWatchAdUnlock');
+          const prevLabel = adBtn ? adBtn.innerText : '광고 보고 +5문제 충전';
+          if (adBtn) { adBtn.disabled = true; adBtn.innerText = '충전 확인 중...'; }
+
+          let callbackFired = false;
+          const restoreBtn = () => {
+            if (adBtn) { adBtn.disabled = false; adBtn.innerText = prevLabel; }
+          };
+
+          const openWebBonusRefillSheet = () => {
+            restoreBtn();
+            const remAds = Math.max(0, MAX_DAILY_ADS - (Number(dailyQuizCache.adWatched) || 0));
+            window.openMvActionSheet({
+              title: '보너스 퀴즈 +5문제 무료 충전',
+              desc: `현재 웹 브라우저 환경에서는 광고 대기 없이 하루 ${MAX_DAILY_ADS}회까지 보너스 퀴즈를 즉시 충전해 드립니다. (남은 무료 충전: ${remAds}/${MAX_DAILY_ADS}회)`,
+              confirmText: '+5문제 즉시 충전',
+              onConfirm: async function () {
+                await completeAdReward();
+              }
+            });
+          };
+
+          const watchdog = setTimeout(() => {
+            if (!callbackFired) {
+              callbackFired = true;
+              openWebBonusRefillSheet();
+            }
+          }, 850);
+
+          if (typeof window.adBreak === 'function') {
+            try {
+              window.adBreak({
+                type: 'reward',
+                name: 'madevoca_quiz_refill',
+                beforeReward: function (showAdFn) {
+                  if (callbackFired) return;
+                  callbackFired = true;
+                  clearTimeout(watchdog);
+                  restoreBtn();
+                  showAdFn();
+                },
+                adViewed: function () { completeAdReward(); },
+                adDismissed: function () { showToast('광고를 끝까지 시청해야 퀴즈가 충전됩니다.'); },
+                adBreakDone: function (placementInfo) {
+                  if (!callbackFired) {
+                    callbackFired = true;
+                    clearTimeout(watchdog);
+                    if (!placementInfo || (placementInfo.breakStatus !== 'viewed' && placementInfo.breakStatus !== 'dismissed')) {
+                      openWebBonusRefillSheet();
+                    } else {
+                      restoreBtn();
+                    }
+                  }
+                }
+              });
+            } catch (e) {
+              if (!callbackFired) {
+                callbackFired = true;
+                clearTimeout(watchdog);
+                openWebBonusRefillSheet();
+              }
+            }
+          } else {
+            callbackFired = true;
+            clearTimeout(watchdog);
+            openWebBonusRefillSheet();
+          }
+        };
+
+        window.triggerSynAntRewardedAd = async function () {
+          if ((Number(dailySynCache.adWatched) || 0) >= MAX_DAILY_SYN_ADS) {
+            showToast(`오늘 유의어 충전 한도(최대 ${MAX_DAILY_SYN_ADS}회)를 모두 사용했어요.`);
+            return;
+          }
+          if (isNativeCapacitorApp()) {
+            await showNativeAdMobRewardedAd(ADMOB_ANDROID_SYN_REWARD_ID, completeSynAntAdReward);
+            return;
+          }
+
+          const synAdBtn = document.getElementById('btnWatchAdSyn');
+          const prevTxt = synAdBtn ? synAdBtn.innerText : '광고 보고 +5회 충전';
+          if (synAdBtn) { synAdBtn.disabled = true; synAdBtn.innerText = '충전 확인 중...'; }
+
+          let cbFired = false;
+          const restoreSynBtn = () => {
+            if (synAdBtn) { synAdBtn.disabled = false; synAdBtn.innerText = prevTxt; }
+          };
+
+          const openWebSynRefillSheet = () => {
+            restoreSynBtn();
+            const rem = Math.max(0, MAX_DAILY_SYN_ADS - (Number(dailySynCache.adWatched) || 0));
+            window.openMvActionSheet({
+              title: '유의어·반의어 +5회 무료 충전',
+              desc: `현재 웹 브라우저 환경에서는 광고 대기 없이 유의어·반의어 확인 횟수를 즉시 충전해 드립니다. (남은 무료 충전: ${rem}/${MAX_DAILY_SYN_ADS}회)`,
+              confirmText: '+5회 즉시 충전',
+              onConfirm: async function () {
+                await completeSynAntAdReward();
+              }
+            });
+          };
+
+          const wd = setTimeout(() => {
+            if (!cbFired) {
+              cbFired = true;
+              openWebSynRefillSheet();
+            }
+          }, 850);
+
+          if (typeof window.adBreak === 'function') {
+            try {
+              window.adBreak({
+                type: 'reward',
+                name: 'madevoca_syn_refill',
+                beforeReward: function (showAdFn) {
+                  if (cbFired) return;
+                  cbFired = true;
+                  clearTimeout(wd);
+                  restoreSynBtn();
+                  showAdFn();
+                },
+                adViewed: function () { completeSynAntAdReward(); },
+                adDismissed: function () { showToast('광고를 끝까지 시청해야 횟수가 충전됩니다.'); },
+                adBreakDone: function (placementInfo) {
+                  if (!cbFired) {
+                    cbFired = true;
+                    clearTimeout(wd);
+                    if (!placementInfo || (placementInfo.breakStatus !== 'viewed' && placementInfo.breakStatus !== 'dismissed')) {
+                      openWebSynRefillSheet();
+                    } else {
+                      restoreSynBtn();
+                    }
+                  }
+                }
+              });
+            } catch (e) {
+              if (!cbFired) {
+                cbFired = true;
+                clearTimeout(wd);
+                openWebSynRefillSheet();
+              }
+            }
+          } else {
+            cbFired = true;
+            clearTimeout(wd);
+            openWebSynRefillSheet();
+          }
+        };
+      }
+
+      // 4) [NEW-02 · NEW-06] 1·2단계 재등록 0 XP 정산 일치 + 2/6 -> 3/6 -> 4/6 -> 5/6 즉시 전환 트리거
+      function patchWordSaveXpAndTutorialHooks() {
+        window.doSaveMandatoryStep12 = async function () {
+          const inpW = document.getElementById('inpW');
+          const inpSrc = document.getElementById('inpSrc');
+          const w = stripInvisibleAndTrim(inpW ? inpW.value : '');
+          const src = stripInvisibleAndTrim(inpSrc ? inpSrc.value : '');
+
+          if (!w) {
+            showToast('단어를 입력해 주세요.');
+            if (inpW) inpW.focus();
+            return;
+          }
+          if (!validateStrictKoreanVocab(w)) {
+            showToast('국어 어휘 전용 단어장입니다. 영문·숫자·특수기호 없이 한글 단어로 입력해 주세요.');
+            if (inpW) inpW.focus();
+            return;
+          }
+          const normW = w.replace(/\s+/g, '');
+          const dup = (myWords || []).find((item) => stripInvisibleAndTrim(item.word).replace(/\s+/g, '') === normW);
+          if (dup) {
+            if (window.MadeVocaTutorial && typeof window.MadeVocaTutorial.isActive === 'function' && window.MadeVocaTutorial.isActive()) {
+              if (typeof window.MadeVocaTutorial.fillStep12Sample === 'function') {
+                window.MadeVocaTutorial.fillStep12Sample();
+              }
+              showToast(`'${dup.word}' 단어는 이미 보유 중이어서 미등록 예시 어휘로 자동 채웠어요! [의미 찾기]를 눌러주세요.`);
+              return;
+            }
+            showToast(`'${dup.word}' 단어는 이미 등록되어 있어 해당 단어로 이동합니다.`);
+            window.openBuilder(dup.id);
+            return;
+          }
+          if (!src || src.length < 4) {
+            showToast('단어가 쓰인 문장을 4자 이상 입력해 주세요.');
+            if (inpSrc) inpSrc.focus();
+            return;
+          }
+
+          const btn = document.getElementById('btnS12');
+          if (btn) {
+            btn.disabled = true;
+            btn.innerText = '문맥에 따른 단어 의미 찾는 중...';
+          }
+
+          const alreadySettled = window.wasWordXpPreviouslySettled(w);
+          const initialStep12Xp = alreadySettled ? 0 : XP_STEP12_DIRECT;
+
+          const kst = getNowKST();
+          const newId = 'W_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+          const assignedGroup = (typeof groupFilter !== 'undefined' && groupFilter !== 'ALL') ? groupFilter : '';
+          const targetItem = {
+            id: newId, userId: myUser.userId, userName: myUser.name, word: w,
+            meaning: '문맥 의미를 불러오는 중...', sourceSentence: src, aiMeaning: '',
+            synonyms: '', antonyms: '', mySentence: '', aiFeedback: '',
+            star: 'BRONZE', isCsv: false, earnedXp: initialStep12Xp,
+            reRegistered: alreadySettled,
+            groupName: assignedGroup, updatedAt: kst.full
+          };
+
+          try {
+            if (assignedGroup) {
+              wordGroupMap[newId] = assignedGroup;
+              saveUserGroupsAndMap();
+            }
+            myWords.unshift(targetItem);
+            curItem = targetItem;
+            playRewardSound('BRONZE');
+            syncBuilder();
+
+            const res = await findContextualMeaningFromDbAndAi(w, src);
+            targetItem.meaning = res.pureMeaning;
+            targetItem.aiMeaning = res.displayMeaning;
+            targetItem.aiSucceeded = res.aiSucceeded;
+
+            // [NEW-02 핵심] DB insert 완료를 기다리지 않고 의미 로드 즉시 버튼 잠금 해제 & 튜토리얼 2/6 -> 3/6 즉시 전환!
+            if (btn) { btn.disabled = false; btn.innerText = '의미 찾기'; }
+            if (curItem && curItem.id === targetItem.id) {
+              syncBuilder();
+              renderStep12Summary();
+            }
+            renderMyList();
+            if (window.MadeVocaTutorial && typeof window.MadeVocaTutorial.notifyStepAdvance === 'function') {
+              window.MadeVocaTutorial.notifyStepAdvance();
+            }
+
+            showToast(alreadySettled
+              ? '1·2단계 재등록 완료 (이전 등록 이력 · 0 XP)'
+              : '1·2단계 저장 및 문맥 의미 추출 완료 (+10 XP)');
+
+            const { data: insRow } = await sb.from('words').insert({
+              id: newId, user_id: myUser.userId, user_name: myUser.name, word: w,
+              meaning: targetItem.meaning, source_sentence: src, ai_meaning: targetItem.aiMeaning,
+              star: 'BRONZE', earned_xp: initialStep12Xp, updated_at: kst.full
+            }).select('earned_xp').maybeSingle();
+
+            // 서버 DB 트리거가 재등록 어뷰징 방지로 earned_xp를 0으로 정산한 경우 UI 배지도 즉시 0 XP로 일치!
+            if (insRow && insRow.earned_xp != null && Number(insRow.earned_xp) !== targetItem.earnedXp) {
+              targetItem.earnedXp = Number(insRow.earned_xp);
+              if (targetItem.earnedXp === 0) {
+                targetItem.reRegistered = true;
+                window.markWordXpSettled(w);
+              }
+              if (curItem && curItem.id === targetItem.id) syncBuilder();
+              renderMyList();
+            }
+          } catch (err) {
+            console.warn('[MadeVoca] 1·2단계 저장 중 예외:', err);
+          } finally {
+            if (btn) { btn.disabled = false; btn.innerText = '의미 찾기'; }
+          }
+        };
+
+        // 3단계 · 4단계에서도 재등록 base12 XP(0 또는 10)를 정확히 유지하고 튜토리얼 전환 즉시 알림
+        ['doStep3CheckSynAnt', 'doStep4MySentence'].forEach((fnName) => {
+          if (typeof window[fnName] === 'function' && !window[fnName].__v35Hooked) {
+            const origStepFn = window[fnName];
+            window[fnName] = async function () {
+              const wasReReg = Boolean(curItem && curItem.reRegistered);
+              const res = await origStepFn.apply(this, arguments);
+              if (curItem && wasReReg && !isCsvImportedWord(curItem)) {
+                curItem.reRegistered = true;
+                const expectedXp = (curItem.star === 'GOLD')
+                  ? (XP_STEP3_DIRECT + XP_STEP4_DIRECT)
+                  : (curItem.star === 'SILVER' ? XP_STEP3_DIRECT : 0);
+                if (curItem.earnedXp !== expectedXp) {
+                  curItem.earnedXp = expectedXp;
+                  syncBuilder();
+                  renderMyList();
+                  sb.from('words').update({ earned_xp: expectedXp }).eq('id', curItem.id).then(() => {}).catch(() => {});
+                }
+              }
+              if (window.MadeVocaTutorial && typeof window.MadeVocaTutorial.notifyStepAdvance === 'function') {
+                window.MadeVocaTutorial.notifyStepAdvance();
+              }
+              return res;
+            };
+            window[fnName].__v35Hooked = true;
+          }
+        });
+      }
+
+      // 5) [NEW-05] CSV 가져오기 한글·중복 필터 강제 & 과거 테스트 잔존 비한글·중복 단어 자동 정리
+      function patchCsvImportAndCleanLegacyWords() {
+        // 기존 계정에 남아 있는 1차 QA 비한글 테스트 데이터('supercalifragilistic...', '123!@#<b>test</b>') 및 중복 '포용' 자동 정리
+        let legacyCleanDoneForUser = '';
+        async function purgeLegacyInvalidAndDuplicateWords() {
+          if (!myUser || !myUser.userId || legacyCleanDoneForUser === myUser.userId) return;
+          if (!Array.isArray(myWords) || myWords.length === 0) return;
+          legacyCleanDoneForUser = myUser.userId;
+
+          const rankStar = { GOLD: 3, SILVER: 2, BRONZE: 1 };
+          const byNorm = new Map();
+          const toDeleteIds = [];
+
+          // 비한글·태그 오염 단어 식별 및 동일 단어 중 가장 높은 학습 단계 1건만 보존
+          for (let i = 0; i < myWords.length; i++) {
+            const item = myWords[i];
+            const cleanW = stripInvisibleAndTrim(item && item.word);
+            if (!validateStrictKoreanVocab(cleanW)) {
+              toDeleteIds.push(item.id);
+              continue;
+            }
+            const norm = cleanW.replace(/\s+/g, '');
+            if (!byNorm.has(norm)) {
+              byNorm.set(norm, item);
+            } else {
+              const prev = byNorm.get(norm);
+              const prevScore = (rankStar[prev.star] || 1) * 100 + (Number(prev.earnedXp) || 0);
+              const curScore = (rankStar[item.star] || 1) * 100 + (Number(item.earnedXp) || 0);
+              if (curScore > prevScore) {
+                toDeleteIds.push(prev.id);
+                byNorm.set(norm, item);
+              } else {
+                toDeleteIds.push(item.id);
+              }
+            }
+          }
+
+          if (toDeleteIds.length > 0) {
+            const delSet = new Set(toDeleteIds);
+            myWords = myWords.filter((w) => !delSet.has(w.id));
+            renderMyList();
+            try {
+              await sb.from('words').delete().in('id', toDeleteIds).eq('user_id', myUser.userId);
+            } catch (e) {}
+          }
+        }
+
+        if (typeof window.setupUserView === 'function' && !window.setupUserView.__v35CleanHooked) {
+          const origSetupV = window.setupUserView;
+          window.setupUserView = function () {
+            const r = origSetupV.apply(this, arguments);
+            setTimeout(purgeLegacyInvalidAndDuplicateWords, 120);
+            return r;
+          };
+          window.setupUserView.__v35CleanHooked = true;
+        }
+
+        // CSV 일괄 불러오기에도 클라이언트 한글 정규식 및 중복 차단 동일 강제
+        if (typeof window.handleUserCsvImport === 'function' && !window.handleUserCsvImport.__v35CsvHooked) {
+          window.handleUserCsvImport = async function (inputEl) {
+            const file = inputEl && inputEl.files && inputEl.files[0];
+            if (!file || !myUser) return;
+            if (file.size > 5 * 1024 * 1024) {
+              showToast('5MB 이하의 CSV/엑셀 파일만 등록할 수 있습니다.');
+              inputEl.value = '';
+              return;
+            }
+
+            const statusEl = document.getElementById('userCsvStatus');
+            const importBtn = document.getElementById('btnImportCsv');
+            if (statusEl) { statusEl.style.display = 'block'; statusEl.innerText = 'CSV 파일을 검증하며 읽는 중...'; }
+            if (importBtn) importBtn.disabled = true;
+
+            try {
+              const buffer = await file.arrayBuffer();
+              let wb = null;
+              if (file.name.toLowerCase().endsWith('.csv')) {
+                let text = new TextDecoder('utf-8').decode(buffer);
+                if (text.includes('\uFFFD')) text = new TextDecoder('euc-kr').decode(buffer);
+                wb = XLSX.read(text, { type: 'string' });
+              } else {
+                wb = XLSX.read(buffer, { type: 'array' });
+              }
+
+              const firstSheet = wb.Sheets[wb.SheetNames[0]];
+              const matrix = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+              if (!matrix || matrix.length === 0) throw new Error('파일 안에 데이터가 없습니다.');
+
+              const firstRow = matrix[0].map((c) => String(c || '').trim());
+              const hasHeader = firstRow.some((h) => ['그룹', '단어', '어휘', '표제어', '뜻', '의미', '문맥의미', '출처문장', 'word', 'meaning', 'group'].includes(h.toLowerCase()));
+
+              let gIdx = -1, wIdx = 0, mIdx = 1, srcIdx = 2, myIdx = 3, synIdx = -1, antIdx = -1, aiMeanIdx = -1, aiFbIdx = -1;
+              if (hasHeader) {
+                gIdx = firstRow.findIndex((h) => h.includes('그룹') || h.toLowerCase() === 'group');
+                wIdx = firstRow.findIndex((h) => h.includes('단어') || h.includes('어휘') || h.includes('표제어') || h.toLowerCase() === 'word');
+                srcIdx = firstRow.findIndex((h) => h.includes('출처') || h.includes('예문') || h.toLowerCase() === 'sourcesentence');
+                mIdx = firstRow.findIndex((h) => h === '뜻' || h.includes('뜻풀이') || h.includes('의미') || h.toLowerCase() === 'meaning');
+                aiMeanIdx = firstRow.findIndex((h) => h.includes('문맥') || h.toLowerCase() === 'aimeaning');
+                synIdx = firstRow.findIndex((h) => h.includes('유의어') || h.includes('비슷'));
+                antIdx = firstRow.findIndex((h) => h.includes('반의어') || h.includes('반대'));
+                myIdx = firstRow.findIndex((h) => h.includes('나의문장') || h.includes('내문장') || h.includes('작문'));
+                aiFbIdx = firstRow.findIndex((h) => h.includes('피드백') || h.includes('첨삭'));
+                if (wIdx === -1) wIdx = (gIdx === 0 ? 1 : 0);
+                if (mIdx === -1 && aiMeanIdx !== -1) mIdx = aiMeanIdx;
+              }
+
+              const existingNormSet = new Set(
+                (myWords || []).map((it) => stripInvisibleAndTrim(it.word).replace(/\s+/g, ''))
+              );
+              const startRow = hasHeader ? 1 : 0;
+              const maxRows = Math.min(matrix.length, startRow + 500);
+              const kst = getNowKST();
+              const dbRecords = [];
+              const localItems = [];
+              let skippedInvalidOrDup = 0;
+
+              for (let r = startRow; r < maxRows; r++) {
+                const row = matrix[r];
+                if (!row) continue;
+                const word = stripInvisibleAndTrim(row[wIdx]);
+                if (!word) continue;
+
+                const normW = word.replace(/\s+/g, '');
+                if (!validateStrictKoreanVocab(word) || existingNormSet.has(normW)) {
+                  skippedInvalidOrDup++;
+                  continue;
+                }
+                existingNormSet.add(normW);
+
+                const grpName = gIdx !== -1 ? stripInvisibleAndTrim(row[gIdx]).slice(0, 18).replace(/[<>]/g, '') : '';
+                const meaningRaw = mIdx !== -1 ? stripInvisibleAndTrim(row[mIdx]).slice(0, 300) : '';
+                const srcSent = srcIdx !== -1 ? stripInvisibleAndTrim(row[srcIdx]).slice(0, 250) : '';
+                const aiMean = aiMeanIdx !== -1 ? stripInvisibleAndTrim(row[aiMeanIdx]).slice(0, 350) : '';
+                const synonyms = synIdx !== -1 ? stripInvisibleAndTrim(row[synIdx]).slice(0, 120) : '';
+                const antonyms = antIdx !== -1 ? stripInvisibleAndTrim(row[antonyms]).slice(0, 120) : '';
+                const mySentence = myIdx !== -1 ? stripInvisibleAndTrim(row[myIdx]).slice(0, 250) : '';
+                const aiFeedback = aiFbIdx !== -1 ? stripInvisibleAndTrim(row[aiFbIdx]).slice(0, 300) : '';
+                const meaning = meaningRaw || aiMean || '사전 의미를 확인해 보세요.';
+                const newId = `WCSV_${Date.now()}_${r}_${Math.floor(Math.random() * 900 + 100)}`;
+
+                if (grpName) {
+                  if (!myGroups.includes(grpName)) myGroups.push(grpName);
+                  wordGroupMap[newId] = grpName;
+                }
+
+                dbRecords.push({
+                  id: newId, user_id: myUser.userId, user_name: myUser.name, word,
+                  meaning, source_sentence: srcSent || `${word}의 문맥적 쓰임을 학습합니다.`,
+                  ai_meaning: aiMean || meaning, synonyms, antonyms,
+                  my_sentence: mySentence, ai_feedback: aiFeedback,
+                  star: 'BRONZE', is_csv: true, earned_xp: 0, updated_at: kst.full
+                });
+                localItems.push({
+                  id: newId, userId: myUser.userId, userName: myUser.name, word,
+                  meaning, sourceSentence: srcSent || `${word}의 문맥적 쓰임을 학습합니다.`,
+                  aiMeaning: aiMean || meaning, synonyms, antonyms,
+                  mySentence, aiFeedback, star: 'BRONZE', isCsv: true, earnedXp: 0,
+                  groupName: grpName, updatedAt: kst.full
+                });
+              }
+
+              if (dbRecords.length === 0) {
+                throw new Error(skippedInvalidOrDup > 0
+                  ? `등록 가능한 신규 한글 어휘가 없습니다. (비한글·중복 ${skippedInvalidOrDup}건 제외)`
+                  : '등록할 수 있는 한글 어휘 행을 찾지 못했습니다.');
+              }
+
+              for (let i = 0; i < dbRecords.length; i += 100) {
+                const chunk = dbRecords.slice(i, i + 100);
+                const { error } = await sb.from('words').insert(chunk);
+                if (error) throw error;
+              }
+
+              myWords = [...localItems, ...myWords];
+              await saveUserGroupsAndMap();
+              renderGroupFilterBar();
+              renderMyList();
+              const skipNote = skippedInvalidOrDup > 0 ? ` (비한글·중복 ${skippedInvalidOrDup}건 제외)` : '';
+              if (statusEl) statusEl.innerText = `총 ${dbRecords.length}개 한글 어휘 등록 완료${skipNote}`;
+              showToast(`CSV 단어 ${dbRecords.length}개가 등록되었습니다!${skipNote}`);
+            } catch (err) {
+              if (statusEl) statusEl.innerText = err.message || 'CSV 불러오기 실패';
+              showToast(err.message || 'CSV 파일을 읽는 중 오류가 발생했습니다.');
+            } finally {
+              if (importBtn) importBtn.disabled = false;
+              inputEl.value = '';
+            }
+          };
+          window.handleUserCsvImport.__v35CsvHooked = true;
+        }
+
+        if (myUser && myUser.userId) {
+          setTimeout(purgeLegacyInvalidAndDuplicateWords, 150);
+        }
+      }
+
+      function initV35All() {
+        patchNativeDialogsToCustomSheets();
+        patchProfileValidation();
+        patchWebRewardedAdFallback();
+        patchWordSaveXpAndTutorialHooks();
+        patchCsvImportAndCleanLegacyWords();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initV35All);
+      } else {
+        initV35All();
       }
     })();
   </script>

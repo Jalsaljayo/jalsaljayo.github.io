@@ -27,6 +27,20 @@
   let activeCeremonyIsPreview = false;
   let checkedAutoCeremonyUser = '';
 
+
+  // [v35 NEW-05] 주간리그 타 유저 학번 프라이버시 마스킹 (본인은 전체 표시, 타인은 학번 뒷자리 ** 마스킹)
+  function maskLeagueSchoolInfo(rawInfo, isMe) {
+    const s = String(rawInfo || '').replace(/[\u3164\u115F\u1160\u2000-\u200F\u2028-\u202F\u205F-\u206F\uFEFF]/g, '').trim();
+    if (!s) return '';
+    if (isMe) return s;
+    return s
+      .replace(/(\d+)\s*번/g, '**번')
+      .replace(/\d{2,}/g, function (num) {
+        if (num.length <= 2) return '**';
+        return num.slice(0, num.length - 2) + '**';
+      });
+  }
+
   function safeEsc(str) {
     if (typeof window.escapeHtml === 'function') return window.escapeHtml(str);
     if (str == null) return '';
@@ -787,7 +801,8 @@
       const r = Number(m.rank) || 1;
       const isMe = Boolean(m.isMe);
       const isDemote = (m.zone === 'DEMOTE');
-      const schoolTag = m.schoolInfo ? ` · ${safeEsc(m.schoolInfo)}` : '';
+      const maskedSchool = maskLeagueSchoolInfo(m.schoolInfo, isMe);
+      const schoolTag = maskedSchool ? ` · ${safeEsc(maskedSchool)}` : '';
       const rClass = r === 1 ? 'r1' : (r === 2 ? 'r2' : (r === 3 ? 'r3' : ''));
 
       const rowAvatarEq = (isMe && typeof window.getMyEquippedAvatar === 'function')
