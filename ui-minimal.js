@@ -762,18 +762,18 @@
             <div id="mvStreakSheetTitle" style="font-size:17px; font-weight:800;">연속 학습 보너스</div>
             <button type="button" onclick="document.getElementById('mvStreakSheetModal').classList.remove('open')" style="background:none; border:none; font-size:20px; color:var(--text-sub); cursor:pointer;">✕</button>
           </div>
-          <div id="mvStreakSheetSub" style="font-size:12.5px; color:var(--text-sub); margin-bottom:14px;">꾸준히 학습할수록 일일 목표 보너스가 커집니다.</div>
-          <div style="display:flex; flex-direction:column; gap:8px; font-size:13px; margin-bottom:16px;">
-            <div style="display:flex; justify-content:space-between; padding:11px 14px; border-radius:13px; background:var(--surface-muted);">
+          <div id="mvStreakSheetSub" style="font-size:12px; color:var(--text-sub); margin-bottom:10px;">꾸준히 학습할수록 일일 목표 보너스가 커집니다.</div>
+          <div style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; padding:8.5px 13px; border-radius:12px; background:var(--surface-muted);">
               <span>1 ~ 2일 연속</span><strong style="color:var(--primary-dark);">목표 보너스 +20 XP</strong>
             </div>
-            <div style="display:flex; justify-content:space-between; padding:11px 14px; border-radius:13px; background:var(--surface-muted);">
+            <div style="display:flex; justify-content:space-between; padding:8.5px 13px; border-radius:12px; background:var(--surface-muted);">
               <span>3 ~ 6일 연속</span><strong style="color:var(--primary-dark);">목표 보너스 +25 XP</strong>
             </div>
-            <div style="display:flex; justify-content:space-between; padding:11px 14px; border-radius:13px; background:var(--surface-muted);">
+            <div style="display:flex; justify-content:space-between; padding:8.5px 13px; border-radius:12px; background:var(--surface-muted);">
               <span>7일 연속마다</span><strong style="color:#0284C7;">+30 XP & 무료 방어권 +1</strong>
             </div>
-            <div style="display:flex; justify-content:space-between; padding:11px 14px; border-radius:13px; background:var(--surface-muted);">
+            <div style="display:flex; justify-content:space-between; padding:8.5px 13px; border-radius:12px; background:var(--surface-muted);">
               <span>14일 이상 연속</span><strong style="color:#B45309;">목표 보너스 +40 XP</strong>
             </div>
           </div>
@@ -1282,16 +1282,25 @@
         margin-top: 2px;
       }
 
-      /* [BUG-14] 모든 바텀시트 뷰포트 하단 잘림 방지 및 안전 여백 확보 */
+      /* [BUG-14 · BUG-07] style.zoom 배율까지 완벽 보정한 바텀시트 뷰포트 100% 수납 */
       .modal-overlay {
         z-index: 670 !important;
+        top: 0 !important; left: 0 !important; right: 0 !important; bottom: auto !important;
+        height: var(--mv-vis-h, 100dvh) !important;
+        max-height: var(--mv-vis-h, 100dvh) !important;
+        align-items: flex-end !important;
+        overflow: hidden !important;
       }
       .bottom-sheet {
-        max-height: 82vh !important;
-        max-height: 82dvh !important;
+        max-height: calc(var(--mv-vis-h, 100dvh) - 22px) !important;
         overflow-y: auto !important;
         -webkit-overflow-scrolling: touch;
-        padding-bottom: calc(34px + env(safe-area-inset-bottom, 0px)) !important;
+        padding: 12px 20px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+        animation: none !important;
+        transform: none !important;
+      }
+      .bottom-sheet::before {
+        margin: 0 auto 10px !important;
       }
 
       /* [BUG-07] 깨짐 없는 SVG 닫기 버튼 */

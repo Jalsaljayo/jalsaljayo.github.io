@@ -17,14 +17,36 @@
   <script>
     function fitMobileScreen() {
       var isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints && navigator.maxTouchPoints > 1);
+      var rawH = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : (window.innerHeight || 780);
+      var zoom = 1;
       if (isMobileDevice && window.innerWidth > 500) {
-        document.documentElement.style.zoom = window.innerWidth / 412;
-      } else {
-        document.documentElement.style.zoom = 1;
+        // 가로 대비 세로 높이가 최소 640px 이상 확보되도록 줌 상한 제어 (바텀시트·모달 하단 잘림 원천 차단)
+        zoom = Math.max(1, Math.min(window.innerWidth / 412, rawH / 640));
       }
+      document.documentElement.style.zoom = zoom;
+      var visH = Math.max(320, Math.round(rawH / zoom));
+      document.documentElement.style.setProperty('--mv-vis-h', visH + 'px');
     }
+    // [BUG-01] 로컬 인증 토큰 존재 시 첫 페인트(0ms)부터 로그인 화면 노출 잠금
+    (function() {
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (k && /^sb-.*-auth-token$/.test(k)) {
+            var raw = localStorage.getItem(k);
+            if (raw && raw.indexOf('access_token') !== -1) {
+              document.documentElement.classList.add('mv-auth-booting');
+              break;
+            }
+          }
+        }
+      } catch (e) {}
+    })();
     fitMobileScreen();
     window.addEventListener('resize', fitMobileScreen);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', fitMobileScreen);
+    }
   </script>
 
   <link rel="stylesheet" as="style" crossorigin="anonymous" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
@@ -52,12 +74,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v35') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v36') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261208_set33', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261208_set34', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -150,6 +172,10 @@
       padding: 10px 18px; border-radius: 99px; font-size: 13px; font-weight: 700;
       display: none; align-items: center; gap: 6px; cursor: pointer; z-index: 10;
     }
+
+    /* [v34 BUG-01] 세션 보유 중 새로고침 시 첫 프레임부터 로그인 화면 깜빡임 완전 차단 */
+    html.mv-auth-booting #screen-login { display: none !important; }
+    html.mv-auth-booting #screen-list { display: flex !important; }
 
     /* 화면 1: 로그인 화면 */
     #screen-login {
@@ -807,8 +833,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261208_set33">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261208_set33">
+  <link rel="stylesheet" href="./theme.css?v=20261208_set34">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261208_set34">
 </head>
 <body>
 
@@ -7032,23 +7058,80 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261208_set33"></script>
-  <script src="./avatar-25d-studio.js?v=20261208_set33"></script>
-  <script src="./avatar-gacha.js?v=20261208_set33"></script>
-  <script src="./league.js?v=20261208_set33"></script>
-  <script src="./ui-minimal.js?v=20261208_set33"></script>
-  <script src="./avatar-ui.js?v=20261208_set33"></script>
-  <script src="./tutorial.js?v=20261208_set33"></script>
+  <script src="./avatar-parts.js?v=20261208_set34"></script>
+  <script src="./avatar-25d-studio.js?v=20261208_set34"></script>
+  <script src="./avatar-gacha.js?v=20261208_set34"></script>
+  <script src="./league.js?v=20261208_set34"></script>
+  <script src="./ui-minimal.js?v=20261208_set34"></script>
+  <script src="./avatar-ui.js?v=20261208_set34"></script>
+  <script src="./tutorial.js?v=20261208_set34"></script>
 
   <script>
     // =========================================================================
-    // [v30 QA 코어 안정화 패치] BUG-01(세션복원), BUG-02(비동기고착해제), BUG-03(뒤로가기),
-    // BUG-04·13(순수 한글 어휘 및 중복 검증), BUG-15(빈 프로필 저장 안내)
+    // [v34 QA 코어 통합 완결 패치]
+    // - BUG-01: 0ms 세션·유저 스냅샷 즉시 복원 & 모든 탭(주간리그 포함) 새로고침 100% 유지
+    // - BUG-02: 비동기 의미 분석 중 이탈 시 버튼 고착 해제
+    // - BUG-03: 브라우저 뒤로가기(popstate) 내부 화면 스택 복귀
+    // - BUG-04 · 13 · 12: 순수 한글 어휘 검증 + 중복 이동(튜토리얼 중에는 미등록 예시어로 자동 전환)
+    // - BUG-15: 빈 프로필 이름 저장 시 토스트 안내
     // =========================================================================
     (function () {
       'use strict';
       const LAST_TAB_KEY = 'madevoca_last_active_tab';
+      const FAST_SNAP_KEY = 'madevoca_fast_user_v34';
+      const TAB_IDX_MAP = { words: 0, poem: 1, quiz: 2, rank: 3, profile: 4 };
       let internalNavGuard = false;
+      let isExecutingSetup = false;
+      let userManuallySwitchedTab = false;
+
+      function getSavedTabName() {
+        try {
+          const t = sessionStorage.getItem(LAST_TAB_KEY) || localStorage.getItem(LAST_TAB_KEY) || 'words';
+          return TAB_IDX_MAP[t] !== undefined ? t : 'words';
+        } catch (e) {
+          return 'words';
+        }
+      }
+
+      function saveTabName(tabName) {
+        if (!tabName || TAB_IDX_MAP[tabName] === undefined) return;
+        try {
+          sessionStorage.setItem(LAST_TAB_KEY, tabName);
+          localStorage.setItem(LAST_TAB_KEY, tabName);
+        } catch (e) {}
+      }
+
+      function clearSessionMemory() {
+        try {
+          sessionStorage.removeItem(LAST_TAB_KEY);
+          localStorage.removeItem(LAST_TAB_KEY);
+          sessionStorage.removeItem(FAST_SNAP_KEY);
+        } catch (e) {}
+      }
+
+      function saveFastUserSnapshot() {
+        if (!myUser || !myUser.userId) return;
+        try {
+          sessionStorage.setItem(FAST_SNAP_KEY, JSON.stringify({
+            user: myUser,
+            words: Array.isArray(myWords) ? myWords.slice(0, 120) : []
+          }));
+        } catch (e) {}
+      }
+
+      function applyVisualTabImmediately(tabName) {
+        const target = TAB_IDX_MAP[tabName] !== undefined ? tabName : 'words';
+        currentMainTabName = target;
+        ['words', 'poem', 'quiz', 'rank', 'profile'].forEach((t) => {
+          const pane = document.getElementById('tab-' + t);
+          if (pane) pane.style.display = (t === target) ? 'block' : 'none';
+        });
+        const btnMap = { words: 'navBtnWords', poem: 'navBtnPoem', quiz: 'navBtnQuiz', rank: 'navBtnRank', profile: 'navBtnProfile' };
+        Object.keys(btnMap).forEach((t) => {
+          const btn = document.getElementById(btnMap[t]);
+          if (btn) btn.className = 'tab-btn' + (t === target ? ' active' : '');
+        });
+      }
 
       function resetStepButtonsState() {
         const btn12 = document.getElementById('btnS12');
@@ -7068,49 +7151,133 @@
         return /^[가-힣\s\-·()]+$/.test(cleaned);
       }
 
+      // [BUG-01 핵심] 새로고침 직후 DB 응답 전에도 이전 탭 화면과 유저 상태를 0ms 즉시 복원
+      function prehydrateFromLocalSession() {
+        if (!document.documentElement.classList.contains('mv-auth-booting')) return;
+        const targetTab = getSavedTabName();
+        showScreen('screen-list');
+        applyVisualTabImmediately(targetTab);
+
+        try {
+          const rawSnap = sessionStorage.getItem(FAST_SNAP_KEY);
+          if (rawSnap && !myUser) {
+            const parsed = JSON.parse(rawSnap);
+            if (parsed && parsed.user && parsed.user.userId) {
+              myUser = parsed.user;
+              if (Array.isArray(parsed.words) && myWords.length === 0) {
+                myWords = parsed.words;
+              }
+              updateHeaderUserLabel();
+              const admBtn = document.getElementById('btnAdminMode');
+              if (admBtn) admBtn.style.display = myUser.isAdmin ? 'inline-flex' : 'none';
+              renderMyList();
+              if (targetTab === 'rank' && typeof window.loadRanking === 'function') {
+                window.loadRanking();
+              } else if (targetTab === 'profile' && typeof window.loadMyProfileTab === 'function') {
+                window.loadMyProfileTab();
+              } else if (targetTab === 'quiz') {
+                renderWrongNotesSection();
+                renderBadges();
+                generateQuiz();
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
       function applyCoreQaPatches() {
-        // [BUG-01] INITIAL_SESSION 및 TOKEN_REFRESHED 세션 복원 보강
+        prehydrateFromLocalSession();
+
+        // 사용자가 새로고침 직후 직접 하단 탭을 클릭한 경우 기억
+        ['navBtnWords', 'navBtnPoem', 'navBtnQuiz', 'navBtnRank', 'navBtnProfile'].forEach((btnId) => {
+          const el = document.getElementById(btnId);
+          if (el) {
+            el.addEventListener('click', function () {
+              userManuallySwitchedTab = true;
+            }, true);
+          }
+        });
+
+        // [BUG-01] INITIAL_SESSION 및 TOKEN_REFRESHED 세션 복원 + 만료 토큰 시에만 로그인 화면 전환
         if (typeof sb !== 'undefined' && sb && sb.auth) {
           sb.auth.onAuthStateChange((event, session) => {
             if (session && session.access_token) {
               cachedAccessToken = session.access_token;
             }
-            if ((event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session && session.user) {
-              if (!myUser && typeof handleAuthenticatedUser === 'function') {
+            if (event === 'SIGNED_OUT') {
+              clearSessionMemory();
+              document.documentElement.classList.remove('mv-auth-booting');
+            } else if ((event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session && session.user) {
+              // fast snapshot으로 myUser가 임시 세팅된 경우에도 최신 DB 동기화 1회 수행 보장
+              if ((!myUser || !myUser.__dbVerified) && typeof handleAuthenticatedUser === 'function') {
                 handleAuthenticatedUser(session.user);
               }
             }
           });
 
-          // 초기 로드 시 세션 복원 재확인 폴백
-          [500, 1500].forEach((ms) => {
+          // 세션 검증 폴백: 실제 세션이 있으면 DB 동기화, 세션이 없으면 부트 잠금 해제 후 로그인 화면 표시
+          [450, 1600].forEach((ms) => {
             setTimeout(async () => {
-              if (!myUser) {
-                try {
-                  const { data } = await sb.auth.getSession();
-                  if (data && data.session && data.session.user && !myUser) {
+              try {
+                const { data } = await sb.auth.getSession();
+                if (data && data.session && data.session.user) {
+                  if (!myUser || !myUser.__dbVerified) {
                     await handleAuthenticatedUser(data.session.user);
                   }
-                } catch (e) {}
+                } else if (!myUser) {
+                  document.documentElement.classList.remove('mv-auth-booting');
+                  showScreen('screen-login');
+                }
+              } catch (e) {
+                if (!myUser) document.documentElement.classList.remove('mv-auth-booting');
               }
             }, ms);
           });
         }
 
-        // 마지막 활성 탭 복원
+        // showScreen('screen-login') 명시 호출(로그아웃/탈퇴) 시 부트 잠금 해제
+        if (typeof window.showScreen === 'function' && !window.showScreen.__qaCorePatched) {
+          const origShow = window.showScreen;
+          window.showScreen = function (id) {
+            if (id === 'screen-login') {
+              document.documentElement.classList.remove('mv-auth-booting');
+            }
+            return origShow.apply(this, arguments);
+          };
+          window.showScreen.__qaCorePatched = true;
+        }
+
+        if (typeof window.logoutStudent === 'function' && !window.logoutStudent.__qaCorePatched) {
+          const origLogout = window.logoutStudent;
+          window.logoutStudent = async function () {
+            clearSessionMemory();
+            return await origLogout.apply(this, arguments);
+          };
+          window.logoutStudent.__qaCorePatched = true;
+        }
+
+        // [BUG-01 결정적 수정] origSetup() 내부의 switchMainTab('words', 0)이 저장된 탭을 덮어쓰기 전에 먼저 백업!
         if (typeof window.setupUserView === 'function' && !window.setupUserView.__qaCorePatched) {
           const origSetup = window.setupUserView;
           window.setupUserView = function () {
+            if (myUser) myUser.__dbVerified = true;
+            const desiredTab = userManuallySwitchedTab
+              ? (currentMainTabName || getSavedTabName())
+              : getSavedTabName();
+
+            isExecutingSetup = true;
             const r = origSetup.apply(this, arguments);
-            try {
-              const savedTab = sessionStorage.getItem(LAST_TAB_KEY);
-              const tabIdxMap = { words: 0, poem: 1, quiz: 2, rank: 3, profile: 4 };
-              if (savedTab && savedTab !== 'words' && tabIdxMap[savedTab] !== undefined) {
-                internalNavGuard = true;
-                window.switchMainTab(savedTab, tabIdxMap[savedTab]);
-                internalNavGuard = false;
-              }
-            } catch (e) {}
+            isExecutingSetup = false;
+
+            document.documentElement.classList.remove('mv-auth-booting');
+            saveFastUserSnapshot();
+            saveTabName(desiredTab);
+
+            if (desiredTab && desiredTab !== 'words' && TAB_IDX_MAP[desiredTab] !== undefined) {
+              internalNavGuard = true;
+              window.switchMainTab(desiredTab, TAB_IDX_MAP[desiredTab]);
+              internalNavGuard = false;
+            }
             return r;
           };
           window.setupUserView.__qaCorePatched = true;
@@ -7119,8 +7286,10 @@
         if (typeof window.switchMainTab === 'function' && !window.switchMainTab.__qaCorePatched) {
           const origSwitch = window.switchMainTab;
           window.switchMainTab = async function (tabName, tabIdx) {
-            try { sessionStorage.setItem(LAST_TAB_KEY, tabName); } catch (e) {}
-            if (!internalNavGuard && myUser) {
+            if (!isExecutingSetup) {
+              saveTabName(tabName);
+            }
+            if (!internalNavGuard && !isExecutingSetup && myUser) {
               try { history.pushState({ mvScreen: 'screen-list', mvTab: tabName }, ''); } catch (e) {}
             }
             return await origSwitch.apply(this, arguments);
@@ -7131,7 +7300,7 @@
         // [BUG-03] 브라우저 뒤로가기 시 로그인 이탈 방지 & 앱 내부 스택 복귀
         try {
           if (!history.state) {
-            history.replaceState({ mvScreen: 'screen-list', mvTab: 'words' }, '');
+            history.replaceState({ mvScreen: 'screen-list', mvTab: getSavedTabName() }, '');
           }
         } catch (e) {}
 
@@ -7165,15 +7334,14 @@
             return;
           }
           const st = ev && ev.state;
-          const targetTab = (st && st.mvTab) ? st.mvTab : 'words';
-          const tabIdxMap = { words: 0, poem: 1, quiz: 2, rank: 3, profile: 4 };
+          const targetTab = (st && st.mvTab && TAB_IDX_MAP[st.mvTab] !== undefined) ? st.mvTab : 'words';
           internalNavGuard = true;
           window.showScreen('screen-list');
-          window.switchMainTab(targetTab, tabIdxMap[targetTab] || 0);
+          window.switchMainTab(targetTab, TAB_IDX_MAP[targetTab] || 0);
           internalNavGuard = false;
         });
 
-        // [BUG-02 · BUG-04 · BUG-13] 새 단어 창 버튼 리셋 + 한글 전용 검증 + 중복 안내
+        // [BUG-02 · BUG-04 · BUG-13 · BUG-12] 새 단어 창 버튼 리셋 + 한글 검증 + 중복 안내(튜토리얼 보호)
         if (typeof window.openBuilder === 'function' && !window.openBuilder.__qaCorePatched) {
           const origOpenB = window.openBuilder;
           window.openBuilder = async function (wordId) {
@@ -7205,6 +7373,14 @@
           const normW = w.replace(/\s+/g, '');
           const dup = (myWords || []).find((item) => String(item.word || '').replace(/\s+/g, '') === normW);
           if (dup) {
+            // [BUG-12 연동] 튜토리얼 진행 중 기등록 단어 입력 시 가이드가 멈추지 않도록 미등록 예시어로 즉시 교체!
+            if (window.MadeVocaTutorial && typeof window.MadeVocaTutorial.isActive === 'function' && window.MadeVocaTutorial.isActive()) {
+              if (typeof window.MadeVocaTutorial.fillStep12Sample === 'function') {
+                window.MadeVocaTutorial.fillStep12Sample();
+              }
+              showToast(`'${dup.word}' 단어는 이미 보유 중이어서 미등록 예시 어휘로 자동 채웠어요! [의미 찾기]를 눌러주세요.`);
+              return;
+            }
             showToast(`'${dup.word}' 단어는 이미 등록되어 있어 해당 단어로 이동합니다.`);
             window.openBuilder(dup.id);
             return;
@@ -7239,6 +7415,7 @@
             }
             myWords.unshift(targetItem);
             curItem = targetItem;
+            saveFastUserSnapshot();
             playRewardSound('BRONZE');
             syncBuilder();
 
@@ -7251,6 +7428,7 @@
               renderStep12Summary();
             }
             renderMyList();
+            saveFastUserSnapshot();
             showToast('1·2단계 저장 및 문맥 의미 추출 완료 (+10 XP)');
 
             await sb.from('words').insert({
@@ -7276,7 +7454,9 @@
               if (inpName) inpName.focus();
               return;
             }
-            return await origSaveProf.apply(this, arguments);
+            const res = await origSaveProf.apply(this, arguments);
+            saveFastUserSnapshot();
+            return res;
           };
           window.saveMyProfileChanges.__qaCorePatched = true;
         }

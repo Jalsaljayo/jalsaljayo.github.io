@@ -200,7 +200,7 @@
     const link = document.createElement('link');
     link.id = 'mvAvatarUiExternalCss';
     link.rel = 'stylesheet';
-    link.href = './avatar-ui.css?v=20261204_set24';
+    link.href = './avatar-ui.css?v=20261208_set34';
     document.head.appendChild(link);
   }
 
@@ -592,9 +592,9 @@
       if (next !== 'ROULETTE' && next !== 'EXPR') avatarState.lastWardrobeMode = next;
     }
 
+    document.body.classList.add('mv-studio-open');
     const modal = document.getElementById('mvAvatarStudioModal');
     if (modal) modal.classList.add('open');
-    document.body.classList.add('mv-studio-open');
 
     await syncAvatarStateFromServer(false);
     renderStudioActivePane();

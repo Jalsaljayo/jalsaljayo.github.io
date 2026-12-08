@@ -65,12 +65,16 @@
 
 /* 풀스크린 의상실 오버레이 */
 .mv-fullscreen-studio {
-  position: fixed; inset: 0; z-index: 620;
-  background: rgba(25, 31, 40, 0.36);
-  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  position: fixed; inset: 0; z-index: 620 !important;
+  background: #FAF9F6 !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  opacity: 1 !important;
   display: none; justify-content: center; align-items: stretch;
 }
-.mv-fullscreen-studio.open { display: flex; animation: mvStudioFadeIn 0.2s ease-out; }
+.mv-fullscreen-studio.open {
+  display: flex; opacity: 1 !important;
+  animation: none !important; transform: none !important;
+}
 @keyframes mvStudioFadeIn {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
@@ -510,4 +514,11 @@ body.mv-studio-open .bottom-tab-bar {
 .mv-wardrobe-sheet {
   background: var(--surface, #FFFFFF) !important;
   padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* [v34 BUG-05 완결] 의상실 오픈 시 뒤쪽 메인 화면(.app-container) 100% 차폐 */
+body.mv-studio-open .app-container {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }

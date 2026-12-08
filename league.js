@@ -206,19 +206,37 @@
       }
 
       /* 주간 등급업 & 팀 Top 3 스포트라이트 하이라이트 전체 화면 애니메이션 */
+      body.mv-ceremony-open .app-container {
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
       .ceremony-overlay {
-        position: fixed; inset: 0; z-index: 600;
-        background: radial-gradient(circle at 50% 18%, #1E293B 0%, #090D16 78%);
+        position: fixed; inset: 0; z-index: 680 !important;
+        background: #0B1120 !important;
+        opacity: 1 !important;
         display: none; align-items: center; justify-content: center;
-        padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(20px + var(--safe-bottom));
+        padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(18px + var(--safe-bottom));
         color: #F8FAFC; overflow-y: auto;
       }
-      .ceremony-overlay.open { display: flex; animation: fadeIn 0.28s ease-out; }
+      .ceremony-overlay.open {
+        display: flex; opacity: 1 !important;
+        animation: none !important; transition: none !important;
+      }
       .ceremony-stage-box {
-        width: 100%; max-width: 420px; background: rgba(15, 23, 42, 0.90);
-        border: 1px solid rgba(250, 204, 21, 0.35); border-radius: 26px;
+        width: 100%; max-width: 420px; background: #131C31 !important;
+        opacity: 1 !important;
+        border: 1.5px solid rgba(250, 204, 21, 0.45); border-radius: 26px;
         padding: 22px 18px 20px; position: relative; overflow: hidden;
-        box-shadow: 0 24px 56px rgba(0, 0, 0, 0.65); text-align: center;
+        box-shadow: 0 24px 56px rgba(0, 0, 0, 0.72); text-align: center;
+      }
+      .ceremony-top-close {
+        position: absolute; top: 14px; right: 14px;
+        width: 34px; height: 34px; border-radius: 50%;
+        border: 1px solid rgba(255,255,255,0.20);
+        background: rgba(255,255,255,0.12); color: #F8FAFC;
+        display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer; z-index: 6;
       }
       .ceremony-ribbon {
         display: inline-block; background: rgba(245, 158, 11, 0.18);
@@ -233,8 +251,7 @@
       }
       .podium-col {
         position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-        opacity: 0; transform: translateY(36px) scale(0.92);
-        transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        opacity: 1; transform: translateY(0) scale(1);
       }
       .podium-col.reveal { opacity: 1; transform: translateY(0) scale(1); }
       .podium-spotlight {
@@ -315,13 +332,13 @@
       <div class="bottom-sheet">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
           <div style="font-size:17px; font-weight:800;">주간 리그 10등급 안내</div>
-          <button type="button" onclick="closeLeagueTierGuide()" style="background:none; border:none; font-size:20px; color:var(--text-sub); cursor:pointer;">✕</button>
+          <button type="button" class="mv-clean-close-btn" aria-label="닫기" onclick="closeLeagueTierGuide()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>
         <div style="font-size:12.5px; color:var(--text-sub); background:var(--surface-muted, #F3F1EC); border-radius:14px; padding:12px 14px; margin-bottom:12px; line-height:1.6;">
           • 매주 월요일 00:00 · 같은 등급 <strong>20명 랜덤 팀</strong> 매칭<br>
           • <strong>상위 12명 승급 ▲</strong> · <strong>5명 유지 ━</strong> · <strong>3명 하락 ▼</strong> (루키 하락 없음)
         </div>
-        <div id="leagueTierLadderBody" style="max-height:52dvh; overflow-y:auto;"></div>
+        <div id="leagueTierLadderBody" style="max-height:calc(var(--mv-vis-h, 100dvh) - 240px); overflow-y:auto;"></div>
         <button type="button" class="action-btn btn-primary" style="margin-top:10px;" onclick="closeLeagueTierGuide()">확인</button>
       </div>
     `;
@@ -331,8 +348,12 @@
     const cerOverlay = document.createElement('div');
     cerOverlay.className = 'ceremony-overlay';
     cerOverlay.id = 'weeklyCeremonyOverlay';
+    cerOverlay.onclick = function (e) { if (e.target === cerOverlay) window.finishWeeklyCeremonyModal(); };
     cerOverlay.innerHTML = `
       <div class="ceremony-stage-box">
+        <button type="button" class="ceremony-top-close" aria-label="닫기" onclick="finishWeeklyCeremonyModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
         <div class="ceremony-ribbon" id="cerRibbonText">주간 하이라이트</div>
         <div id="cerTitleText" style="font-size:20px; font-weight:900; margin-top:8px; letter-spacing:-0.4px;">우리 팀 TOP 3</div>
         <div id="cerSubText" style="font-size:12px; color:#94A3B8; margin-top:3px;">이번 주 가장 빛난 주인공입니다</div>
@@ -515,7 +536,12 @@
       }).join('');
     }
     const modal = document.getElementById('leagueTierGuideModal');
-    if (modal) modal.classList.add('open');
+    if (modal) {
+      modal.classList.add('open');
+      if (bodyEl) bodyEl.scrollTop = 0;
+      const sh = modal.querySelector('.bottom-sheet');
+      if (sh) sh.scrollTop = 0;
+    }
   };
 
   window.closeLeagueTierGuide = function () {
@@ -566,7 +592,18 @@
 
     const oldMeta = getTierMeta(ceremonyObj.oldTier);
     const newMeta = getTierMeta(ceremonyObj.newTier);
-    const podium = Array.isArray(ceremonyObj.podium) ? ceremonyObj.podium : [];
+    let podium = Array.isArray(ceremonyObj.podium) ? ceremonyObj.podium.filter(Boolean) : [];
+    if (podium.length === 0 && leagueCache && Array.isArray(leagueCache.members) && leagueCache.members.length > 0) {
+      podium = leagueCache.members.slice(0, 3);
+    }
+    if (podium.length === 0) {
+      podium = [{
+        rank: 1,
+        userName: (typeof myUser !== 'undefined' && myUser && myUser.name) ? myUser.name : '나',
+        weeklyXp: Number(ceremonyObj.myWeeklyXp) || 0,
+        isMe: true
+      }];
+    }
 
     const p1 = podium.find(p => Number(p.rank) === 1) || podium[0] || { userName: '대기 중', weeklyXp: 0 };
     const p2 = podium.find(p => Number(p.rank) === 2) || podium[1] || { userName: '-', weeklyXp: 0 };
@@ -643,32 +680,20 @@
 
     document.getElementById('btnCloseCeremony').innerText = isPreview ? '닫기' : '이번 주 리그 시작하기';
 
+    ['cerPodium1', 'cerPodium2', 'cerPodium3', 'cerMyResultBox'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('reveal');
+    });
+    document.body.classList.add('mv-ceremony-open');
     const overlay = document.getElementById('weeklyCeremonyOverlay');
-    overlay.classList.add('open');
-
-    ceremonyTimers.push(setTimeout(() => {
-      document.getElementById('cerPodium3').classList.add('reveal');
-      playCeremonyChord(3);
-    }, 380));
-
-    ceremonyTimers.push(setTimeout(() => {
-      document.getElementById('cerPodium2').classList.add('reveal');
-      playCeremonyChord(2);
-    }, 1350));
-
-    ceremonyTimers.push(setTimeout(() => {
-      document.getElementById('cerPodium1').classList.add('reveal');
-      playCeremonyChord(1);
-      if (typeof window.fireConfetti === 'function') window.fireConfetti(true);
-    }, 2400));
-
-    ceremonyTimers.push(setTimeout(() => {
-      resBox.classList.add('reveal');
-    }, 3200));
+    if (overlay) overlay.classList.add('open');
+    playCeremonyChord(1);
+    if (!isPreview && typeof window.fireConfetti === 'function') window.fireConfetti(true);
   };
 
   window.finishWeeklyCeremonyModal = async function () {
     clearCeremonyTimers();
+    document.body.classList.remove('mv-ceremony-open');
     const overlay = document.getElementById('weeklyCeremonyOverlay');
     if (overlay) overlay.classList.remove('open');
 
@@ -960,6 +985,7 @@
     clearCeremonyTimers();
     const cerOv = document.getElementById('weeklyCeremonyOverlay');
     if (cerOv && cerOv.classList.contains('open')) {
+      document.body.classList.remove('mv-ceremony-open');
       cerOv.classList.remove('open');
       if (!activeCeremonyIsPreview && leagueCache && leagueCache.lastCeremony && !leagueCache.lastCeremony.seen) {
         queueAutoWeeklyCeremony(leagueCache.lastCeremony);
@@ -1067,77 +1093,5 @@
     injectLeagueAssetsOnce();
     upgradeRankTabHeader();
     hookPostLoginCeremonyCheck();
-  }
-})();
-
-
-// ============================================================================
-// [v30 QA 패치 · BUG-06 주간리그 실시간 TOP 3 즉시 표시 및 배경 불투명화]
-// ============================================================================
-(function () {
-  'use strict';
-  const st = document.createElement('style');
-  st.textContent = `
-    .ceremony-overlay {
-      z-index: 680 !important;
-      background: #0B1120 !important;
-    }
-    .ceremony-stage-box {
-      background: #131C31 !important;
-      border: 1.5px solid rgba(250, 204, 21, 0.45) !important;
-    }
-    .ceremony-top-close {
-      position: absolute; top: 14px; right: 14px;
-      width: 34px; height: 34px; border-radius: 50%;
-      border: 1px solid rgba(255,255,255,0.18);
-      background: rgba(255,255,255,0.10); color: #F8FAFC;
-      display: inline-flex; align-items: center; justify-content: center;
-      cursor: pointer; z-index: 5;
-    }
-  `;
-  document.head.appendChild(st);
-
-  if (typeof window.openWeeklyCeremonyModal === 'function' && !window.openWeeklyCeremonyModal.__qaTop3Fixed) {
-    const origOpen = window.openWeeklyCeremonyModal;
-    window.openWeeklyCeremonyModal = function (ceremonyObj, isPreview) {
-      if (ceremonyObj && (!Array.isArray(ceremonyObj.podium) || ceremonyObj.podium.length === 0)) {
-        ceremonyObj.podium = [{
-          rank: 1,
-          userName: (typeof myUser !== 'undefined' && myUser && myUser.name) ? myUser.name : '나',
-          weeklyXp: ceremonyObj.myWeeklyXp || 0,
-          isMe: true
-        }];
-      }
-      const res = origOpen.apply(this, arguments);
-      const overlay = document.getElementById('weeklyCeremonyOverlay');
-      const stageBox = overlay ? overlay.querySelector('.ceremony-stage-box') : null;
-      if (overlay && !overlay.dataset.qaBgClose) {
-        overlay.dataset.qaBgClose = '1';
-        overlay.addEventListener('click', function (e) {
-          if (e.target === overlay && typeof window.finishWeeklyCeremonyModal === 'function') {
-            window.finishWeeklyCeremonyModal();
-          }
-        });
-      }
-      if (stageBox && !stageBox.querySelector('.ceremony-top-close')) {
-        const xBtn = document.createElement('button');
-        xBtn.type = 'button';
-        xBtn.className = 'ceremony-top-close';
-        xBtn.setAttribute('aria-label', '닫기');
-        xBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
-        xBtn.onclick = function () {
-          if (typeof window.finishWeeklyCeremonyModal === 'function') window.finishWeeklyCeremonyModal();
-        };
-        stageBox.appendChild(xBtn);
-      }
-      if (isPreview) {
-        ['cerPodium1', 'cerPodium2', 'cerPodium3', 'cerMyResultBox'].forEach((id) => {
-          const el = document.getElementById(id);
-          if (el) el.classList.add('reveal');
-        });
-      }
-      return res;
-    };
-    window.openWeeklyCeremonyModal.__qaTop3Fixed = true;
   }
 })();
