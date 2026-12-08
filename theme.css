@@ -1307,3 +1307,24 @@ html, body {
 #toast {
   z-index: 900 !important;
 }
+
+
+/* --------------------------------------------------------------------------
+   13. [v33] 시안 A 공식 워드마크 (로그인 히어로 & 상단 네비바)
+   -------------------------------------------------------------------------- */
+.mv-login-brand-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.brand-logo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.mv-login-wordmark-h1 svg,
+.mv-top-wordmark-row svg {
+  display: block;
+  overflow: visible;
+}

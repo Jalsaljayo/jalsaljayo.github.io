@@ -52,12 +52,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v34') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v35') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261208_set32', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261208_set33', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -807,8 +807,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261208_set32">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261208_set32">
+  <link rel="stylesheet" href="./theme.css?v=20261208_set33">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261208_set33">
 </head>
 <body>
 
@@ -825,10 +825,28 @@
 
     <!-- 화면 1: 로그인 화면 -->
     <section id="screen-login" class="screen active">
-      <div>
-        <div class="brand-logo-box">M</div>
-        <h1 style="font-size:26px; font-weight:800; margin:0; letter-spacing:-0.5px;">메이드보카</h1>
-        <div style="font-size:11px; font-weight:700; color:var(--primary); letter-spacing:1.5px; margin-top:5px;">MADE VOCA</div>
+      <div class="mv-login-brand-hero">
+        <div class="brand-logo-box" style="padding:0; overflow:hidden;">
+          <img src="./icon-192.png" alt="메이드보카 모찌" style="width:100%; height:100%; object-fit:cover; display:block;" />
+        </div>
+        <h1 class="mv-login-wordmark-h1" style="margin:0; line-height:0; display:flex; justify-content:center;">
+          <svg width="218" height="68" viewBox="0 0 600 188" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="메이드보카 MADE VOCA">
+  <defs>
+    <linearGradient id="mvWmBlueLogin" x1="0" y1="24" x2="0" y2="124" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4891B7"/>
+      <stop offset="100%" stop-color="#317396"/>
+    </linearGradient>
+    <linearGradient id="mvWmGoldLogin" x1="0" y1="1" x2="0" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#EAB308"/>
+    </linearGradient>
+  </defs>
+  <path d="M33.50 38 L49.50 38 C54.75 38 59 42.25 59 47.50 L59 98.50 C59 103.75 54.75 108 49.50 108 L33.50 108 C28.25 108 24 103.75 24 98.50 L24 47.50 C24 42.25 28.25 38 33.50 38 Z M60 72 L84 72 M85 34 L85 116 M110 31 L110 119 M164 37 C177.53 37 188.50 53.57 188.50 74 C188.50 94.43 177.53 111 164 111 C150.47 111 139.50 94.43 139.50 74 C139.50 53.57 150.47 37 164 37 Z M214 31 L214 119 M318 36 L267.50 36 C261.70 36 257 40.70 257 46.50 L257 69.50 C257 75.30 261.70 80 267.50 80 L320 80 M249 113 L327 113" stroke="#191F28" stroke-width="15.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M365 33 L365 71.50 C365 77.30 369.70 82 375.50 82 L416.50 82 C422.30 82 427 77.30 427 71.50 L427 33 M366 56 L426 56 M396 83 L396 113 M357 113 L435 113 M471 38 L504 38 C514 38 516 46 514 60 C511 81 495 98 471 109 M469 71 L510 71 M537 31 L537 119 M537 73 L556 73" stroke="url(#mvWmBlueLogin)" stroke-width="15.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M571 1.50 C573.20 15.20 576.80 18.80 590.50 21 C576.80 23.20 573.20 26.80 571 40.50 C568.80 26.80 565.20 23.20 551.50 21 C565.20 18.80 568.80 15.20 571 1.50 Z" fill="url(#mvWmGoldLogin)"/>
+  <path d="M167 174 L167 151 L178 165.50 L189 151 L189 174 M202 174 L211 151 L220 174 M205 166.50 L217 166.50 M233 151 L240.50 151 C247.50 151 251 155.50 251 162.50 C251 169.50 247.50 174 240.50 174 L233 174 Z M278 151 L263 151 L263 174 L278 174 M263 162.50 L275.50 162.50 M302 151 L311 174 L320 151 M342.50 150.90 C347.91 150.90 352.30 156.09 352.30 162.50 C352.30 168.91 347.91 174.10 342.50 174.10 C337.09 174.10 332.70 168.91 332.70 162.50 C332.70 156.09 337.09 150.90 342.50 150.90 Z M382 155.20 C379.50 151.80 376.50 150.80 373 150.80 C367 150.80 363.50 155.80 363.50 162.50 C363.50 169.20 367 174.20 373 174.20 C376.50 174.20 379.50 173.20 382 169.80 M395 174 L404 151 L413 174 M398 166.50 L410 166.50" stroke="#3B82A6" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+        </h1>
       </div>
 
       <div class="social-btn-group">
@@ -861,8 +879,24 @@
     <section id="screen-list" class="screen">
       <header class="top-navbar">
         <div onclick="switchMainTab('profile', 4)" style="cursor:pointer;" title="내 정보 수정하기">
-          <div style="font-size:17px; font-weight:800; letter-spacing:-0.3px;">메이드보카</div>
-          <div id="userLabel" style="font-size:11px; color:var(--primary); font-weight:600; margin-top:1px;">내 단어장</div>
+          <div class="mv-top-wordmark-row" style="display:flex; align-items:center; line-height:0;">
+            <svg width="98" height="22" viewBox="0 0 600 132" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="메이드보카">
+  <defs>
+    <linearGradient id="mvWmBlueHdr" x1="0" y1="24" x2="0" y2="124" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4891B7"/>
+      <stop offset="100%" stop-color="#317396"/>
+    </linearGradient>
+    <linearGradient id="mvWmGoldHdr" x1="0" y1="1" x2="0" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#EAB308"/>
+    </linearGradient>
+  </defs>
+  <path d="M33.50 38 L49.50 38 C54.75 38 59 42.25 59 47.50 L59 98.50 C59 103.75 54.75 108 49.50 108 L33.50 108 C28.25 108 24 103.75 24 98.50 L24 47.50 C24 42.25 28.25 38 33.50 38 Z M60 72 L84 72 M85 34 L85 116 M110 31 L110 119 M164 37 C177.53 37 188.50 53.57 188.50 74 C188.50 94.43 177.53 111 164 111 C150.47 111 139.50 94.43 139.50 74 C139.50 53.57 150.47 37 164 37 Z M214 31 L214 119 M318 36 L267.50 36 C261.70 36 257 40.70 257 46.50 L257 69.50 C257 75.30 261.70 80 267.50 80 L320 80 M249 113 L327 113" stroke="#191F28" stroke-width="16.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M365 33 L365 71.50 C365 77.30 369.70 82 375.50 82 L416.50 82 C422.30 82 427 77.30 427 71.50 L427 33 M366 56 L426 56 M396 83 L396 113 M357 113 L435 113 M471 38 L504 38 C514 38 516 46 514 60 C511 81 495 98 471 109 M469 71 L510 71 M537 31 L537 119 M537 73 L556 73" stroke="url(#mvWmBlueHdr)" stroke-width="16.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M571 1.50 C573.20 15.20 576.80 18.80 590.50 21 C576.80 23.20 573.20 26.80 571 40.50 C568.80 26.80 565.20 23.20 551.50 21 C565.20 18.80 568.80 15.20 571 1.50 Z" fill="url(#mvWmGoldHdr)"/>
+</svg>
+          </div>
+          <div id="userLabel" style="font-size:11px; color:var(--primary); font-weight:600; margin-top:3px;">내 단어장</div>
         </div>
         <div style="display:flex; gap:6px; align-items:center;">
           <button id="btnSoundToggle" class="btn-icon-sound" onclick="toggleSound()" title="효과음 켜기/끄기"></button>
@@ -6998,13 +7032,13 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261208_set32"></script>
-  <script src="./avatar-25d-studio.js?v=20261208_set32"></script>
-  <script src="./avatar-gacha.js?v=20261208_set32"></script>
-  <script src="./league.js?v=20261208_set32"></script>
-  <script src="./ui-minimal.js?v=20261208_set32"></script>
-  <script src="./avatar-ui.js?v=20261208_set32"></script>
-  <script src="./tutorial.js?v=20261208_set32"></script>
+  <script src="./avatar-parts.js?v=20261208_set33"></script>
+  <script src="./avatar-25d-studio.js?v=20261208_set33"></script>
+  <script src="./avatar-gacha.js?v=20261208_set33"></script>
+  <script src="./league.js?v=20261208_set33"></script>
+  <script src="./ui-minimal.js?v=20261208_set33"></script>
+  <script src="./avatar-ui.js?v=20261208_set33"></script>
+  <script src="./tutorial.js?v=20261208_set33"></script>
 
   <script>
     // =========================================================================
