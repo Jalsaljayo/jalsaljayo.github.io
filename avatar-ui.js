@@ -221,7 +221,7 @@
     const link = document.createElement('link');
     link.id = 'mvAvatarUiExternalCss';
     link.rel = 'stylesheet';
-    link.href = './avatar-ui.css?v=20261208_set38';
+    link.href = './avatar-ui.css?v=20261208_set39';
     document.head.appendChild(link);
   }
 
@@ -1130,6 +1130,9 @@
   };
 
   function renderRoulettePane(body, eng) {
+    if (window.MadeVocaGacha && typeof window.MadeVocaGacha.preloadVideos === 'function') {
+      window.MadeVocaGacha.preloadVideos();
+    }
     const availXp = getAvailableExchangeXp();
     const tickets = Math.max(0, Number(avatarState.tickets) || 0);
     const stamp = Math.max(0, Math.min(4, Number(avatarState.dupStamp) || 0));
@@ -1284,6 +1287,11 @@
     avatarState.isBusy = true;
     renderStudioActivePane();
 
+    // [v39 핵심 수정] await 네트워크 대기 전에 클릭 제스처 안에서 소환 무대 & 비디오 재생 권한을 즉시 활성화!
+    if (window.MadeVocaGacha && typeof window.MadeVocaGacha.primeOnUserGesture === 'function') {
+      window.MadeVocaGacha.primeOnUserGesture(spinCount);
+    }
+
     try {
       const { data, error } = await sb.rpc('spin_avatar_roulette', { p_count: spinCount });
       if (error) throw error;
@@ -1292,6 +1300,9 @@
       const rawResults = Array.isArray(data && data.results) ? data.results : [];
       if (rawResults.some((r) => r && r.slot === 'piece')) {
         avatarState.isBusy = false;
+        if (window.MadeVocaGacha && typeof window.MadeVocaGacha.cancelPendingStage === 'function') {
+          window.MadeVocaGacha.cancelPendingStage();
+        }
         await syncAvatarStateFromServer(true);
         renderStudioActivePane();
         alert('수파베이스에 아직 이전 조각 퍼즐 SQL이 적용되어 있습니다.\nSQL Editor에서 [7_부위별3파츠뽑기_도감배경무료해금_개편패치.sql]을 1회 실행해 주시면 3파츠 뽑기로 즉시 전환됩니다!');
@@ -1348,6 +1359,9 @@
       }
     } catch (err) {
       avatarState.isBusy = false;
+      if (window.MadeVocaGacha && typeof window.MadeVocaGacha.cancelPendingStage === 'function') {
+        window.MadeVocaGacha.cancelPendingStage();
+      }
       renderStudioActivePane();
       alert('소환 처리 중 오류가 발생했습니다: ' + (err.message || err));
     }

@@ -1,19 +1,19 @@
-const CACHE_NAME = 'madevoca-pwa-v40';
+const CACHE_NAME = 'madevoca-pwa-v41';
 const PRECACHE_ASSETS = [
   './index.html',
-  './theme.css?v=20261208_set38',
-  './avatar-ui.css?v=20261208_set38',
-  './avatar-parts.js?v=20261208_set38',
-  './avatar-25d-studio.js?v=20261208_set38',
-  './avatar-gacha.js?v=20261208_set38',
-  './league.js?v=20261208_set38',
-  './ui-minimal.js?v=20261208_set38',
-  './avatar-ui.js?v=20261208_set38',
-  './tutorial.js?v=20261208_set38',
-  './xp-sync-v38.js?v=20261208_set38',
-  './assets/avatar/expr_default.webp?v=20261208_set38',
-  './assets/avatar/tarot_back.webp?v=20261208_set38',
-  './assets/league/badge_01_rookie.webp?v=20261208_set38',
+  './theme.css?v=20261208_set39',
+  './avatar-ui.css?v=20261208_set39',
+  './avatar-parts.js?v=20261208_set39',
+  './avatar-25d-studio.js?v=20261208_set39',
+  './avatar-gacha.js?v=20261208_set39',
+  './league.js?v=20261208_set39',
+  './ui-minimal.js?v=20261208_set39',
+  './avatar-ui.js?v=20261208_set39',
+  './tutorial.js?v=20261208_set39',
+  './xp-sync-v38.js?v=20261208_set39',
+  './assets/avatar/expr_default.webp?v=20261208_set39',
+  './assets/avatar/tarot_back.webp?v=20261208_set39',
+  './assets/league/badge_01_rookie.webp?v=20261208_set39',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
@@ -39,7 +39,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname.endsWith('.mp4')) return;
+  if (url.pathname.toLowerCase().endsWith('.mp4')) return;
 
   if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css')) {
     event.respondWith(

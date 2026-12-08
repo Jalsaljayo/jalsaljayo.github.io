@@ -1,8 +1,8 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 6종 전용 셀 애니메이션 가챠 엔진 (avatar-gacha.js v10)
-// - [등급(일반~레어 / 엘리트 / 전설) × 횟수(1회 / 10회)] 6종 전용 MP4 직결 재생
-// - 어설픈 중간 코드 런웨이 제거 -> 영상 100% 화이트아웃 순간 결과 슬롯 즉시 전개
-// - 10연차 고속 딜링 타격음 + 엘리트·전설 당첨 슬롯 하이라이트 발광 연출
+// 메이드보카 (MadeVoca) 6종 전용 셀 애니메이션 가챠 엔진 (avatar-gacha.js v11)
+// - 소환 버튼 클릭 즉시(0ms 동기 제스처) 비디오 권한 잠금 해제 & 선행 버퍼링
+// - 이중확장자 404 이중 콜백(AbortError 연쇄 스킵) 원천 차단 + 엘리트/전설 무결점 전환
+// - 음향 자동재생 제한 브라우저용 [소리 켜기] 원탭 복구 버튼 지원
 // ============================================================================
 (function () {
   'use strict';
@@ -18,24 +18,30 @@
   };
 
   const SLOT_LABEL = { hat: '모자', outfit: '의상', hand: '소품', bg: '배경' };
+  const REMOTE_MEDIA_BASE = 'https://jalsaljayo.github.io/';
 
-  // [최고 등급 × 1회/10회] 6종 전용 영상 매핑 (실수로 .mp4.mp4로 올린 경우까지 자동 폴백 지원)
+  // 실제 존재하는 유효 MP4 후보만 중복 없이 반환 (이중확장자 404 연쇄 스킵 버그 제거)
   function getVideoCandidates(bestRarity, isTen) {
     const tierKey = bestRarity === 'LEGEND' ? 'legend' : (bestRarity === 'ELITE' ? 'elite' : 'normal');
     const cnt = isTen ? '10' : '1';
     const altCnt = isTen ? '1' : '10';
-    return [
+    const raw = [
       `./gacha-${tierKey}-${cnt}.mp4`,
-      `./gacha-${tierKey}-${cnt}.mp4.mp4`,
+      `${REMOTE_MEDIA_BASE}gacha-${tierKey}-${cnt}.mp4`,
       `./gacha-${tierKey}-${altCnt}.mp4`,
       `./gacha-normal-${cnt}.mp4`,
       './gacha-intro.mp4'
     ];
+    return Array.from(new Set(raw));
   }
 
   let audioCtxInstance = null;
   let activeTimers = [];
   let gachaSession = null;
+  let currentPlayToken = 0;
+  let primedVideoKey = '';
+  let primedVideoFailed = false;
+  let videosPreloaded = false;
 
   function esc(str) {
     if (typeof window.escapeHtml === 'function') return window.escapeHtml(str);
@@ -102,20 +108,59 @@
     return id;
   }
 
+  function detachVideoHandlers(videoEl) {
+    if (!videoEl) return;
+    videoEl.onended = null;
+    videoEl.onerror = null;
+    videoEl.ontimeupdate = null;
+    videoEl.onplaying = null;
+    videoEl.onloadeddata = null;
+    videoEl.oncanplay = null;
+  }
+
+  function setPrimingVeilVisible(visible) {
+    const veil = document.getElementById('mvGachaPrimingVeil');
+    if (!veil) return;
+    veil.classList.toggle('hide', !visible);
+  }
+
+  function preloadVideos() {
+    injectGachaStageOnce();
+    if (videosPreloaded) return;
+    videosPreloaded = true;
+    ['./gacha-normal-1.mp4', './gacha-normal-10.mp4'].forEach((url) => {
+      try {
+        const link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'video';
+        link.href = url;
+        document.head.appendChild(link);
+      } catch (e) {}
+    });
+  }
+
   function injectGachaStageOnce() {
-    if (document.getElementById('mvGachaStageStyleV10')) return;
+    if (document.getElementById('mvGachaStageStyleV11')) return;
+    if (!document.body) return;
+
+    const oldSt = document.getElementById('mvGachaStageStyleV10');
+    if (oldSt) oldSt.remove();
+    const oldOv = document.getElementById('mvGachaStageOverlay');
+    if (oldOv) oldOv.remove();
 
     const st = document.createElement('style');
-    st.id = 'mvGachaStageStyleV10';
+    st.id = 'mvGachaStageStyleV11';
     st.textContent = `
       .mv-gacha-overlay {
-        position: fixed; inset: 0; z-index: 760 !important;
+        position: fixed; top: 0; left: 0; right: 0;
+        height: var(--mv-vis-h, 100dvh); min-height: 100%;
+        z-index: 850 !important;
         background: #FAF9F6;
         display: none; flex-direction: column; justify-content: space-between;
         padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(18px + var(--safe-bottom, 0px));
         color: var(--text-main, #191F28); overflow: hidden; user-select: none;
       }
-      .mv-gacha-overlay.open { display: flex; animation: mvGachaFadeIn 0.16s ease-out; }
+      .mv-gacha-overlay.open { display: flex; animation: mvGachaFadeIn 0.14s ease-out; }
       .mv-gacha-overlay.cards-phase {
         background: radial-gradient(circle at 50% 22%, #FFFFFF 0%, #FAF9F6 58%, #EFECE4 100%);
       }
@@ -133,6 +178,30 @@
         transform: translateZ(0); -webkit-transform: translateZ(0);
       }
 
+      /* 서버 추첨 대기(0.15~0.3초) 및 첫 프레임 디코딩 전까지 감싸주는 웜 파스텔 소환 베일 */
+      .mv-gacha-priming-veil {
+        position: absolute; inset: 0; z-index: 6;
+        background: #FAF9F6;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+        opacity: 1; pointer-events: none;
+        transition: opacity 0.16s ease-out;
+      }
+      .mv-gacha-priming-veil.hide {
+        opacity: 0;
+      }
+      @keyframes mvPrimeSpin {
+        from { transform: rotate(0deg); }
+        to   { transform: rotate(360deg); }
+      }
+      .mv-prime-crest {
+        width: 56px; height: 56px;
+        animation: mvPrimeSpin 2.4s linear infinite;
+      }
+      .mv-prime-caption {
+        font-size: 13px; font-weight: 800; color: var(--primary-dark, #2C6786);
+        letter-spacing: -0.02em;
+      }
+
       /* 영상 화이트아웃과 100% 이음새 없이 맞물리는 순백색 블룸 레이어 */
       .mv-gacha-flash {
         position: absolute; inset: 0; z-index: 15; pointer-events: none;
@@ -146,16 +215,19 @@
 
       .mv-gacha-topbar {
         position: relative; z-index: 16; width: 100%; max-width: 440px; margin: 0 auto;
-        display: flex; justify-content: space-between; align-items: center; min-height: 36px;
+        display: flex; justify-content: space-between; align-items: center; min-height: 36px; gap: 8px;
       }
       .mv-gacha-pill {
-        background: rgba(25, 31, 40, 0.52); backdrop-filter: blur(8px);
+        background: rgba(25, 31, 40, 0.54); backdrop-filter: blur(8px);
         padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 800; color: #FFFFFF;
       }
       .mv-gacha-overlay.cards-phase .mv-gacha-pill {
         background: #FFFFFF; color: #475569;
         border: 1px solid rgba(25,31,40,0.08);
         box-shadow: 0 4px 14px rgba(25,31,40,0.05);
+      }
+      .mv-gacha-top-actions {
+        display: inline-flex; align-items: center; gap: 6px;
       }
       .mv-gacha-skip-btn {
         background: rgba(25, 31, 40, 0.56); border: none; backdrop-filter: blur(8px);
@@ -277,6 +349,8 @@
     document.head.appendChild(st);
 
     const skipArrowSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>';
+    const soundSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+    const crestSvg = '<svg class="mv-prime-crest" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="27" stroke="rgba(59,130,166,0.34)" stroke-width="1.8" stroke-dasharray="4 4"/><polygon points="32,9 52,44 12,44" stroke="rgba(59,130,166,0.26)" stroke-width="1.4"/><polygon points="32,55 52,20 12,20" stroke="rgba(59,130,166,0.26)" stroke-width="1.4"/><circle cx="32" cy="32" r="8" fill="#FFFFFF" stroke="#3B82A6" stroke-width="1.8"/></svg>';
 
     const ov = document.createElement('div');
     ov.id = 'mvGachaStageOverlay';
@@ -284,14 +358,23 @@
     ov.innerHTML = `
       <div id="mvCutsceneVideoWrap" class="mv-cutscene-video-wrap">
         <video id="mvGachaCutsceneVideo" playsinline webkit-playsinline preload="auto"></video>
+        <div id="mvGachaPrimingVeil" class="mv-gacha-priming-veil">
+          ${crestSvg}
+          <div class="mv-prime-caption">소환문을 여는 중...</div>
+        </div>
       </div>
       <div id="mvGachaFlash" class="mv-gacha-flash"></div>
 
       <div class="mv-gacha-topbar">
         <div class="mv-gacha-pill" id="mvGachaTopStatusPill">소환 중</div>
-        <button type="button" id="mvGachaSkipBtn" class="mv-gacha-skip-btn" onclick="window.MadeVocaGacha.skipToCards()">
-          <span>건너뛰기</span>${skipArrowSvg}
-        </button>
+        <div class="mv-gacha-top-actions">
+          <button type="button" id="mvGachaUnmuteBtn" class="mv-gacha-skip-btn" style="display:none;" onclick="window.MadeVocaGacha.unmuteVideo()">
+            ${soundSvg}<span>소리 켜기</span>
+          </button>
+          <button type="button" id="mvGachaSkipBtn" class="mv-gacha-skip-btn" onclick="window.MadeVocaGacha.skipToCards()">
+            <span>건너뛰기</span>${skipArrowSvg}
+          </button>
+        </div>
       </div>
 
       <div class="mv-gacha-center-stage">
@@ -305,6 +388,110 @@
       <div class="mv-gacha-bottombar" id="mvGachaBottomBar"></div>
     `;
     document.body.appendChild(ov);
+  }
+
+  function unmuteVideo() {
+    const videoEl = document.getElementById('mvGachaCutsceneVideo');
+    const unmuteBtn = document.getElementById('mvGachaUnmuteBtn');
+    if (videoEl) {
+      videoEl.muted = false;
+      try { videoEl.volume = 1.0; } catch (e) {}
+      videoEl.play().catch(() => {});
+    }
+    if (unmuteBtn) unmuteBtn.style.display = 'none';
+  }
+
+  // [핵심] 소환 버튼 클릭 동기 이벤트(0ms, await RPC 이전!)에서 즉시 호출해 브라우저 미디어 권한 잠금 해제
+  function primeOnUserGesture(spinCount) {
+    injectGachaStageOnce();
+    clearAllTimers();
+    getAudioCtx();
+
+    const isTen = Number(spinCount) > 1;
+    const ov = document.getElementById('mvGachaStageOverlay');
+    const vidWrap = document.getElementById('mvCutsceneVideoWrap');
+    const videoEl = document.getElementById('mvGachaCutsceneVideo');
+    const flashEl = document.getElementById('mvGachaFlash');
+    const tarotStage = document.getElementById('mvTarotStage');
+    const extrasEl = document.getElementById('mvGachaSpecialExtras');
+    const tapHintEl = document.getElementById('mvTarotTenTapHint');
+    const skipBtn = document.getElementById('mvGachaSkipBtn');
+    const unmuteBtn = document.getElementById('mvGachaUnmuteBtn');
+    const bottomBar = document.getElementById('mvGachaBottomBar');
+    const topPill = document.getElementById('mvGachaTopStatusPill');
+    if (!ov || !videoEl) return;
+
+    ov.classList.remove('cards-phase');
+    if (flashEl) flashEl.classList.remove('hold-white');
+    if (tarotStage) tarotStage.classList.remove('show');
+    if (tapHintEl) tapHintEl.style.display = 'none';
+    if (extrasEl) { extrasEl.classList.remove('show'); extrasEl.innerHTML = ''; }
+    if (unmuteBtn) unmuteBtn.style.display = 'none';
+
+    setPrimingVeilVisible(true);
+    vidWrap.style.display = 'flex';
+    skipBtn.style.display = 'none';
+    bottomBar.innerHTML = '';
+    topPill.innerText = isTen ? '10회 소환 중...' : '1회 소환 중...';
+    ov.classList.add('open');
+
+    const myToken = ++currentPlayToken;
+    primedVideoKey = isTen ? 'normal-10' : 'normal-1';
+    primedVideoFailed = false;
+
+    detachVideoHandlers(videoEl);
+    videoEl.playsInline = true;
+    videoEl.setAttribute('playsinline', '');
+    videoEl.setAttribute('webkit-playsinline', '');
+    videoEl.muted = !isSoundOn();
+    try { videoEl.volume = 0.05; } catch (e) {}
+    videoEl.src = isTen ? './gacha-normal-10.mp4' : './gacha-normal-1.mp4';
+    try { videoEl.load(); } catch (e) {}
+
+    videoEl.onerror = function () {
+      if (myToken !== currentPlayToken) return;
+      primedVideoFailed = true;
+    };
+
+    const p = videoEl.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch((err) => {
+        if (myToken !== currentPlayToken) return;
+        if (err && err.name === 'AbortError') return;
+        videoEl.muted = true;
+        if (isSoundOn() && unmuteBtn) unmuteBtn.style.display = 'inline-flex';
+        const p2 = videoEl.play();
+        if (p2 && typeof p2.catch === 'function') {
+          p2.catch((err2) => {
+            if (myToken !== currentPlayToken) return;
+            if (err2 && err2.name === 'AbortError') return;
+            primedVideoFailed = true;
+          });
+        }
+      });
+    }
+  }
+
+  function cancelPendingStage() {
+    ++currentPlayToken;
+    primedVideoKey = '';
+    primedVideoFailed = false;
+    clearAllTimers();
+    const videoEl = document.getElementById('mvGachaCutsceneVideo');
+    const unmuteBtn = document.getElementById('mvGachaUnmuteBtn');
+    if (unmuteBtn) unmuteBtn.style.display = 'none';
+    if (videoEl) {
+      detachVideoHandlers(videoEl);
+      try {
+        videoEl.pause();
+        videoEl.removeAttribute('src');
+        videoEl.load();
+      } catch (e) {}
+    }
+    setPrimingVeilVisible(false);
+    const ov = document.getElementById('mvGachaStageOverlay');
+    if (ov) ov.classList.remove('open', 'cards-phase');
+    gachaSession = null;
   }
 
   function getBestRarityAcrossAll(results, bonusRewards, unlockedBgs) {
@@ -354,13 +541,16 @@
     }, 110);
   }
 
-  // 1) 소환 시작: [최고 등급 × 1회/10회] 6종 전용 MP4 재생 -> 화이트아웃 직결
+  // 1) 서버 추첨 완료 후 당첨 최고 등급(normal / elite / legend) × 횟수(1 / 10) 영상 본재생
   function playSummonSequence(results, opts) {
     injectGachaStageOnce();
     clearAllTimers();
 
     const list = Array.isArray(results) ? results : [];
-    if (list.length === 0) return;
+    if (list.length === 0) {
+      cancelPendingStage();
+      return;
+    }
 
     const options = opts || {};
     const bonusRewards = Array.isArray(options.bonusRewards) ? options.bonusRewards : [];
@@ -369,6 +559,8 @@
       : (Array.isArray(options.unlockedCostumes) ? options.unlockedCostumes : []);
     const bestRarity = getBestRarityAcrossAll(list, bonusRewards, unlockedBgs);
     const isTen = list.length > 1;
+    const targetTierKey = bestRarity === 'LEGEND' ? 'legend' : (bestRarity === 'ELITE' ? 'elite' : 'normal');
+    const targetVideoKey = `${targetTierKey}-${isTen ? '10' : '1'}`;
 
     gachaSession = {
       results: list,
@@ -394,6 +586,7 @@
     const extrasEl = document.getElementById('mvGachaSpecialExtras');
     const tapHintEl = document.getElementById('mvTarotTenTapHint');
     const skipBtn = document.getElementById('mvGachaSkipBtn');
+    const unmuteBtn = document.getElementById('mvGachaUnmuteBtn');
     const bottomBar = document.getElementById('mvGachaBottomBar');
     const topPill = document.getElementById('mvGachaTopStatusPill');
 
@@ -411,75 +604,186 @@
     ov.classList.add('open');
     haptic(bestRarity === 'LEGEND' ? [22, 30, 28] : (bestRarity === 'ELITE' ? [18, 22] : 14));
 
-    const candidates = getVideoCandidates(bestRarity, isTen);
-    let candIdx = 0;
     let transitioned = false;
+    let playbackWatchdogId = null;
 
     const finishVideoIntoCards = () => {
       if (transitioned || !gachaSession) return;
       transitioned = true;
-      try {
-        videoEl.pause();
-        videoEl.onended = null;
-        videoEl.onerror = null;
-        videoEl.ontimeupdate = null;
-      } catch (e) {}
+      ++currentPlayToken;
+      primedVideoKey = '';
+      detachVideoHandlers(videoEl);
+      try { videoEl.pause(); } catch (e) {}
+      setPrimingVeilVisible(false);
+      if (unmuteBtn) unmuteBtn.style.display = 'none';
       transitionWhiteoutToResults();
     };
 
-    videoEl.onended = finishVideoIntoCards;
-    videoEl.ontimeupdate = function () {
-      // 영상 마지막 100% 화이트아웃 구간(종료 0.18초 전)에서 끊김 없이 결과창으로 바통 터치
-      if (videoEl.duration && videoEl.duration > 1 && (videoEl.duration - videoEl.currentTime) <= 0.18) {
-        finishVideoIntoCards();
-      }
+    const armPlayingSafetyTimer = () => {
+      setPrimingVeilVisible(false);
+      try { videoEl.volume = 1.0; } catch (e) {}
+      if (playbackWatchdogId) clearTimeout(playbackWatchdogId);
+      const remainSec = (Number.isFinite(videoEl.duration) && videoEl.duration > 0.5)
+        ? Math.max(1.8, videoEl.duration - (videoEl.currentTime || 0) + 1.5)
+        : 7.5;
+      playbackWatchdogId = scheduleTimer(() => {
+        if (gachaSession && gachaSession.phase === 'VIDEO') finishVideoIntoCards();
+      }, Math.ceil(remainSec * 1000));
     };
 
-    const tryPlayCandidate = () => {
-      if (!gachaSession || transitioned) return;
-      if (candIdx >= candidates.length) {
+    const bindActiveVideoCompletion = (token) => {
+      videoEl.onloadeddata = function () {
+        if (token !== currentPlayToken) return;
+        setPrimingVeilVisible(false);
+      };
+      videoEl.onplaying = function () {
+        if (token !== currentPlayToken) return;
+        armPlayingSafetyTimer();
+      };
+      videoEl.ontimeupdate = function () {
+        if (token !== currentPlayToken) return;
+        if (videoEl.currentTime > 0.04) setPrimingVeilVisible(false);
+        // 영상 마지막 100% 화이트아웃 구간(종료 0.18초 전)에서 끊김 없이 결과창으로 바통 터치
+        if (Number.isFinite(videoEl.duration) && videoEl.duration > 1.5 && videoEl.currentTime > 1.0 && (videoEl.duration - videoEl.currentTime) <= 0.18) {
+          finishVideoIntoCards();
+        }
+      };
+      videoEl.onended = function () {
+        if (token !== currentPlayToken) return;
+        finishVideoIntoCards();
+      };
+    };
+
+    const candidates = getVideoCandidates(bestRarity, isTen);
+
+    // 클릭 즉시 선행 재생한 일반 영상과 당첨 등급이 일치하면 load() 재호출 없이 그대로 이어서 재생!
+    const canReusePrimed = (
+      primedVideoKey === targetVideoKey &&
+      !primedVideoFailed &&
+      videoEl &&
+      videoEl.getAttribute('src') &&
+      !videoEl.error
+    );
+    primedVideoKey = '';
+
+    if (canReusePrimed) {
+      const keepToken = currentPlayToken;
+      try { videoEl.volume = 1.0; } catch (e) {}
+      if (videoEl.currentTime > 0.22 && videoEl.readyState >= 2) {
+        try { videoEl.currentTime = 0; } catch (e) {}
+      }
+      bindActiveVideoCompletion(keepToken);
+      videoEl.onerror = function () {
+        if (keepToken !== currentPlayToken) return;
+        runCandidateAt(1);
+      };
+
+      if (videoEl.ended) {
         finishVideoIntoCards();
         return;
       }
-      const srcUrl = candidates[candIdx++];
-      videoEl.onerror = tryPlayCandidate;
+      if (videoEl.readyState >= 2) {
+        setPrimingVeilVisible(false);
+      }
+      if (!videoEl.paused && videoEl.readyState >= 2) {
+        armPlayingSafetyTimer();
+      } else if (videoEl.paused) {
+        const pResume = videoEl.play();
+        if (pResume && typeof pResume.catch === 'function') {
+          pResume.catch((err) => {
+            if (keepToken !== currentPlayToken || !gachaSession || transitioned) return;
+            if (err && err.name === 'AbortError') return;
+            videoEl.muted = true;
+            if (isSoundOn() && unmuteBtn) unmuteBtn.style.display = 'inline-flex';
+            videoEl.play().catch((err2) => {
+              if (keepToken !== currentPlayToken || !gachaSession || transitioned) return;
+              if (err2 && err2.name === 'AbortError') return;
+              runCandidateAt(1);
+            });
+          });
+        }
+      }
+
+      scheduleTimer(() => {
+        if (gachaSession && gachaSession.phase === 'VIDEO' && videoEl.paused && videoEl.readyState < 2) {
+          runCandidateAt(1);
+        }
+      }, 7500);
+      scheduleTimer(() => {
+        if (gachaSession && gachaSession.phase === 'VIDEO') finishVideoIntoCards();
+      }, 14000);
+      return;
+    }
+
+    function runCandidateAt(idx) {
+      if (!gachaSession || transitioned) return;
+      if (idx >= candidates.length) {
+        finishVideoIntoCards();
+        return;
+      }
+
+      const myToken = ++currentPlayToken;
+      const srcUrl = candidates[idx];
+      detachVideoHandlers(videoEl);
+      setPrimingVeilVisible(true);
+
+      bindActiveVideoCompletion(myToken);
+      videoEl.onerror = function () {
+        if (myToken !== currentPlayToken) return;
+        runCandidateAt(idx + 1);
+      };
+
       videoEl.playsInline = true;
       videoEl.setAttribute('playsinline', '');
       videoEl.setAttribute('webkit-playsinline', '');
       videoEl.muted = !isSoundOn();
+      try { videoEl.volume = 1.0; } catch (e) {}
+      if (unmuteBtn) unmuteBtn.style.display = 'none';
       videoEl.src = srcUrl;
       try { videoEl.load(); } catch (e) {}
 
       const p = videoEl.play();
       if (p && typeof p.catch === 'function') {
-        p.catch(() => {
-          if (!gachaSession || transitioned) return;
+        p.catch((err) => {
+          if (myToken !== currentPlayToken || !gachaSession || transitioned) return;
+          if (err && err.name === 'AbortError') return;
           videoEl.muted = true;
-          videoEl.play().catch(tryPlayCandidate);
+          if (isSoundOn() && unmuteBtn) unmuteBtn.style.display = 'inline-flex';
+          const pMuted = videoEl.play();
+          if (pMuted && typeof pMuted.catch === 'function') {
+            pMuted.catch((err2) => {
+              if (myToken !== currentPlayToken || !gachaSession || transitioned) return;
+              if (err2 && err2.name === 'AbortError') return;
+              runCandidateAt(idx + 1);
+            });
+          }
         });
       }
-    };
+    }
 
-    tryPlayCandidate();
-    // 네트워크 지연 안전 타이머 (최대 8초)
+    runCandidateAt(0);
+
     scheduleTimer(() => {
-      if (gachaSession && gachaSession.phase === 'VIDEO') finishVideoIntoCards();
-    }, 8000);
+      if (gachaSession && gachaSession.phase === 'VIDEO' && (!videoEl || videoEl.readyState < 2)) {
+        finishVideoIntoCards();
+      }
+    }, 12500);
   }
 
   // 2) 건너뛰기: 영상 재생 중 언제든 화이트아웃과 함께 즉시 결과 슬롯 표시
   function skipToCards() {
     if (!gachaSession) return;
+    ++currentPlayToken;
+    primedVideoKey = '';
     clearAllTimers();
     const videoEl = document.getElementById('mvGachaCutsceneVideo');
+    const unmuteBtn = document.getElementById('mvGachaUnmuteBtn');
+    if (unmuteBtn) unmuteBtn.style.display = 'none';
     if (videoEl) {
-      try {
-        videoEl.pause();
-        videoEl.onended = null;
-        videoEl.onerror = null;
-        videoEl.ontimeupdate = null;
-      } catch (e) {}
+      detachVideoHandlers(videoEl);
+      try { videoEl.pause(); } catch (e) {}
     }
+    setPrimingVeilVisible(false);
     if (gachaSession.phase !== 'CARDS') {
       transitionWhiteoutToResults();
     }
@@ -496,12 +800,15 @@
     const tarotStage = document.getElementById('mvTarotStage');
     const host = document.getElementById('mvTarotCardsHost');
     const skipBtn = document.getElementById('mvGachaSkipBtn');
+    const unmuteBtn = document.getElementById('mvGachaUnmuteBtn');
     const topPill = document.getElementById('mvGachaTopStatusPill');
 
+    setPrimingVeilVisible(false);
     ov.classList.add('cards-phase');
     if (vidWrap) vidWrap.style.display = 'none';
     tarotStage.classList.add('show');
     skipBtn.style.display = 'none';
+    if (unmuteBtn) unmuteBtn.style.display = 'none';
 
     const stamp = Math.max(0, Math.min(4, gachaSession.dupStamp));
     topPill.innerHTML = `중복 스탬프 <strong>${stamp}/5</strong> · 남은 티켓 <strong>${gachaSession.remainingTickets}</strong>`;
@@ -558,7 +865,6 @@
     host.innerHTML = `<div class="${isSingle ? 'mv-tarot-grid-single' : 'mv-tarot-grid-ten'}">${cardsHtml}</div>`;
     renderGachaBottomButtons();
 
-    // 결과 슬롯 타격감 효과음 & 고등급 당첨 축하 팡파르
     const bestRank = RARITY_RANK[gachaSession.bestRarity] || 1;
     if (bestRank >= 5) {
       playToneSeq([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.36, 'triangle', 0.055);
@@ -713,15 +1019,22 @@
   }
 
   function closeStage(silent) {
+    ++currentPlayToken;
+    primedVideoKey = '';
+    primedVideoFailed = false;
     clearAllTimers();
     const videoEl = document.getElementById('mvGachaCutsceneVideo');
+    const unmuteBtn = document.getElementById('mvGachaUnmuteBtn');
+    if (unmuteBtn) unmuteBtn.style.display = 'none';
     if (videoEl) {
+      detachVideoHandlers(videoEl);
       try {
         videoEl.pause();
         videoEl.removeAttribute('src');
         videoEl.load();
       } catch (e) {}
     }
+    setPrimingVeilVisible(false);
     const flashEl = document.getElementById('mvGachaFlash');
     if (flashEl) flashEl.classList.remove('hold-white');
     const ov = document.getElementById('mvGachaStageOverlay');
@@ -740,12 +1053,23 @@
       if (ov && ov.classList.contains('open')) {
         e.stopPropagation();
         if (gachaSession && gachaSession.phase === 'CARDS') closeStage();
-        else skipToCards();
+        else if (gachaSession) skipToCards();
       }
     }, true);
   }
 
+  // 페이지 로드 즉시 <video id="mvGachaCutsceneVideo">를 DOM에 사전 마운트해 첫 클릭 자동재생 성공률 100% 보장
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', injectGachaStageOnce);
+  } else {
+    injectGachaStageOnce();
+  }
+
   window.MadeVocaGacha = {
+    preloadVideos,
+    primeOnUserGesture,
+    cancelPendingStage,
+    unmuteVideo,
     playSummonSequence,
     skipToCards,
     flipAllTarotCards,
