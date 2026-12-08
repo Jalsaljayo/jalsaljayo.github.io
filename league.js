@@ -5,18 +5,39 @@
 (function () {
   'use strict';
 
+  const LEAGUE_ASSET_BASE = './assets/league/';
+  const LEAGUE_ASSET_VER = '?v=20261208_set36';
+
   const LEAGUE_TIERS = [
-    { id: 0, name: '루키',         short: '루키',    group: 'ROOKIE',  count: 1, accent: '#4D7C0F', bg: '#F4FCE3' },
-    { id: 1, name: '브론즈 2',     short: '브론즈2', group: 'BRONZE',  count: 1, accent: '#B45309', bg: '#FFFBEB' },
-    { id: 2, name: '브론즈 1',     short: '브론즈1', group: 'BRONZE',  count: 2, accent: '#9A3412', bg: '#FFF7ED' },
-    { id: 3, name: '실버 2',       short: '실버2',   group: 'SILVER',  count: 1, accent: '#475569', bg: '#F8FAFC' },
-    { id: 4, name: '실버 1',       short: '실버1',   group: 'SILVER',  count: 2, accent: '#334155', bg: '#F1F5F9' },
-    { id: 5, name: '골드 2',       short: '골드2',   group: 'GOLD',    count: 1, accent: '#B45309', bg: '#FEFCE8' },
-    { id: 6, name: '골드 1',       short: '골드1',   group: 'GOLD',    count: 2, accent: '#A16207', bg: '#FEF9C3' },
-    { id: 7, name: '다이아몬드 2', short: '다이아2', group: 'DIAMOND', count: 1, accent: '#0369A1', bg: '#F0F9FF' },
-    { id: 8, name: '다이아몬드 1', short: '다이아1', group: 'DIAMOND', count: 2, accent: '#0284C7', bg: '#E0F2FE' },
-    { id: 9, name: '마스터',       short: '마스터',  group: 'MASTER',  count: 1, accent: '#6D28D9', bg: '#F5F3FF' }
+    { id: 0, name: '루키',         short: '루키',    group: 'ROOKIE',  asset: 'badge_01_rookie',    accent: '#4D7C0F', bg: '#F4FCE3', glow: 'rgba(101, 163, 13, 0.24)' },
+    { id: 1, name: '브론즈 2',     short: '브론즈2', group: 'BRONZE',  asset: 'badge_02_bronze_2',  accent: '#9A3412', bg: '#FFF7ED', glow: 'rgba(180, 83, 9, 0.24)' },
+    { id: 2, name: '브론즈 1',     short: '브론즈1', group: 'BRONZE',  asset: 'badge_03_bronze_1',  accent: '#B45309', bg: '#FFF3E0', glow: 'rgba(217, 119, 6, 0.30)' },
+    { id: 3, name: '실버 2',       short: '실버2',   group: 'SILVER',  asset: 'badge_04_silver_2',  accent: '#475569', bg: '#F8FAFC', glow: 'rgba(71, 85, 105, 0.24)' },
+    { id: 4, name: '실버 1',       short: '실버1',   group: 'SILVER',  asset: 'badge_05_silver_1',  accent: '#334155', bg: '#EFF6FF', glow: 'rgba(59, 130, 246, 0.28)' },
+    { id: 5, name: '골드 2',       short: '골드2',   group: 'GOLD',    asset: 'badge_06_gold_2',    accent: '#B45309', bg: '#FEFCE8', glow: 'rgba(234, 179, 8, 0.34)' },
+    { id: 6, name: '골드 1',       short: '골드1',   group: 'GOLD',    asset: 'badge_07_gold_1',    accent: '#A16207', bg: '#FEF9C3', glow: 'rgba(245, 158, 11, 0.42)' },
+    { id: 7, name: '다이아몬드 2', short: '다이아2', group: 'DIAMOND', asset: 'badge_08_diamond_2', accent: '#0369A1', bg: '#F0F9FF', glow: 'rgba(56, 189, 248, 0.38)' },
+    { id: 8, name: '다이아몬드 1', short: '다이아1', group: 'DIAMOND', asset: 'badge_09_diamond_1', accent: '#0284C7', bg: '#E0F2FE', glow: 'rgba(99, 102, 241, 0.42)' },
+    { id: 9, name: '마스터',       short: '마스터',  group: 'MASTER',  asset: 'badge_10_master',    accent: '#6D28D9', bg: '#F5F3FF', glow: 'rgba(168, 85, 247, 0.48)' }
   ];
+
+  let leagueEmblemsPreloaded = false;
+  function preloadLeagueEmblemsOnce() {
+    if (leagueEmblemsPreloaded) return;
+    leagueEmblemsPreloaded = true;
+    const run = function () {
+      LEAGUE_TIERS.forEach(function (t) {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = LEAGUE_ASSET_BASE + t.asset + '.webp' + LEAGUE_ASSET_VER;
+      });
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(run, { timeout: 1500 });
+    } else {
+      setTimeout(run, 260);
+    }
+  }
 
   let leagueCache = null;
   let countdownTimerId = null;
@@ -63,54 +84,41 @@
   function injectLeagueAssetsOnce() {
     if (document.getElementById('madevocaLeagueStyle')) return;
 
-    const svgDefs = document.createElement('div');
-    svgDefs.id = 'madevocaLeagueSvgDefs';
-    svgDefs.style.cssText = 'position:absolute; width:0; height:0; overflow:hidden; pointer-events:none;';
-    svgDefs.innerHTML = `
-      <svg width="0" height="0" aria-hidden="true">
-        <defs>
-          <linearGradient id="mvLgRookieRim" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#A16207"/>
-            <stop offset="50%" stop-color="#CA8A04"/>
-            <stop offset="100%" stop-color="#713F12"/>
-          </linearGradient>
-          <linearGradient id="mvLgRookieLeaf" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#A3E635"/>
-            <stop offset="100%" stop-color="#4D7C0F"/>
-          </linearGradient>
-          <linearGradient id="mvLgBronze" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#FDBA74"/>
-            <stop offset="48%" stop-color="#CD7F32"/>
-            <stop offset="100%" stop-color="#7C2D12"/>
-          </linearGradient>
-          <linearGradient id="mvLgSilver" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#FFFFFF"/>
-            <stop offset="48%" stop-color="#CBD5E1"/>
-            <stop offset="100%" stop-color="#475569"/>
-          </linearGradient>
-          <linearGradient id="mvLgGold" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#FEF08A"/>
-            <stop offset="45%" stop-color="#F59E0B"/>
-            <stop offset="100%" stop-color="#B45309"/>
-          </linearGradient>
-          <linearGradient id="mvLgDiamond" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#E0F2FE"/>
-            <stop offset="45%" stop-color="#38BDF8"/>
-            <stop offset="100%" stop-color="#0369A1"/>
-          </linearGradient>
-          <linearGradient id="mvLgMasterShield" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#67E8F9"/>
-            <stop offset="50%" stop-color="#8B5CF6"/>
-            <stop offset="100%" stop-color="#EC4899"/>
-          </linearGradient>
-        </defs>
-      </svg>
-    `;
-    document.body.appendChild(svgDefs);
+    preloadLeagueEmblemsOnce();
 
     const styleEl = document.createElement('style');
     styleEl.id = 'madevocaLeagueStyle';
     styleEl.textContent = `
+      /* [v36] 10등급 전용 하이엔드 일러스트 엠블럼 스타일 */
+      .mv-league-emblem-img {
+        display: inline-block;
+        vertical-align: middle;
+        object-fit: contain;
+        flex-shrink: 0;
+        user-select: none;
+        -webkit-user-drag: none;
+        filter: drop-shadow(0 4px 10px var(--tier-glow, rgba(15, 23, 42, 0.14)));
+        transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease;
+      }
+      .mv-league-hero-emblem-btn {
+        cursor: pointer;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 78px;
+        height: 78px;
+        margin: -4px -2px -4px 0;
+        border-radius: 20px;
+        transition: transform 0.16s ease;
+      }
+      .mv-league-hero-emblem-btn:active {
+        transform: scale(0.93);
+      }
+      .ceremony-my-result .mv-league-emblem-img {
+        filter: drop-shadow(0 6px 16px var(--tier-glow, rgba(250, 204, 21, 0.38)));
+      }
+
       .mv-league-top-bar {
         display: flex; justify-content: space-between; align-items: center;
         margin-bottom: 12px;
@@ -410,83 +418,22 @@
   }
 
   // -------------------------------------------------------------------------
-  // 2. 10종 등급 커스텀 벡터 로고 생성기
+  // 2. 10종 등급 하이엔드 투명 엠블럼 렌더러 (루키 ~ 마스터 세부 단계별 진화형)
   // -------------------------------------------------------------------------
-  function buildSingleHexShieldSvg(gradId, strokeCol, numText, textCol, cx) {
-    return `
-      <g transform="translate(${cx - 20}, 4)">
-        <polygon points="20,2 36,10 36,28 20,38 4,28 4,10" fill="url(#${gradId})" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/>
-        <polygon points="20,6 32,12.5 32,25.5 20,33.5 8,25.5 8,12.5" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.2"/>
-        <text x="20" y="25.5" text-anchor="middle" font-size="15" font-weight="900" fill="${textCol}" style="font-family:'Pretendard',sans-serif;">${numText}</text>
-      </g>
-    `;
-  }
-
-  function buildSingleDiamondGemSvg(cx) {
-    return `
-      <g transform="translate(${cx - 20}, 5)">
-        <polygon points="20,2 36,16 20,36 4,16" fill="url(#mvLgDiamond)" stroke="#0284C7" stroke-width="2" stroke-linejoin="round"/>
-        <polygon points="20,2 28,16 20,36 12,16" fill="rgba(255,255,255,0.34)"/>
-        <line x1="4" y1="16" x2="36" y2="16" stroke="rgba(255,255,255,0.75)" stroke-width="1.3"/>
-      </g>
-    `;
-  }
-
-  function getLeagueTierLogoSvg(tierIdx, heightPx) {
-    const h = Number(heightPx) || 38;
+  function getLeagueTierEmblemUrl(tierIdx) {
     const meta = getTierMeta(tierIdx);
+    return `${LEAGUE_ASSET_BASE}${meta.asset}.webp${LEAGUE_ASSET_VER}`;
+  }
 
-    if (meta.id === 0) {
-      const w = Math.round(h * 1.05);
-      return `
-        <svg width="${w}" height="${h}" viewBox="0 0 46 44" class="star-svg" aria-label="루키">
-          <circle cx="23" cy="22" r="18.5" fill="#FEFCE8" stroke="url(#mvLgRookieRim)" stroke-width="3.4"/>
-          <path d="M23 31V18" stroke="#3F6212" stroke-width="2.6" stroke-linecap="round"/>
-          <path d="M23 23C16 23 13 17 14 13C19 13 23 16.5 23 23Z" fill="url(#mvLgRookieLeaf)" stroke="#3F6212" stroke-width="1.4" stroke-linejoin="round"/>
-          <path d="M23 20C29.5 20 32.5 14.5 31.5 11C26.5 11 23 14.5 23 20Z" fill="url(#mvLgRookieLeaf)" stroke="#3F6212" stroke-width="1.4" stroke-linejoin="round"/>
-        </svg>
-      `;
-    }
-
-    if (meta.id >= 1 && meta.id <= 6) {
-      const gradMap = { BRONZE: 'mvLgBronze', SILVER: 'mvLgSilver', GOLD: 'mvLgGold' };
-      const strokeMap = { BRONZE: '#7C2D12', SILVER: '#475569', GOLD: '#92400E' };
-      const textMap = { BRONZE: '#FFF7ED', SILVER: '#0F172A', GOLD: '#451A03' };
-      const gId = gradMap[meta.group];
-      const stCol = strokeMap[meta.group];
-      const txCol = textMap[meta.group];
-
-      if (meta.count === 1) {
-        const w = Math.round(h * 1.05);
-        return `<svg width="${w}" height="${h}" viewBox="0 0 46 44" class="star-svg" aria-label="${meta.name}">${buildSingleHexShieldSvg(gId, stCol, '1', txCol, 23)}</svg>`;
-      } else {
-        const w = Math.round(h * 1.62);
-        return `<svg width="${w}" height="${h}" viewBox="0 0 72 44" class="star-svg" aria-label="${meta.name}">${buildSingleHexShieldSvg(gId, stCol, '2', txCol, 21)}${buildSingleHexShieldSvg(gId, stCol, '2', txCol, 51)}</svg>`;
-      }
-    }
-
-    if (meta.id === 7 || meta.id === 8) {
-      if (meta.count === 1) {
-        const w = Math.round(h * 1.08);
-        return `<svg width="${w}" height="${h}" viewBox="0 0 46 44" class="star-svg" aria-label="${meta.name}">${buildSingleDiamondGemSvg(23)}</svg>`;
-      } else {
-        const w = Math.round(h * 1.62);
-        return `<svg width="${w}" height="${h}" viewBox="0 0 72 44" class="star-svg" aria-label="${meta.name}">${buildSingleDiamondGemSvg(21)}${buildSingleDiamondGemSvg(51)}</svg>`;
-      }
-    }
-
-    const w = Math.round(h * 1.18);
-    return `
-      <svg width="${w}" height="${h}" viewBox="0 0 52 46" class="star-svg" aria-label="마스터">
-        <path d="M15 12L19 5L26 10L33 5L37 12Z" fill="url(#mvLgGold)" stroke="#92400E" stroke-width="1.5" stroke-linejoin="round"/>
-        <polygon points="26,11 43,18 39,35 26,44 13,35 9,18" fill="url(#mvLgGold)" stroke="#78350F" stroke-width="2" stroke-linejoin="round"/>
-        <polygon points="26,15 38,20.5 35,33 26,39.5 17,33 14,20.5" fill="url(#mvLgMasterShield)" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round"/>
-        <polygon points="26,19 31,26 26,34 21,26" fill="rgba(255,255,255,0.68)"/>
-      </svg>
-    `;
+  function getLeagueTierLogoSvg(tierIdx, sizePx) {
+    const sz = Math.max(20, Math.round(Number(sizePx) || 44));
+    const meta = getTierMeta(tierIdx);
+    const src = getLeagueTierEmblemUrl(meta.id);
+    return `<img src="${src}" width="${sz}" height="${sz}" alt="${safeEsc(meta.name)} 엠블럼" class="mv-league-emblem-img tier-${meta.id}" style="width:${sz}px;height:${sz}px;--tier-glow:${meta.glow};" decoding="async" draggable="false" />`;
   }
 
   window.getLeagueTierLogoSvg = getLeagueTierLogoSvg;
+  window.getLeagueTierEmblemUrl = getLeagueTierEmblemUrl;
 
   // -------------------------------------------------------------------------
   // 3. 실시간 주간 카운트다운 포매터
@@ -534,9 +481,9 @@
           ? '상위 12명 승급 · 하락 없음'
           : (t.id === 9 ? '최고 등급 · 하위 3명 강등' : '12명 승급 · 5명 유지 · 3명 하락');
         return `
-          <div class="tier-ladder-row ${isCur ? 'current' : ''}">
-            <div style="display:flex; align-items:center; gap:10px;">
-              <div style="min-width:52px; display:flex; justify-content:center;">${getLeagueTierLogoSvg(t.id, 30)}</div>
+          <div class="tier-ladder-row ${isCur ? 'current' : ''}" style="padding:9px 13px;">
+            <div style="display:flex; align-items:center; gap:11px;">
+              <div style="width:48px; height:44px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">${getLeagueTierLogoSvg(t.id, 44)}</div>
               <div>
                 <div style="font-size:14px; font-weight:800; color:var(--text-main);">
                   ${safeEsc(t.name)}
@@ -678,15 +625,15 @@
     }
 
     resBox.innerHTML = `
-      <div style="display:flex; align-items:center; justify-content:center; gap:14px; margin-bottom:8px;">
+      <div style="display:flex; align-items:center; justify-content:center; gap:16px; margin-bottom:8px;">
         <div style="text-align:center;">
-          ${getLeagueTierLogoSvg(oldMeta.id, 34)}
-          <div style="font-size:10.5px; color:#94A3B8; margin-top:2px;">${safeEsc(oldMeta.name)}</div>
+          ${getLeagueTierLogoSvg(oldMeta.id, 50)}
+          <div style="font-size:10.5px; color:#94A3B8; margin-top:3px;">${safeEsc(oldMeta.name)}</div>
         </div>
-        <div style="font-size:15px; font-weight:900; color:#FACC15;">➔</div>
+        <div style="font-size:16px; font-weight:900; color:#FACC15;">➔</div>
         <div style="text-align:center;">
-          ${getLeagueTierLogoSvg(newMeta.id, 40)}
-          <div style="font-size:11px; font-weight:800; color:#FDE047; margin-top:2px;">${safeEsc(newMeta.name)}</div>
+          ${getLeagueTierLogoSvg(newMeta.id, 60)}
+          <div style="font-size:11.5px; font-weight:800; color:#FDE047; margin-top:3px;">${safeEsc(newMeta.name)}</div>
         </div>
       </div>
       <div style="font-size:13px; line-height:1.45; color:#F8FAFC;">${outcomeHeadline}</div>
@@ -878,8 +825,8 @@
               <strong style="color:var(--text-main); font-weight:800;">${myRank}위 (${myWeeklyXp} XP)</strong> · ${zoneStatusBadge}
             </div>
           </div>
-          <div onclick="openLeagueTierGuide()" style="cursor:pointer; flex-shrink:0;" title="10등급 안내">
-            ${getLeagueTierLogoSvg(myTier, 54)}
+          <div class="mv-league-hero-emblem-btn" onclick="openLeagueTierGuide()" title="10등급 안내 보기">
+            ${getLeagueTierLogoSvg(myTier, 76)}
           </div>
         </div>
 
