@@ -74,12 +74,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v38') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v39') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261208_set36', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261208_set37', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -833,8 +833,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261208_set36">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261208_set36">
+  <link rel="stylesheet" href="./theme.css?v=20261208_set37">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261208_set37">
 </head>
 <body>
 
@@ -1512,7 +1512,7 @@
 
       <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:6px;">
         <div style="display:flex; gap:6px;">
-          <input type="text" id="inpNewGroupName" maxlength="24" class="input-field" style="margin-bottom:0; flex:1; padding:10px 12px; font-size:14px;" placeholder="새 그룹 이름 입력 (예: 수능필수)">
+          <input type="text" id="inpNewGroupName" maxlength="20" class="input-field" style="margin-bottom:0; flex:1; padding:10px 12px; font-size:14px;" placeholder="새 그룹 이름 입력 (예: 수능필수)" onkeydown="if(event.key==='Enter'){event.preventDefault();createNewWordGroup();}">
           <button class="action-btn" style="width:auto; padding:0 14px; font-size:13px; white-space:nowrap;" onclick="createNewWordGroup()">그룹 만들기</button>
         </div>
 
@@ -2184,46 +2184,177 @@
       }
     }
 
-    // [보안 분리 완료] 단어 그룹 전용 테이블(public.user_groups) 동기화
+    // [v37 영구 보존 패치] 단어 그룹 로컬 타임스탬프(updatedTs) 우선 보호 & 서버(RPC/user_groups) 양방향 안전 동기화
+    function sanitizeSingleGroupName(raw) {
+      return String(raw == null ? '' : raw)
+        .replace(/[\u3164\u115F\u1160\u2000-\u200F\u2028-\u202F\u205F-\u206F\uFEFF\u00A0]/g, '')
+        .replace(/[<>]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 20);
+    }
+
+    function normalizeGroupList(arr) {
+      if (!Array.isArray(arr)) return [];
+      const seen = new Set();
+      const out = [];
+      arr.forEach(g => {
+        const clean = sanitizeSingleGroupName(g);
+        if (clean && !seen.has(clean)) {
+          seen.add(clean);
+          out.push(clean);
+        }
+      });
+      return out;
+    }
+
+    function normalizeWordGroupMap(mapObj) {
+      const out = {};
+      if (!mapObj || typeof mapObj !== 'object') return out;
+      Object.keys(mapObj).forEach(wId => {
+        const clean = sanitizeSingleGroupName(mapObj[wId]);
+        if (wId && clean) out[wId] = clean;
+      });
+      return out;
+    }
+
+    function bindGroupsToLoadedWords() {
+      myGroups = normalizeGroupList(myGroups);
+      wordGroupMap = normalizeWordGroupMap(wordGroupMap);
+      if (Array.isArray(myWords)) {
+        myWords.forEach(w => {
+          if (!w || !w.id) return;
+          const g = wordGroupMap[w.id] || '';
+          w.groupName = g;
+          if (g && !myGroups.includes(g)) myGroups.push(g);
+        });
+      }
+      if (typeof groupFilter !== 'undefined' && groupFilter !== 'ALL' && !myGroups.includes(groupFilter)) {
+        groupFilter = 'ALL';
+      }
+    }
+
+    async function pushGroupPayloadToServer(uid, payloadStr) {
+      if (!uid || uid === 'guest' || typeof sb === 'undefined' || !sb) return;
+      try {
+        const rpcRes = await sb.rpc('save_my_word_groups', { p_payload: payloadStr });
+        if (!rpcRes.error) return;
+      } catch (e) {}
+      try {
+        await sb.from('user_groups').upsert({
+          user_id: uid,
+          groups_payload: payloadStr,
+          updated_at: getNowKST().full
+        }, { onConflict: 'user_id' });
+      } catch (e) {}
+    }
+
     async function loadUserGroupsAndMap() {
       const uid = (myUser && myUser.userId) ? myUser.userId : 'guest';
-      myGroups = [];
-      wordGroupMap = {};
-      const localRaw = localStorage.getItem(`madevoca_grpdata_${uid}`);
-      if (localRaw) {
+      let localObj = null;
+      let remoteObj = null;
+
+      try {
+        const localRaw = localStorage.getItem(`madevoca_grpdata_${uid}`);
+        if (localRaw) localObj = JSON.parse(localRaw);
+      } catch (e) {}
+
+      if (uid !== 'guest' && typeof sb !== 'undefined' && sb) {
         try {
-          const parsed = JSON.parse(localRaw);
-          myGroups = Array.isArray(parsed.groups) ? parsed.groups : [];
-          wordGroupMap = parsed.map || {};
-        } catch (e) {}
-      }
-      if (uid !== 'guest') {
-        try {
-          const { data } = await sb.from('user_groups').select('groups_payload').eq('user_id', uid).maybeSingle();
-          if (data && data.groups_payload) {
-            const remote = JSON.parse(data.groups_payload);
-            if (Array.isArray(remote.groups)) myGroups = remote.groups;
-            if (remote.map) wordGroupMap = { ...wordGroupMap, ...remote.map };
-            localStorage.setItem(`madevoca_grpdata_${uid}`, JSON.stringify({ groups: myGroups, map: wordGroupMap }));
+          const rpcGet = await sb.rpc('get_my_word_groups');
+          if (!rpcGet.error && rpcGet.data && rpcGet.data.groups_payload) {
+            remoteObj = JSON.parse(rpcGet.data.groups_payload);
           }
         } catch (e) {}
+        if (!remoteObj) {
+          try {
+            const { data, error } = await sb.from('user_groups').select('groups_payload').eq('user_id', uid).maybeSingle();
+            if (!error && data && data.groups_payload) {
+              remoteObj = JSON.parse(data.groups_payload);
+            }
+          } catch (e) {}
+        }
       }
-      myWords.forEach(w => { w.groupName = wordGroupMap[w.id] || ''; });
+
+      const lGroups = normalizeGroupList(localObj && localObj.groups);
+      const lMap = normalizeWordGroupMap(localObj && localObj.map);
+      const lTs = Number(localObj && localObj.updatedTs) || 0;
+
+      const rGroups = normalizeGroupList(remoteObj && remoteObj.groups);
+      const rMap = normalizeWordGroupMap(remoteObj && remoteObj.map);
+      const rTs = Number(remoteObj && remoteObj.updatedTs) || 0;
+
+      let shouldPushRemote = false;
+
+      if (localObj && remoteObj) {
+        if (lTs > 0 && rTs > 0) {
+          if (lTs >= rTs) {
+            myGroups = lGroups;
+            wordGroupMap = lMap;
+            if (lTs > rTs) shouldPushRemote = true;
+          } else {
+            myGroups = rGroups;
+            wordGroupMap = rMap;
+          }
+        } else if (lTs > 0 && rTs === 0) {
+          // 로컬에는 최신 타임스탬프가 있고 서버는 구버전 레코드인 경우: 로컬 100% 보존 후 서버 갱신
+          myGroups = lGroups;
+          wordGroupMap = lMap;
+          shouldPushRemote = true;
+        } else if (rTs > 0 && lTs === 0) {
+          myGroups = rGroups;
+          wordGroupMap = rMap;
+        } else {
+          // 양쪽 모두 타임스탬프가 없는 기존 데이터는 유실 없도록 합집합 병합
+          myGroups = normalizeGroupList([...lGroups, ...rGroups]);
+          wordGroupMap = Object.assign({}, rMap, lMap);
+          if (myGroups.length !== rGroups.length || Object.keys(wordGroupMap).length !== Object.keys(rMap).length) {
+            shouldPushRemote = true;
+          }
+        }
+      } else if (localObj) {
+        myGroups = lGroups;
+        wordGroupMap = lMap;
+        if (lGroups.length > 0 || Object.keys(lMap).length > 0) shouldPushRemote = true;
+      } else if (remoteObj) {
+        myGroups = rGroups;
+        wordGroupMap = rMap;
+      } else {
+        myGroups = [];
+        wordGroupMap = {};
+      }
+
+      bindGroupsToLoadedWords();
+
+      const resolvedTs = (lTs > 0 || rTs > 0) ? Math.max(lTs, rTs) : (myGroups.length > 0 ? Date.now() : 0);
+      const mergedStr = JSON.stringify({ groups: myGroups, map: wordGroupMap, updatedTs: resolvedTs });
+      try {
+        localStorage.setItem(`madevoca_grpdata_${uid}`, mergedStr);
+      } catch (e) {}
+      if (typeof window.__syncFastSnapWithGroups === 'function') {
+        window.__syncFastSnapWithGroups();
+      }
+      if (shouldPushRemote) {
+        pushGroupPayloadToServer(uid, mergedStr);
+      }
     }
 
     async function saveUserGroupsAndMap() {
       const uid = (myUser && myUser.userId) ? myUser.userId : 'guest';
-      const payload = JSON.stringify({ groups: myGroups, map: wordGroupMap });
-      localStorage.setItem(`madevoca_grpdata_${uid}`, payload);
-      myWords.forEach(w => { w.groupName = wordGroupMap[w.id] || ''; });
+      bindGroupsToLoadedWords();
+      const payload = JSON.stringify({
+        groups: myGroups,
+        map: wordGroupMap,
+        updatedTs: Date.now()
+      });
+      try {
+        localStorage.setItem(`madevoca_grpdata_${uid}`, payload);
+      } catch (e) {}
+      if (typeof window.__syncFastSnapWithGroups === 'function') {
+        window.__syncFastSnapWithGroups();
+      }
       if (uid !== 'guest') {
-        try {
-          await sb.from('user_groups').upsert({
-            user_id: uid,
-            groups_payload: payload,
-            updated_at: getNowKST().full
-          });
-        } catch (e) {}
+        await pushGroupPayloadToServer(uid, payload);
       }
     }
 
@@ -3312,39 +3443,80 @@
 
     async function createNewWordGroup() {
       const inp = document.getElementById('inpNewGroupName');
-      let gName = inp.value.trim();
+      const gName = sanitizeSingleGroupName(inp ? inp.value : '');
       if (!gName) {
-        const prompted = prompt('새로 만들 그룹 이름을 입력해 주세요:');
-        if (!prompted || !prompted.trim()) return;
-        gName = prompted.trim();
+        if (typeof window.openMvActionSheet === 'function') {
+          window.openMvActionSheet({
+            title: '새 그룹 만들기',
+            desc: '단어를 분류할 새 그룹 이름을 입력해 주세요.',
+            needInput: true,
+            requireNonEmpty: true,
+            placeholder: '예: 수능필수, 현대시, 모의고사',
+            confirmText: '그룹 만들기',
+            onConfirm: async function (entered) {
+              if (inp) inp.value = entered;
+              await createNewWordGroup();
+            }
+          });
+        } else {
+          showToast('새로 만들 그룹 이름을 입력해 주세요.');
+          if (inp) inp.focus();
+        }
+        return;
       }
-      if (gName.length > 24) { alert('그룹 이름은 24자 이내로 입력해 주세요.'); return; }
-      if (myGroups.includes(gName)) { alert('이미 존재하는 그룹 이름입니다.'); return; }
+      if (myGroups.includes(gName)) {
+        if (inp) inp.value = '';
+        selectedTempGroup = gName;
+        const doneBtn = document.getElementById('btnGroupEditDone');
+        if (doneBtn) doneBtn.disabled = false;
+        renderGroupOptionList();
+        showToast(`이미 있는 '${gName}' 그룹을 선택했습니다.`);
+        return;
+      }
       myGroups.push(gName);
-      inp.value = '';
+      if (inp) inp.value = '';
       selectedTempGroup = gName;
-      document.getElementById('btnGroupEditDone').disabled = false;
+      const doneBtn = document.getElementById('btnGroupEditDone');
+      if (doneBtn) doneBtn.disabled = false;
       await saveUserGroupsAndMap();
-      renderGroupOptionList(); renderMyList();
+      renderGroupOptionList();
+      renderGroupFilterBar();
+      renderMyList();
       showToast(`'${gName}' 그룹이 생성되었습니다.`);
     }
 
     async function deleteSelectedWordGroup() {
       if (!selectedTempGroup || selectedTempGroup === '__NONE__') {
-        alert('위 목록에서 삭제할 그룹을 먼저 눌러 선택해 주세요.'); return;
+        showToast('위 목록에서 삭제할 그룹을 먼저 눌러 선택해 주세요.');
+        return;
       }
-      if (!confirm('그룹을 삭제하면 다시 되돌릴 수 없습니다. 그래도 삭제하시겠습니까?')) return;
-
       const delGroup = selectedTempGroup;
-      myGroups = myGroups.filter(g => g !== delGroup);
-      Object.keys(wordGroupMap).forEach(wId => { if (wordGroupMap[wId] === delGroup) delete wordGroupMap[wId]; });
-      if (groupFilter === delGroup) groupFilter = 'ALL';
+      const executeDeleteGroup = async function () {
+        myGroups = myGroups.filter(g => g !== delGroup);
+        Object.keys(wordGroupMap).forEach(wId => { if (wordGroupMap[wId] === delGroup) delete wordGroupMap[wId]; });
+        if (groupFilter === delGroup) groupFilter = 'ALL';
 
-      selectedTempGroup = null;
-      document.getElementById('btnGroupEditDone').disabled = true;
-      await saveUserGroupsAndMap();
-      renderGroupOptionList(); renderMyList();
-      showToast(`'${delGroup}' 그룹이 삭제되었습니다.`);
+        selectedTempGroup = null;
+        const doneBtn = document.getElementById('btnGroupEditDone');
+        if (doneBtn) doneBtn.disabled = true;
+        await saveUserGroupsAndMap();
+        renderGroupOptionList();
+        renderGroupFilterBar();
+        renderMyList();
+        showToast(`'${delGroup}' 그룹이 삭제되었습니다.`);
+      };
+
+      if (typeof window.openMvActionSheet === 'function') {
+        window.openMvActionSheet({
+          title: '그룹 삭제',
+          desc: `'${delGroup}' 그룹을 삭제할까요? 그룹 안의 단어들은 삭제되지 않고 전체 목록에 유지됩니다.`,
+          confirmText: '그룹 삭제',
+          danger: true,
+          onConfirm: executeDeleteGroup
+        });
+      } else {
+        await executeDeleteGroup();
+      }
     }
 
     function openWordEditModal() {
@@ -7058,13 +7230,13 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261208_set36"></script>
-  <script src="./avatar-25d-studio.js?v=20261208_set36"></script>
-  <script src="./avatar-gacha.js?v=20261208_set36"></script>
-  <script src="./league.js?v=20261208_set36"></script>
-  <script src="./ui-minimal.js?v=20261208_set36"></script>
-  <script src="./avatar-ui.js?v=20261208_set36"></script>
-  <script src="./tutorial.js?v=20261208_set36"></script>
+  <script src="./avatar-parts.js?v=20261208_set37"></script>
+  <script src="./avatar-25d-studio.js?v=20261208_set37"></script>
+  <script src="./avatar-gacha.js?v=20261208_set37"></script>
+  <script src="./league.js?v=20261208_set37"></script>
+  <script src="./ui-minimal.js?v=20261208_set37"></script>
+  <script src="./avatar-ui.js?v=20261208_set37"></script>
+  <script src="./tutorial.js?v=20261208_set37"></script>
 
   <script>
     // =========================================================================
@@ -7083,6 +7255,7 @@
       let internalNavGuard = false;
       let isExecutingSetup = false;
       let userManuallySwitchedTab = false;
+      let dbVerifiedThisLoad = false;
 
       function getSavedTabName() {
         try {
@@ -7102,6 +7275,7 @@
       }
 
       function clearSessionMemory() {
+        dbVerifiedThisLoad = false;
         try {
           sessionStorage.removeItem(LAST_TAB_KEY);
           localStorage.removeItem(LAST_TAB_KEY);
@@ -7112,12 +7286,17 @@
       function saveFastUserSnapshot() {
         if (!myUser || !myUser.userId) return;
         try {
+          const cleanUser = Object.assign({}, myUser);
+          delete cleanUser.__dbVerified;
           sessionStorage.setItem(FAST_SNAP_KEY, JSON.stringify({
-            user: myUser,
-            words: Array.isArray(myWords) ? myWords.slice(0, 120) : []
+            user: cleanUser,
+            words: Array.isArray(myWords) ? myWords.slice(0, 120) : [],
+            groups: Array.isArray(myGroups) ? myGroups : [],
+            map: (wordGroupMap && typeof wordGroupMap === 'object') ? wordGroupMap : {}
           }));
         } catch (e) {}
       }
+      window.__syncFastSnapWithGroups = saveFastUserSnapshot;
 
       function applyVisualTabImmediately(tabName) {
         const target = TAB_IDX_MAP[tabName] !== undefined ? tabName : 'words';
@@ -7163,10 +7342,24 @@
           if (rawSnap && !myUser) {
             const parsed = JSON.parse(rawSnap);
             if (parsed && parsed.user && parsed.user.userId) {
+              delete parsed.user.__dbVerified;
               myUser = parsed.user;
               if (Array.isArray(parsed.words) && myWords.length === 0) {
                 myWords = parsed.words;
               }
+              // [v37] 0ms 첫 페인트에서 localStorage(또는 스냅샷)의 내 단어장 그룹을 즉시 복원!
+              try {
+                const localGrpRaw = localStorage.getItem(`madevoca_grpdata_${myUser.userId}`);
+                if (localGrpRaw) {
+                  const gParsed = JSON.parse(localGrpRaw);
+                  myGroups = normalizeGroupList(gParsed && gParsed.groups);
+                  wordGroupMap = normalizeWordGroupMap(gParsed && gParsed.map);
+                } else {
+                  myGroups = normalizeGroupList(parsed.groups);
+                  wordGroupMap = normalizeWordGroupMap(parsed.map);
+                }
+              } catch (e) {}
+              bindGroupsToLoadedWords();
               updateHeaderUserLabel();
               const admBtn = document.getElementById('btnAdminMode');
               if (admBtn) admBtn.style.display = myUser.isAdmin ? 'inline-flex' : 'none';
@@ -7208,20 +7401,20 @@
               clearSessionMemory();
               document.documentElement.classList.remove('mv-auth-booting');
             } else if ((event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session && session.user) {
-              // fast snapshot으로 myUser가 임시 세팅된 경우에도 최신 DB 동기화 1회 수행 보장
-              if ((!myUser || !myUser.__dbVerified) && typeof handleAuthenticatedUser === 'function') {
+              // fast snapshot으로 0ms 선렌더링된 뒤에도 페이지 로드당 최신 DB·그룹 동기화 1회 반드시 수행!
+              if ((!myUser || !dbVerifiedThisLoad) && typeof handleAuthenticatedUser === 'function') {
                 handleAuthenticatedUser(session.user);
               }
             }
           });
 
-          // 세션 검증 폴백: 실제 세션이 있으면 DB 동기화, 세션이 없으면 부트 잠금 해제 후 로그인 화면 표시
-          [450, 1600].forEach((ms) => {
+          // 세션 검증 폴백: 실제 세션이 있으면 DB·그룹 동기화, 세션이 없으면 부트 잠금 해제 후 로그인 화면 표시
+          [250, 1200].forEach((ms) => {
             setTimeout(async () => {
               try {
                 const { data } = await sb.auth.getSession();
                 if (data && data.session && data.session.user) {
-                  if (!myUser || !myUser.__dbVerified) {
+                  if (!myUser || !dbVerifiedThisLoad) {
                     await handleAuthenticatedUser(data.session.user);
                   }
                 } else if (!myUser) {
@@ -7260,7 +7453,8 @@
         if (typeof window.setupUserView === 'function' && !window.setupUserView.__qaCorePatched) {
           const origSetup = window.setupUserView;
           window.setupUserView = function () {
-            if (myUser) myUser.__dbVerified = true;
+            dbVerifiedThisLoad = true;
+            if (myUser) delete myUser.__dbVerified;
             const desiredTab = userManuallySwitchedTab
               ? (currentMainTabName || getSavedTabName())
               : getSavedTabName();
@@ -7734,30 +7928,7 @@
         };
 
         window.deleteSelectedGroup = function () {
-          if (!selectedTempGroup) {
-            showToast('위 목록에서 삭제할 그룹을 먼저 선택해 주세요.');
-            return;
-          }
-          const delGroup = selectedTempGroup;
-          window.openMvActionSheet({
-            title: '그룹 삭제',
-            desc: `'${delGroup}' 그룹을 삭제할까요? 그룹 안의 단어들은 삭제되지 않고 전체 목록에 유지됩니다.`,
-            confirmText: '그룹 삭제',
-            danger: true,
-            onConfirm: async function () {
-              myGroups = myGroups.filter((g) => g !== delGroup);
-              Object.keys(wordGroupMap).forEach((wId) => {
-                if (wordGroupMap[wId] === delGroup) delete wordGroupMap[wId];
-              });
-              if (groupFilter === delGroup) groupFilter = 'ALL';
-              selectedTempGroup = '';
-              await saveUserGroupsAndMap();
-              renderGroupSelectOptions();
-              renderGroupFilterBar();
-              renderMyList();
-              showToast(`'${delGroup}' 그룹이 삭제되었습니다.`);
-            }
-          });
+          return window.deleteSelectedWordGroup();
         };
 
         window.buyStreakFreezeWithXp = function () {
@@ -7801,36 +7972,7 @@
         };
 
         window.addNewGroupFromModal = async function () {
-          const inp = document.getElementById('inpNewGroupName');
-          const gName = stripInvisibleAndTrim(inp ? inp.value : '');
-          if (!gName) {
-            window.openMvActionSheet({
-              title: '새 그룹 만들기',
-              desc: '단어를 분류할 새 그룹 이름을 입력해 주세요.',
-              needInput: true,
-              requireNonEmpty: true,
-              placeholder: '예: 수능필수, 현대시, 모의고사',
-              confirmText: '추가',
-              onConfirm: async function (entered) {
-                if (inp) inp.value = entered;
-                await window.addNewGroupFromModal();
-              }
-            });
-            return;
-          }
-          if (gName.length > 18 || /[<>]/.test(gName)) {
-            showToast('그룹 이름은 특수태그 없이 18자 이내로 입력해 주세요.');
-            return;
-          }
-          if (!myGroups.includes(gName)) myGroups.push(gName);
-          selectedTempGroup = gName;
-          if (inp) inp.value = '';
-          await saveUserGroupsAndMap();
-          renderGroupSelectOptions();
-          renderGroupFilterBar();
-          const doneBtn = document.getElementById('btnGroupEditDone');
-          if (doneBtn) doneBtn.disabled = false;
-          showToast(`'${gName}' 그룹이 선택되었습니다.`);
+          return await window.createNewWordGroup();
         };
       }
 
@@ -7876,9 +8018,9 @@
             if (admBtn) admBtn.style.display = myUser.isAdmin ? 'inline-flex' : 'none';
             myWords.forEach((w) => { if (w.userId === myUser.userId) w.userName = newName; });
             updateHeaderUserLabel();
-            try {
-              sessionStorage.setItem('madevoca_fast_user_v34', JSON.stringify({ user: myUser, words: myWords.slice(0, 120) }));
-            } catch (e) {}
+            if (typeof window.__syncFastSnapWithGroups === 'function') {
+              window.__syncFastSnapWithGroups();
+            }
             showToast('내 정보가 저장되었습니다.');
           } catch (err) {
             showToast('내 정보 저장 중 오류가 발생했습니다.');
@@ -8243,9 +8385,17 @@
               const prevScore = (rankStar[prev.star] || 1) * 100 + (Number(prev.earnedXp) || 0);
               const curScore = (rankStar[item.star] || 1) * 100 + (Number(item.earnedXp) || 0);
               if (curScore > prevScore) {
+                if (!wordGroupMap[item.id] && wordGroupMap[prev.id]) {
+                  wordGroupMap[item.id] = wordGroupMap[prev.id];
+                  item.groupName = wordGroupMap[prev.id];
+                }
                 toDeleteIds.push(prev.id);
                 byNorm.set(norm, item);
               } else {
+                if (!wordGroupMap[prev.id] && wordGroupMap[item.id]) {
+                  wordGroupMap[prev.id] = wordGroupMap[item.id];
+                  prev.groupName = wordGroupMap[item.id];
+                }
                 toDeleteIds.push(item.id);
               }
             }
