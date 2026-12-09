@@ -95,6 +95,11 @@
       tickets, freezes, streak, leagueTier, weeklyXp, weeklyGold
     };
 
+    if (snap.bestStreak != null) myUser.bestStreak = Math.max(1, Number(snap.bestStreak) || 1);
+    if (snap.quizCorrectTotal != null) myUser.quizCorrectTotal = Math.max(0, Number(snap.quizCorrectTotal) || 0);
+    if (snap.bestQuizStreak != null) myUser.bestQuizStreak = Math.max(0, Number(snap.bestQuizStreak) || 0);
+    if (snap.repBadge) myUser.repBadge = snap.repBadge;
+
     if (typeof window.applyAvatarServerSnapshot === 'function') {
       window.applyAvatarServerSnapshot({
         totalXp,
@@ -102,6 +107,10 @@
         availableXp,
         tickets
       });
+    }
+
+    if (window.MadeVocaAchievements && typeof window.MadeVocaAchievements.applyServerSnapshotHint === 'function') {
+      window.MadeVocaAchievements.applyServerSnapshotHint(snap);
     }
 
     if (typeof window.__syncFastSnapWithGroups === 'function') {
@@ -157,6 +166,9 @@
       window.invalidateLeagueCache(sourceTag !== 'league');
     }
     await window.syncAllXpLeagueAvatarSnapshot(true);
+    if (window.MadeVocaAchievements && typeof window.MadeVocaAchievements.syncFromServer === 'function') {
+      window.MadeVocaAchievements.syncFromServer(true);
+    }
   };
 
   // --------------------------------------------------------------------------
@@ -217,14 +229,17 @@
       const origGetLv = window.getLevelInfo;
       window.getLevelInfo = function (rawXp) {
         const safeXp = Math.max(0, Number(rawXp) || 0);
-        const info = origGetLv(safeXp) || { lv: 1, title: '새싹 학습자', min: 0, max: 100 };
+        const info = origGetLv(safeXp) || { lv: 1, title: '', min: 0, max: 50, isMax: false };
+        const lv = Math.max(1, Math.min(100, Number(info.lv) || 1));
+        const isMax = Boolean(info.isMax || lv >= 100);
         const minVal = Math.max(0, Number(info.min) || 0);
-        const maxVal = Math.max(minVal + 100, Number(info.max) || (minVal + 100));
+        const maxVal = isMax ? minVal : Math.max(minVal + 50, Number(info.max) || (minVal + 50));
         return {
-          lv: Math.max(1, Number(info.lv) || 1),
-          title: info.title || '학습자',
+          lv,
+          title: '',
           min: minVal,
-          max: maxVal
+          max: maxVal,
+          isMax
         };
       };
       window.getLevelInfo.__v38Clamped = true;
@@ -236,14 +251,19 @@
         const r = origRenderMyList.apply(this, arguments);
         const totalXp = window.getMyTotalXp();
         const lvInfo = window.getLevelInfo(totalXp);
+        const isMax = Boolean(lvInfo.isMax || lvInfo.lv >= 100);
         const spanRange = Math.max(1, lvInfo.max - lvInfo.min);
-        const pct = Math.max(0, Math.min(100, Math.round((Math.max(0, totalXp - lvInfo.min) / spanRange) * 100)));
-        const remainXp = Math.max(0, lvInfo.max - totalXp);
+        const pct = isMax ? 100 : Math.max(0, Math.min(100, Math.round((Math.max(0, totalXp - lvInfo.min) / spanRange) * 100)));
+        const remainXp = isMax ? 0 : Math.max(0, lvInfo.max - totalXp);
 
+        const elLvl = document.getElementById('lvlBadge');
+        if (elLvl && typeof window.getLineIcon === 'function') {
+          elLvl.innerHTML = `${window.getLineIcon('spark', 13)} Lv.${lvInfo.lv}`;
+        }
         const elTotal = document.getElementById('xpTotalText');
         if (elTotal) elTotal.innerText = `${totalXp} XP`;
         const elNext = document.getElementById('xpNextText');
-        if (elNext) elNext.innerText = `다음 레벨까지 ${remainXp} XP`;
+        if (elNext) elNext.innerText = isMax ? 'MAX 최고 레벨 달성' : `다음 레벨까지 ${remainXp} XP`;
         const elBar = document.getElementById('xpBarFill');
         if (elBar) elBar.style.width = `${pct}%`;
 

@@ -74,12 +74,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v41') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v42') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261208_set39', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261209_set40', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -833,8 +833,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261208_set39">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261208_set39">
+  <link rel="stylesheet" href="./theme.css?v=20261209_set40">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261209_set40">
 </head>
 <body>
 
@@ -1057,12 +1057,12 @@
 
         <div class="gamify-card">
           <div class="gamify-top">
-            <div class="level-badge" id="lvlBadge">Lv.1 어휘 새싹</div>
+            <div class="level-badge" id="lvlBadge">Lv.1</div>
             <div class="streak-pill" id="streakBadge">1일 연속</div>
           </div>
           <div style="display:flex; justify-content:space-between; align-items:baseline;">
             <div style="font-size:16px; font-weight:800; color:var(--primary);" id="xpTotalText">0 XP</div>
-            <div style="font-size:11px; color:var(--text-sub); font-weight:600;" id="xpNextText">다음 레벨까지 100 XP</div>
+            <div style="font-size:11px; color:var(--text-sub); font-weight:600;" id="xpNextText">다음 레벨까지 50 XP</div>
           </div>
           <div class="xp-bar-bg"><div class="xp-bar-fill" id="xpBarFill"></div></div>
         </div>
@@ -1745,6 +1745,12 @@
           }
           if (window.MadeVocaTutorial && typeof window.MadeVocaTutorial.isActive === 'function' && window.MadeVocaTutorial.isActive()) {
             window.MadeVocaTutorial.skipTutorial();
+            return;
+          }
+          if (window.MadeVocaAchievements && typeof window.MadeVocaAchievements.handleBackNavigation === 'function' && window.MadeVocaAchievements.handleBackNavigation()) {
+            return;
+          }
+          if (window.MadeVocaAchievements && typeof window.MadeVocaAchievements.handleBackNavigation === 'function' && window.MadeVocaAchievements.handleBackNavigation()) {
             return;
           }
           if (typeof window.isAvatarStudioOpen === 'function' && window.isAvatarStudioOpen()) {
@@ -2452,16 +2458,30 @@
       }
     }
 
-    async function removeWordFromWrongNote(wordStr, showFeedback = false) {
+    async function removeWordFromWrongNote(wordStr, showFeedback = false, graduatedByQuiz = false) {
       if (!wordStr) return;
       const uid = (myUser && myUser.userId) ? myUser.userId : 'guest';
       myWrongNotes = myWrongNotes.filter(n => n.word !== wordStr);
       saveWrongNotesToLocal();
       renderWrongNotesSection();
 
+      if (graduatedByQuiz && window.MadeVocaAchievements && typeof window.MadeVocaAchievements.recordLocalWrongClearedWord === 'function') {
+        window.MadeVocaAchievements.recordLocalWrongClearedWord(wordStr);
+      }
+
       if (uid !== 'guest') {
         try {
-          await sb.from('wrong_notes').delete().eq('user_id', uid).eq('word', wordStr);
+          if (graduatedByQuiz) {
+            const { error: rpcErr } = await sb.rpc('resolve_wrong_note_review', { p_word: wordStr });
+            if (rpcErr) {
+              await sb.from('wrong_notes').delete().eq('user_id', uid).eq('word', wordStr);
+            }
+            if (window.MadeVocaAchievements && typeof window.MadeVocaAchievements.notifyProgressChanged === 'function') {
+              window.MadeVocaAchievements.notifyProgressChanged('wrong_clear');
+            }
+          } else {
+            await sb.from('wrong_notes').delete().eq('user_id', uid).eq('word', wordStr);
+          }
         } catch (e) {}
       }
       if (showFeedback) {
@@ -2607,20 +2627,34 @@
       };
     }
 
-    function getLevelInfo(xp) {
-      const levels = [
-        { lv: 1, title: '어휘 새싹', min: 0, max: 100 },
-        { lv: 2, title: '낱말 수집가', min: 100, max: 250 },
-        { lv: 3, title: '문맥 탐험가', min: 250, max: 500 },
-        { lv: 4, title: '표현의 달인', min: 500, max: 900 },
-        { lv: 5, title: '문해력 장인', min: 900, max: 1500 },
-        { lv: 6, title: '수능 국어 마스터', min: 1500, max: 2500 },
-        { lv: 7, title: '어휘의 신화', min: 2500, max: 99999 }
-      ];
-      for (let i = 0; i < levels.length; i++) {
-        if (xp < levels[i].max) return levels[i];
+    const LEVEL_THRESHOLDS_100 = (function () {
+      const arr = [0];
+      for (let L = 1; L <= 99; L++) {
+        arr.push(arr[L - 1] + 50 + 10 * Math.floor((83 * (L - 1)) / 100));
       }
-      return levels[levels.length - 1];
+      return arr; // Lv.1 = 0 XP ~ Lv.100 = 44,720 XP (A안 표준 학기형)
+    })();
+
+    function getLevelInfo(xp) {
+      const safeXp = Math.max(0, Number(xp) || 0);
+      let lv = 1;
+      for (let i = 99; i >= 0; i--) {
+        if (safeXp >= LEVEL_THRESHOLDS_100[i]) {
+          lv = i + 1;
+          break;
+        }
+      }
+      if (lv >= 100) {
+        const maxBase = LEVEL_THRESHOLDS_100[99];
+        return { lv: 100, title: '', min: maxBase, max: maxBase, isMax: true };
+      }
+      return {
+        lv,
+        title: '',
+        min: LEVEL_THRESHOLDS_100[lv - 1],
+        max: LEVEL_THRESHOLDS_100[lv],
+        isMax: false
+      };
     }
 
     function playRewardSound(type) {
@@ -3217,7 +3251,13 @@
           streakFreezes: Math.max(0, Math.min(2, Number(streakSync.freezes != null ? streakSync.freezes : 1))),
           bonusXp: Math.max(0, Number(existing.bonus_xp) || 0),
           spentXp: Math.max(0, Number(existing.avatar_spent_xp) || 0),
-          leagueTier: Math.max(0, Math.min(9, Number(existing.league_tier) || 0))
+          leagueTier: Math.max(0, Math.min(9, Number(existing.league_tier) || 0)),
+          bestStreak: Math.max(1, Number(existing.best_streak) || 0, Number(streakSync.streak) || 1),
+          bestQuizStreak: Math.max(0, Number(existing.best_quiz_streak) || 0),
+          timeHabitDays: Math.max(0, Number(existing.time_habit_days) || 0),
+          repBadge: (existing.rep_badge_id && Number(existing.rep_badge_tier) >= 1)
+            ? { id: existing.rep_badge_id, tier: Number(existing.rep_badge_tier) }
+            : null
         };
         myWords = await fetchUserWords(email, isAdmin);
         await loadUserGroupsAndMap();
@@ -4770,12 +4810,14 @@
 
       const totalXp = getMyTotalXp();
       const lvInfo = getLevelInfo(totalXp);
-      const progressPct = Math.min(100, Math.round(((totalXp - lvInfo.min) / (lvInfo.max - lvInfo.min)) * 100));
+      const isMaxLv = Boolean(lvInfo.isMax || lvInfo.lv >= 100);
+      const lvSpan = Math.max(1, lvInfo.max - lvInfo.min);
+      const progressPct = isMaxLv ? 100 : Math.max(0, Math.min(100, Math.round(((totalXp - lvInfo.min) / lvSpan) * 100)));
 
-      document.getElementById('lvlBadge').innerHTML = `${getLineIcon('spark', 13)} Lv.${lvInfo.lv} ${lvInfo.title}`;
+      document.getElementById('lvlBadge').innerHTML = `${getLineIcon('spark', 13)} Lv.${lvInfo.lv}`;
       document.getElementById('streakBadge').innerHTML = `${getLineIcon('flame', 13)} ${(myUser && myUser.streak) || 1}일 연속`;
       document.getElementById('xpTotalText').innerText = `${totalXp} XP`;
-      document.getElementById('xpNextText').innerText = `다음 레벨까지 ${Math.max(0, lvInfo.max - totalXp)} XP`;
+      document.getElementById('xpNextText').innerText = isMaxLv ? 'MAX 최고 레벨 달성' : `다음 레벨까지 ${Math.max(0, lvInfo.max - totalXp)} XP`;
       document.getElementById('xpBarFill').style.width = `${progressPct}%`;
 
       const streakNow = (myUser && myUser.streak) || 1;
@@ -6774,7 +6816,7 @@
         if (isCorrect) {
           playRewardSound('QUIZ');
           fireConfetti(false);
-          await removeWordFromWrongNote(ansItem.word, false);
+          await removeWordFromWrongNote(ansItem.word, false, true);
           updateQuizStatusHeader();
           showToast(`🎉 복습 성공! '${ansItem.word}' 단어가 오답 노트에서 해결되었습니다.`);
         } else {
@@ -7232,13 +7274,14 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261208_set39"></script>
-  <script src="./avatar-25d-studio.js?v=20261208_set39"></script>
-  <script src="./avatar-gacha.js?v=20261208_set39"></script>
-  <script src="./league.js?v=20261208_set39"></script>
-  <script src="./ui-minimal.js?v=20261208_set39"></script>
-  <script src="./avatar-ui.js?v=20261208_set39"></script>
-  <script src="./tutorial.js?v=20261208_set39"></script>
+  <script src="./avatar-parts.js?v=20261209_set40"></script>
+  <script src="./avatar-25d-studio.js?v=20261209_set40"></script>
+  <script src="./avatar-gacha.js?v=20261209_set40"></script>
+  <script src="./league.js?v=20261209_set40"></script>
+  <script src="./ui-minimal.js?v=20261209_set40"></script>
+  <script src="./avatar-ui.js?v=20261209_set40"></script>
+  <script src="./achievements.js?v=20261209_set40"></script>
+  <script src="./tutorial.js?v=20261209_set40"></script>
 
   <script>
     // =========================================================================
@@ -8563,6 +8606,6 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261208_set39"></script>
+  <script src="./xp-sync-v38.js?v=20261209_set40"></script>
 </body>
 </html>

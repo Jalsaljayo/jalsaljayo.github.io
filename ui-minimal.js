@@ -1184,11 +1184,12 @@
       window.renderWrongNotesSection.__mvWrapped = true;
     }
 
-    // 7) 성취 배지 원형 아이콘 링 & 달성 카운터 적용
-    if (typeof window.renderBadges === 'function' && !window.renderBadges.__mvWrapped) {
+    // 7) 성취 배지 원형 아이콘 링 & 달성 카운터 적용 (v40 성취 배지 전당 활성 시 전용 렌더러 우선)
+    if (typeof window.renderBadges === 'function' && !window.renderBadges.__mvWrapped && !window.renderBadges.__v40Achievements) {
       const origBadges = window.renderBadges;
       const wrappedBadges = function () {
         const r = origBadges.apply(this, arguments);
+        if (window.MadeVocaAchievements) return r;
         const cards = document.querySelectorAll('#badgeCollection .badge-card');
         let unlockedCnt = 0;
         cards.forEach((c) => {

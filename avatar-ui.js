@@ -116,6 +116,11 @@
     };
   }
 
+  window.getMyAvatarCollectionCount = function () {
+    const s = getCollectionProgressStats();
+    return Math.max(0, (Number(s.ownedParts) || 0) + (Number(s.unlockedBgs) || 0));
+  };
+
   function normalizeEquippedObj(rawEq) {
     const eng = getEngine();
     if (eng && typeof eng.normalizeEquippedParts === 'function') {
@@ -221,7 +226,7 @@
     const link = document.createElement('link');
     link.id = 'mvAvatarUiExternalCss';
     link.rel = 'stylesheet';
-    link.href = './avatar-ui.css?v=20261208_set39';
+    link.href = './avatar-ui.css?v=20261209_set40';
     document.head.appendChild(link);
   }
 
@@ -1270,6 +1275,9 @@
       avatarState.isBusy = false;
       refreshAllAvatarWidgets();
       renderStudioActivePane();
+      if (window.MadeVocaAchievements && typeof window.MadeVocaAchievements.notifyProgressChanged === 'function') {
+        window.MadeVocaAchievements.notifyProgressChanged('avatar_spin');
+      }
     }
   };
 

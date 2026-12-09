@@ -6,7 +6,7 @@
   'use strict';
 
   const LEAGUE_ASSET_BASE = './assets/league/';
-  const LEAGUE_ASSET_VER = '?v=20261208_set39';
+  const LEAGUE_ASSET_VER = '?v=20261209_set40';
 
   const LEAGUE_TIERS = [
     { id: 0, name: '루키',         short: '루키',    group: 'ROOKIE',  asset: 'badge_01_rookie',    accent: '#4D7C0F', bg: '#F4FCE3', glow: 'rgba(101, 163, 13, 0.24)' },
@@ -600,7 +600,16 @@
           avEl.innerText = nameStr && nameStr !== '-' ? nameStr.slice(0, 1) : String(num);
         }
       }
-      document.getElementById('cerName' + num).innerText = nameStr !== '-' ? nameStr : '대기 중';
+      const podRep = (data.isMe && window.MadeVocaAchievements && typeof window.MadeVocaAchievements.getMyRepBadge === 'function')
+        ? (window.MadeVocaAchievements.getMyRepBadge() || data.repBadge || null)
+        : (data.repBadge || null);
+      const podBadgeHtml = (nameStr !== '-' && podRep && window.MadeVocaAchievements && typeof window.MadeVocaAchievements.renderLeagueInlineBadge === 'function')
+        ? window.MadeVocaAchievements.renderLeagueInlineBadge(podRep, { podium: true, isMe: Boolean(data.isMe) })
+        : '';
+      const cerNameEl = document.getElementById('cerName' + num);
+      if (cerNameEl) {
+        cerNameEl.innerHTML = `${podBadgeHtml}<div>${safeEsc(nameStr !== '-' ? nameStr : '대기 중')}</div>`;
+      }
       document.getElementById('cerXp' + num).innerText = `${Number(data.weeklyXp) || 0} XP`;
       document.getElementById('cerPodium' + num).classList.remove('reveal');
     };
@@ -760,6 +769,13 @@
         ? `<div class="league-member-avatar">${window.MadeVocaAvatar.renderAvatar(rowAvatarEq, { size: 36, animate: false, showBg: true })}</div>`
         : '';
 
+      const rowRepBadge = (isMe && window.MadeVocaAchievements && typeof window.MadeVocaAchievements.getMyRepBadge === 'function')
+        ? (window.MadeVocaAchievements.getMyRepBadge() || m.repBadge || null)
+        : (m.repBadge || null);
+      const repBadgeHtml = (rowRepBadge && window.MadeVocaAchievements && typeof window.MadeVocaAchievements.renderLeagueInlineBadge === 'function')
+        ? window.MadeVocaAchievements.renderLeagueInlineBadge(rowRepBadge, { isMe })
+        : '';
+
       listHtml += `
         <div class="league-member-card ${isMe ? 'me' : ''} ${isDemote ? 'demote-risk' : ''}">
           <div style="display:flex; align-items:center; gap:10px; min-width:0;">
@@ -770,10 +786,11 @@
                 ${safeEsc(m.userName || '익명')}<span style="font-size:11.5px; color:var(--text-muted); font-weight:600;">${schoolTag}</span>
                 ${isMe ? '<span style="color:var(--primary); font-size:11.5px; font-weight:800;"> · 나</span>' : ''}
               </div>
-              <div style="font-size:11.5px; color:var(--text-muted); font-weight:600; margin-top:2px; display:flex; align-items:center; gap:5px;">
+              <div style="font-size:11.5px; color:var(--text-muted); font-weight:600; margin-top:3px; display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
                 <span>연속 ${Number(m.streak) || 1}일</span>
                 <span>·</span>
                 <span>★ ${Number(m.weeklyGold) || 0}</span>
+                ${repBadgeHtml}
               </div>
             </div>
           </div>
@@ -934,8 +951,9 @@
       return false;
     }
 
-    // 3D 의상실이나 소환 무대가 열려 있을 때도 닫히고 일반 화면으로 나올 때까지 대기
+    // 3D 의상실·성취 배지 전당·소환 무대가 열려 있을 때도 닫히고 일반 화면으로 나올 때까지 대기
     if (typeof window.isAvatarStudioOpen === 'function' && window.isAvatarStudioOpen()) return false;
+    if (typeof window.isAchievementHallOpen === 'function' && window.isAchievementHallOpen()) return false;
     if (window.MadeVocaGacha && typeof window.MadeVocaGacha.isOpen === 'function' && window.MadeVocaGacha.isOpen()) return false;
 
     // 반드시 단어 학습(#screen-builder)이 아닌 일반 메인 화면(#screen-list)일 때만 재생
