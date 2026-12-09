@@ -22,6 +22,7 @@
     sqlReady: true,
     spentXp: 0,
     tickets: 1,
+    guaranteeTickets: 0,
     dupStamp: 0,
     equipped: {},
     previewEquipped: null,
@@ -158,6 +159,12 @@
     if (snap.tickets != null && !Number.isNaN(Number(snap.tickets))) {
       avatarState.tickets = Math.max(0, Number(snap.tickets));
     }
+    if (snap.guaranteeTickets != null && !Number.isNaN(Number(snap.guaranteeTickets))) {
+      avatarState.guaranteeTickets = Math.max(0, Number(snap.guaranteeTickets));
+    }
+    if (snap.dupStamp != null && !Number.isNaN(Number(snap.dupStamp))) {
+      avatarState.dupStamp = Math.max(0, Math.min(4, Number(snap.dupStamp)));
+    }
     refreshAllAvatarWidgets();
     if (window.isAvatarStudioOpen()) {
       renderStudioActivePane();
@@ -226,7 +233,7 @@
     const link = document.createElement('link');
     link.id = 'mvAvatarUiExternalCss';
     link.rel = 'stylesheet';
-    link.href = './avatar-ui.css?v=20261209_set42';
+    link.href = './avatar-ui.css?v=20261209_set43';
     document.head.appendChild(link);
   }
 
@@ -253,6 +260,7 @@
               <span>←</span><span id="mvHudStageTitle">의상실</span>
             </button>
             <button type="button" class="mv-hud-wallet-btn" onclick="switchAvatarStudioMode('ROULETTE')">
+              <span id="mvStudioHdrGuaranteeWrap" style="display:none; color:#B45309;">확정 <strong id="mvStudioHdrGuarantee" style="color:#B45309;">1</strong> · </span>
               <span>티켓 <strong id="mvStudioHdrTickets">1</strong></span>
               <span>·</span>
               <span><strong id="mvStudioHdrXp">0</strong> XP</span>
@@ -299,7 +307,7 @@
         <div style="font-size:12.5px; color:var(--text-sub); background:var(--surface-muted, #F3F1EC); padding:12px 14px; border-radius:14px; margin-bottom:12px; line-height:1.6;">
           • <strong>부위별 소환:</strong> 10대 테마 × <strong>모자 · 의상 · 소품(총 30종)</strong> 중 1개를 획득하며, 뽑은 즉시 다른 테마와 자유롭게 조합해 꾸밀 수 있습니다.<br>
           • <strong>도감 완성 보상:</strong> 한 테마의 <strong>모자 + 의상 + 소품(3/3)</strong>을 모두 모으면 <strong>전용 배경이 무료로 자동 해금</strong>됩니다.<br>
-          • <strong>중복 보너스:</strong> 중복 <strong>5회</strong>마다 미보유 파츠 1개를 100% 확정 지급합니다.<br>
+          • <strong>중복 5회 확정 티켓:</strong> 중복 <strong>5회</strong>마다 <strong>미보유 확정 티켓 1장</strong>이 활성화되며, 사용 시 미보유 파츠 1개를 등급별 전용 소환 연출과 함께 100% 확정 획득합니다.<br>
           • 티켓 교환 시 누적 레벨·주간리그 XP는 차감되지 않습니다.
         </div>
         <div style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; margin-bottom:16px;">
@@ -500,6 +508,7 @@
               <span style="font-size:12px; font-weight:700; color:var(--text-muted);" id="mvStageCodexPct">파츠 0 / 30</span>
             </div>
             <div class="mv-stage-meta-row">
+              <span class="mv-stage-chip gold" id="mvStageGuaranteePill" style="display:none;">확정 티켓 1</span>
               <span class="mv-stage-chip accent" id="mvStageTicketPill">티켓 1</span>
               <span class="mv-stage-chip" id="mvStageAvailXpPill">0 XP</span>
             </div>
@@ -525,8 +534,9 @@
     const eq = avatarState.equipped || {};
     const availXp = getAvailableExchangeXp();
     const tickets = Math.max(0, Number(avatarState.tickets) || 0);
+    const guaranteeTickets = Math.max(0, Number(avatarState.guaranteeTickets) || 0);
     const stats = getCollectionProgressStats();
-    const hasAction = (tickets > 0 || availXp >= 50);
+    const hasAction = (tickets > 0 || guaranteeTickets > 0 || availXp >= 50);
 
     const headerSvg = document.getElementById('mvHeaderAvatarSvg');
     if (headerSvg) {
@@ -541,11 +551,20 @@
     }
     const codexPill = document.getElementById('mvStageCodexPct');
     if (codexPill) codexPill.innerText = `파츠 ${stats.ownedParts} / ${stats.totalParts}`;
+    const guarPill = document.getElementById('mvStageGuaranteePill');
+    if (guarPill) {
+      guarPill.style.display = guaranteeTickets > 0 ? 'inline-flex' : 'none';
+      guarPill.innerText = `확정 티켓 ${guaranteeTickets}`;
+    }
     const ticketPill = document.getElementById('mvStageTicketPill');
     if (ticketPill) ticketPill.innerText = `티켓 ${tickets}`;
     const xpPill = document.getElementById('mvStageAvailXpPill');
     if (xpPill) xpPill.innerText = `${availXp} XP`;
 
+    const hdrGuarWrap = document.getElementById('mvStudioHdrGuaranteeWrap');
+    const hdrGuar = document.getElementById('mvStudioHdrGuarantee');
+    if (hdrGuarWrap) hdrGuarWrap.style.display = guaranteeTickets > 0 ? 'inline' : 'none';
+    if (hdrGuar) hdrGuar.innerText = `${guaranteeTickets}`;
     const hdrTickets = document.getElementById('mvStudioHdrTickets');
     if (hdrTickets) hdrTickets.innerText = `${tickets}`;
     const hdrXp = document.getElementById('mvStudioHdrXp');
@@ -573,6 +592,7 @@
         avatarState.sqlReady = true;
         avatarState.spentXp = Math.max(0, Number(data.spentXp) || 0);
         avatarState.tickets = Math.max(0, Number(data.tickets != null ? data.tickets : 1));
+        avatarState.guaranteeTickets = Math.max(0, Number(data.guaranteeTickets) || 0);
         avatarState.dupStamp = Math.max(0, Math.min(4, Number(data.dupStamp) || 0));
         if (typeof myUser !== 'undefined' && myUser) {
           myUser.spentXp = avatarState.spentXp;
@@ -1141,12 +1161,17 @@
   };
 
   function renderRoulettePane(body, eng) {
-    if (window.MadeVocaGacha && typeof window.MadeVocaGacha.preloadVideos === 'function') {
-      window.MadeVocaGacha.preloadVideos();
-    }
     const availXp = getAvailableExchangeXp();
     const tickets = Math.max(0, Number(avatarState.tickets) || 0);
+    const guaranteeTickets = Math.max(0, Number(avatarState.guaranteeTickets) || 0);
     const stamp = Math.max(0, Math.min(4, Number(avatarState.dupStamp) || 0));
+    const colStats = getCollectionProgressStats();
+    const allPartsOwned = (colStats.ownedParts >= colStats.totalParts);
+    const isGuaranteeReady = (guaranteeTickets >= 1);
+
+    if (window.MadeVocaGacha && typeof window.MadeVocaGacha.preloadVideos === 'function') {
+      window.MadeVocaGacha.preloadVideos(isGuaranteeReady);
+    }
 
     let recentHtml = '';
     const combinedRecent = [].concat(
@@ -1212,16 +1237,43 @@
         </div>
       </div>
 
-      <div class="mv-pity-slim-row">
-        <span>중복 5회 미보유 파츠 확정</span>
-        <span class="mv-pity-dots">
-          <span class="mv-pity-dot ${stamp >= 1 ? 'on' : ''}"></span>
-          <span class="mv-pity-dot ${stamp >= 2 ? 'on' : ''}"></span>
-          <span class="mv-pity-dot ${stamp >= 3 ? 'on' : ''}"></span>
-          <span class="mv-pity-dot ${stamp >= 4 ? 'on' : ''}"></span>
-          <span class="mv-pity-dot"></span>
-          <strong style="margin-left:4px; color:var(--text-main);">${stamp}/5</strong>
-        </span>
+      <div class="mv-guarantee-card ${isGuaranteeReady ? 'ready' : ''}">
+        <div class="mv-guarantee-top">
+          <div class="mv-guarantee-title-wrap">
+            <span>중복 5회 미보유 파츠 확정</span>
+            ${isGuaranteeReady ? `<span class="mv-guarantee-count-pill">확정 티켓 ${guaranteeTickets}장</span>` : ''}
+          </div>
+          <span class="mv-pity-dots">
+            ${(isGuaranteeReady && stamp === 0)
+              ? `<span class="mv-pity-dot ready-gold"></span>
+                 <span class="mv-pity-dot ready-gold"></span>
+                 <span class="mv-pity-dot ready-gold"></span>
+                 <span class="mv-pity-dot ready-gold"></span>
+                 <span class="mv-pity-dot ready-gold"></span>
+                 <strong style="margin-left:4px; color:#B45309;">5/5 완료</strong>`
+              : `<span class="mv-pity-dot ${stamp >= 1 ? 'on' : ''}"></span>
+                 <span class="mv-pity-dot ${stamp >= 2 ? 'on' : ''}"></span>
+                 <span class="mv-pity-dot ${stamp >= 3 ? 'on' : ''}"></span>
+                 <span class="mv-pity-dot ${stamp >= 4 ? 'on' : ''}"></span>
+                 <span class="mv-pity-dot"></span>
+                 <strong style="margin-left:4px; color:var(--text-main);">${isGuaranteeReady ? `추가 ${stamp}/5` : `${stamp}/5`}</strong>`
+            }
+          </span>
+        </div>
+        <button
+          type="button"
+          class="mv-guarantee-use-btn ${isGuaranteeReady ? 'ready' : ''}"
+          ${!isGuaranteeReady || avatarState.isBusy ? 'disabled' : ''}
+          onclick="spinGuaranteeRoulette()"
+        >
+          ${isGuaranteeReady
+            ? (allPartsOwned
+                ? `전체 파츠 수집 완료 · 일반 티켓으로 환급 (+1장)`
+                : `미보유 확정 티켓 사용하기 (${guaranteeTickets}장 보유)`)
+            : (allPartsOwned
+                ? `전체 파츠(30/30) 수집 완료 ✓`
+                : `확정 티켓 사용 (중복 ${5 - stamp}회 더 모으면 활성화)`)}
+        </button>
       </div>
 
       <div class="mv-exchange-clean-card">
@@ -1325,9 +1377,13 @@
 
       const bonusRewards = Array.isArray(data && data.bonusRewards) ? data.bonusRewards : [];
       const unlockedBgs = Array.isArray(data && data.unlockedBackgrounds) ? data.unlockedBackgrounds : [];
+      const earnedGuarantee = Math.max(0, Number(data && data.earnedGuaranteeTickets) || 0);
 
-      avatarState.tickets = Number(data.tickets) || 0;
-      avatarState.dupStamp = Number(data.dupStamp) || 0;
+      avatarState.tickets = Math.max(0, Number(data.tickets) || 0);
+      if (data && data.guaranteeTickets != null) {
+        avatarState.guaranteeTickets = Math.max(0, Number(data.guaranteeTickets) || 0);
+      }
+      avatarState.dupStamp = Math.max(0, Math.min(4, Number(data.dupStamp) || 0));
       avatarState.lastSpinResults = rawResults;
       avatarState.lastBonusRewards = bonusRewards;
       avatarState.lastUnlockedBgs = unlockedBgs;
@@ -1345,11 +1401,21 @@
       avatarState.isBusy = false;
       refreshAllAvatarWidgets();
       renderStudioActivePane();
+      if (window.MadeVocaAchievements && typeof window.MadeVocaAchievements.notifyProgressChanged === 'function') {
+        window.MadeVocaAchievements.notifyProgressChanged('avatar_spin');
+      }
+
+      const curStats = getCollectionProgressStats();
+      const hasUnowned = (curStats.ownedParts < curStats.totalParts);
 
       if (window.MadeVocaGacha && typeof window.MadeVocaGacha.playSummonSequence === 'function') {
         window.MadeVocaGacha.playSummonSequence(rawResults, {
+          isGuaranteeSpin: false,
           bonusRewards,
           unlockedBackgrounds: unlockedBgs,
+          earnedGuaranteeTickets: earnedGuarantee,
+          remainingGuaranteeTickets: avatarState.guaranteeTickets,
+          hasUnownedParts: hasUnowned,
           refundedTickets: Number(data.refundedTickets) || 0,
           dupStamp: avatarState.dupStamp,
           remainingTickets: avatarState.tickets,
@@ -1360,9 +1426,16 @@
           onAgain: function (nextCount) {
             window.spinMascotRoulette(nextCount);
           },
+          onUseGuarantee: function () {
+            window.spinGuaranteeRoulette();
+          },
           onClose: function () {
+            const stNow = getCollectionProgressStats();
             if (unlockedBgs.length > 0) {
               window.switchAvatarStudioMode('CODEX');
+            } else if (earnedGuarantee > 0 || (avatarState.guaranteeTickets > 0 && stNow.ownedParts < stNow.totalParts)) {
+              // 확정 티켓이 활성화된 상태면 소환 탭을 유지해 바로 확정 티켓을 사용할 수 있도록 안내
+              window.switchAvatarStudioMode('ROULETTE');
             } else if (rawResults.length === 1 && rawResults[0].slot) {
               window.switchAvatarStudioMode(rawResults[0].slot.toUpperCase());
             } else {
@@ -1378,6 +1451,130 @@
       }
       renderStudioActivePane();
       alert('소환 처리 중 오류가 발생했습니다: ' + (err.message || err));
+    }
+  };
+
+  // [v43 신규] 중복 5회로 활성화된 '미보유 확정 티켓' 사용 -> 확정된 파츠의 등급(일반~레어 / 엘리트 / 전설) 전용 영상 재생 후 결과 표시!
+  window.spinGuaranteeRoulette = async function () {
+    if (avatarState.isBusy) return;
+    if (!avatarState.sqlReady) {
+      alert('수파베이스 SQL Editor에서 [12_중복5회_미보유확정티켓_전용소환_패치.sql]을 먼저 실행해 주세요.');
+      return;
+    }
+    if ((Number(avatarState.guaranteeTickets) || 0) < 1) {
+      if (typeof window.showToast === 'function') window.showToast('활성화된 미보유 확정 티켓이 없습니다.');
+      return;
+    }
+
+    const preStats = getCollectionProgressStats();
+    const allOwnedBefore = (preStats.ownedParts >= preStats.totalParts);
+
+    avatarState.isBusy = true;
+    renderStudioActivePane();
+
+    // 미보유 파츠가 남아 있을 때만 클릭 동기 이벤트(0ms)에서 소환 무대 & 비디오 재생 권한 즉시 활성화
+    if (!allOwnedBefore && window.MadeVocaGacha && typeof window.MadeVocaGacha.primeOnUserGesture === 'function') {
+      window.MadeVocaGacha.primeOnUserGesture(1, { isGuarantee: true });
+    }
+
+    try {
+      const { data, error } = await sb.rpc('spin_guarantee_ticket');
+      if (error) throw error;
+
+      const rawResults = Array.isArray(data && data.results) ? data.results : [];
+      const unlockedBgs = Array.isArray(data && data.unlockedBackgrounds) ? data.unlockedBackgrounds : [];
+
+      if (data && data.tickets != null) {
+        avatarState.tickets = Math.max(0, Number(data.tickets) || 0);
+      }
+      if (data && data.guaranteeTickets != null) {
+        avatarState.guaranteeTickets = Math.max(0, Number(data.guaranteeTickets) || 0);
+      } else {
+        avatarState.guaranteeTickets = Math.max(0, avatarState.guaranteeTickets - 1);
+      }
+      if (data && data.dupStamp != null) {
+        avatarState.dupStamp = Math.max(0, Math.min(4, Number(data.dupStamp) || 0));
+      }
+
+      if (data && data.allCollected) {
+        avatarState.isBusy = false;
+        if (window.MadeVocaGacha && typeof window.MadeVocaGacha.cancelPendingStage === 'function') {
+          window.MadeVocaGacha.cancelPendingStage();
+        }
+        refreshAllAvatarWidgets();
+        renderStudioActivePane();
+        playAtelierChime('EXCHANGE');
+        if (typeof window.showToast === 'function') {
+          window.showToast('30종 모든 파츠를 이미 수집하여 일반 소환 티켓 +1장으로 환급되었어요!');
+        }
+        return;
+      }
+
+      avatarState.lastSpinResults = rawResults;
+      avatarState.lastBonusRewards = [];
+      avatarState.lastUnlockedBgs = unlockedBgs;
+
+      rawResults.forEach((r) => {
+        if (r && r.itemId) avatarState.ownedMap[r.itemId] = (avatarState.ownedMap[r.itemId] || 0) + 1;
+      });
+      unlockedBgs.forEach((u) => {
+        if (u && u.itemId) avatarState.ownedMap[u.itemId] = 1;
+      });
+
+      avatarState.isBusy = false;
+      refreshAllAvatarWidgets();
+      renderStudioActivePane();
+      if (window.MadeVocaAchievements && typeof window.MadeVocaAchievements.notifyProgressChanged === 'function') {
+        window.MadeVocaAchievements.notifyProgressChanged('avatar_guarantee_spin');
+      }
+
+      const postStats = getCollectionProgressStats();
+      const stillHasUnowned = (postStats.ownedParts < postStats.totalParts);
+
+      if (window.MadeVocaGacha && typeof window.MadeVocaGacha.playSummonSequence === 'function') {
+        window.MadeVocaGacha.playSummonSequence(rawResults, {
+          isGuaranteeSpin: true,
+          bonusRewards: [],
+          unlockedBackgrounds: unlockedBgs,
+          earnedGuaranteeTickets: 0,
+          remainingGuaranteeTickets: avatarState.guaranteeTickets,
+          hasUnownedParts: stillHasUnowned,
+          refundedTickets: Number(data && data.refundedTickets) || 0,
+          dupStamp: avatarState.dupStamp,
+          remainingTickets: avatarState.tickets,
+          equipped: { ...(avatarState.equipped || {}) },
+          onEquip: function (itemId) {
+            window.equipFromSpinResult(itemId);
+          },
+          onUseGuarantee: function () {
+            window.spinGuaranteeRoulette();
+          },
+          onClose: function () {
+            const stNow = getCollectionProgressStats();
+            if (unlockedBgs.length > 0) {
+              window.switchAvatarStudioMode('CODEX');
+            } else if (avatarState.guaranteeTickets > 0 && stNow.ownedParts < stNow.totalParts) {
+              window.switchAvatarStudioMode('ROULETTE');
+            } else if (rawResults.length === 1 && rawResults[0].slot) {
+              window.switchAvatarStudioMode(rawResults[0].slot.toUpperCase());
+            } else {
+              window.switchAvatarStudioMode('OUTFIT');
+            }
+          }
+        });
+      }
+    } catch (err) {
+      avatarState.isBusy = false;
+      if (window.MadeVocaGacha && typeof window.MadeVocaGacha.cancelPendingStage === 'function') {
+        window.MadeVocaGacha.cancelPendingStage();
+      }
+      renderStudioActivePane();
+      const msg = String((err && err.message) || err || '');
+      if (msg.includes('spin_guarantee_ticket') || msg.includes('PGRST202')) {
+        alert('수파베이스 SQL Editor에서 [12_중복5회_미보유확정티켓_전용소환_패치.sql]을 1회 실행해 주시면 확정 티켓 소환이 활성화됩니다!');
+      } else {
+        alert('확정 티켓 소환 중 오류가 발생했습니다: ' + msg);
+      }
     }
   };
 

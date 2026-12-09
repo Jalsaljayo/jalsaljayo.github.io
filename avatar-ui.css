@@ -50,6 +50,9 @@
 .mv-stage-chip.accent {
   background: var(--primary-soft, #EEF5F9); color: var(--primary-dark, #2C6786);
 }
+.mv-stage-chip.gold {
+  background: #FEF3C7; color: #B45309; font-weight: 800;
+}
 .mv-stage-btn-row {
   display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 2px;
 }
@@ -454,19 +457,62 @@
 .mv-summon-btn.ten { background: var(--primary, #3B82A6); color: #FFFFFF; }
 .mv-summon-btn:disabled { opacity: 0.42; cursor: not-allowed; }
 
-/* 5중복 보너스 슬림 점 게이지 */
-.mv-pity-slim-row {
+/* 5중복 스탬프 & 미보유 확정 티켓 소환 카드 */
+.mv-guarantee-card {
   background: var(--bg-app, #FAF9F6);
-  border-radius: 15px; padding: 11px 14px; margin-bottom: 10px;
+  border-radius: 16px; padding: 13px 14px; margin-bottom: 10px;
+  border: 1.5px solid transparent;
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+.mv-guarantee-card.ready {
+  background: linear-gradient(180deg, #FFFDF5 0%, #FFFBEB 100%);
+  border-color: #F59E0B;
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.14);
+}
+.mv-guarantee-top {
   display: flex; justify-content: space-between; align-items: center;
+  gap: 8px; flex-wrap: wrap;
+}
+.mv-guarantee-title-wrap {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12.5px; font-weight: 800; color: var(--text-main, #191F28);
+}
+.mv-guarantee-count-pill {
+  font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 99px;
+  background: #FEF3C7; color: #B45309;
+}
+.mv-pity-dots {
+  display: inline-flex; align-items: center; gap: 5px;
   font-size: 12px; font-weight: 700; color: var(--text-sub, #6B7684);
 }
-.mv-pity-dots { display: inline-flex; align-items: center; gap: 5px; }
 .mv-pity-dot {
   width: 9px; height: 9px; border-radius: 50%;
   background: #E2DFD7; display: inline-block;
 }
 .mv-pity-dot.on { background: var(--primary, #3B82A6); }
+.mv-pity-dot.ready-gold {
+  background: #F59E0B;
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.48);
+}
+.mv-guarantee-use-btn {
+  width: 100%; margin-top: 10px; padding: 11.5px 12px;
+  border: none; border-radius: 12px;
+  font-size: 12.5px; font-weight: 800; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--surface, #FFFFFF); color: var(--text-sub, #8B95A1);
+  transition: transform 0.12s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.mv-guarantee-use-btn:disabled {
+  opacity: 0.72; cursor: not-allowed;
+}
+.mv-guarantee-use-btn.ready {
+  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+  color: #FFFFFF;
+  box-shadow: 0 4px 14px rgba(217, 119, 6, 0.30);
+}
+.mv-guarantee-use-btn.ready:active:not(:disabled) {
+  transform: scale(0.975);
+}
 
 /* 티켓 교환 카드 */
 .mv-exchange-clean-card {

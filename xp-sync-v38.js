@@ -75,6 +75,7 @@
     const spentXp = Math.max(0, Math.min(totalXp, Number(snap.spentXp) || 0));
     const availableXp = Math.max(0, Number(snap.availableXp != null ? snap.availableXp : (totalXp - spentXp)));
     const tickets = Math.max(0, Number(snap.tickets != null ? snap.tickets : 1));
+    const guaranteeTickets = Math.max(0, Number(snap.guaranteeTickets != null ? snap.guaranteeTickets : (myUser.guaranteeTickets || 0)));
     const freezes = Math.max(0, Math.min(2, Number(snap.freezes != null ? snap.freezes : (myUser.streakFreezes != null ? myUser.streakFreezes : 1))));
     const streak = Math.max(1, Number(snap.streak != null ? snap.streak : (myUser.streak || 1)));
     const leagueTier = Math.max(0, Math.min(9, Number(snap.leagueTier != null ? snap.leagueTier : (myUser.leagueTier || 0))));
@@ -89,10 +90,11 @@
     myUser.availableXp = availableXp;
     myUser.weeklyXp = weeklyXp;
     myUser.weeklyGold = weeklyGold;
+    myUser.guaranteeTickets = guaranteeTickets;
 
     syncStore.snapshot = {
       bonusXp, wordXp, totalXp, spentXp, availableXp,
-      tickets, freezes, streak, leagueTier, weeklyXp, weeklyGold
+      tickets, guaranteeTickets, freezes, streak, leagueTier, weeklyXp, weeklyGold
     };
 
     if (snap.bestStreak != null) myUser.bestStreak = Math.max(1, Number(snap.bestStreak) || 1);
@@ -105,7 +107,9 @@
         totalXp,
         spentXp,
         availableXp,
-        tickets
+        tickets,
+        guaranteeTickets: snap.guaranteeTickets,
+        dupStamp: snap.dupStamp
       });
     }
 

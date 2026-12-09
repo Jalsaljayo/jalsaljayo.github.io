@@ -42,6 +42,7 @@
   let primedVideoKey = '';
   let primedVideoFailed = false;
   let videosPreloaded = false;
+  let highTierVideosPreloaded = false;
 
   function esc(str) {
     if (typeof window.escapeHtml === 'function') return window.escapeHtml(str);
@@ -124,19 +125,32 @@
     veil.classList.toggle('hide', !visible);
   }
 
-  function preloadVideos() {
+  function preloadVideos(includeHighTiers) {
     injectGachaStageOnce();
-    if (videosPreloaded) return;
-    videosPreloaded = true;
-    ['./gacha-normal-1.mp4', './gacha-normal-10.mp4'].forEach((url) => {
-      try {
-        const link = document.createElement('link');
-        link.rel = 'preload';
-        link.as = 'video';
-        link.href = url;
-        document.head.appendChild(link);
-      } catch (e) {}
-    });
+    if (!videosPreloaded) {
+      videosPreloaded = true;
+      ['./gacha-normal-1.mp4', './gacha-normal-10.mp4'].forEach((url) => {
+        try {
+          const link = document.createElement('link');
+          link.rel = 'preload';
+          link.as = 'video';
+          link.href = url;
+          document.head.appendChild(link);
+        } catch (e) {}
+      });
+    }
+    if (includeHighTiers && !highTierVideosPreloaded) {
+      highTierVideosPreloaded = true;
+      ['./gacha-elite-1.mp4', './gacha-legend-1.mp4'].forEach((url) => {
+        try {
+          const link = document.createElement('link');
+          link.rel = 'preload';
+          link.as = 'video';
+          link.href = url;
+          document.head.appendChild(link);
+        } catch (e) {}
+      });
+    }
   }
 
   function injectGachaStageOnce() {
@@ -402,12 +416,13 @@
   }
 
   // [핵심] 소환 버튼 클릭 동기 이벤트(0ms, await RPC 이전!)에서 즉시 호출해 브라우저 미디어 권한 잠금 해제
-  function primeOnUserGesture(spinCount) {
+  function primeOnUserGesture(spinCount, primeOpts) {
     injectGachaStageOnce();
     clearAllTimers();
     getAudioCtx();
 
     const isTen = Number(spinCount) > 1;
+    const isGuarantee = Boolean(primeOpts && primeOpts.isGuarantee);
     const ov = document.getElementById('mvGachaStageOverlay');
     const vidWrap = document.getElementById('mvCutsceneVideoWrap');
     const videoEl = document.getElementById('mvGachaCutsceneVideo');
@@ -428,11 +443,15 @@
     if (extrasEl) { extrasEl.classList.remove('show'); extrasEl.innerHTML = ''; }
     if (unmuteBtn) unmuteBtn.style.display = 'none';
 
+    const primeCapEl = ov.querySelector('.mv-prime-caption');
+    if (primeCapEl) {
+      primeCapEl.innerText = isGuarantee ? '미보유 확정 소환문을 여는 중...' : '소환문을 여는 중...';
+    }
     setPrimingVeilVisible(true);
     vidWrap.style.display = 'flex';
     skipBtn.style.display = 'none';
     bottomBar.innerHTML = '';
-    topPill.innerText = isTen ? '10회 소환 중...' : '1회 소환 중...';
+    topPill.innerText = isGuarantee ? '미보유 확정 소환 중...' : (isTen ? '10회 소환 중...' : '1회 소환 중...');
     ov.classList.add('open');
 
     const myToken = ++currentPlayToken;
@@ -567,11 +586,16 @@
       bonusRewards,
       unlockedBackgrounds: unlockedBgs,
       bestRarity,
+      isGuaranteeSpin: Boolean(options.isGuaranteeSpin),
+      earnedGuaranteeTickets: Math.max(0, Number(options.earnedGuaranteeTickets) || 0),
+      remainingGuaranteeTickets: Math.max(0, Number(options.remainingGuaranteeTickets) || 0),
+      hasUnownedParts: options.hasUnownedParts !== false,
       refundedTickets: Number(options.refundedTickets) || 0,
       dupStamp: Number(options.dupStamp) || 0,
       remainingTickets: Number(options.remainingTickets) || 0,
       onEquip: typeof options.onEquip === 'function' ? options.onEquip : null,
       onAgain: typeof options.onAgain === 'function' ? options.onAgain : null,
+      onUseGuarantee: typeof options.onUseGuarantee === 'function' ? options.onUseGuarantee : null,
       onClose: typeof options.onClose === 'function' ? options.onClose : null,
       equippedSnapshot: { ...(options.equipped || {}) },
       phase: 'VIDEO',
@@ -599,7 +623,7 @@
     vidWrap.style.display = 'flex';
     skipBtn.style.display = 'inline-flex';
     bottomBar.innerHTML = '';
-    topPill.innerText = isTen ? '10회 소환' : '1회 소환';
+    topPill.innerText = gachaSession.isGuaranteeSpin ? '미보유 확정 소환' : (isTen ? '10회 소환' : '1회 소환');
 
     ov.classList.add('open');
     haptic(bestRarity === 'LEGEND' ? [22, 30, 28] : (bestRarity === 'ELITE' ? [18, 22] : 14));
@@ -669,7 +693,7 @@
     if (canReusePrimed) {
       const keepToken = currentPlayToken;
       try { videoEl.volume = 1.0; } catch (e) {}
-      if (videoEl.currentTime > 0.22 && videoEl.readyState >= 2) {
+      if (videoEl.currentTime > 0.03 && videoEl.readyState >= 1) {
         try { videoEl.currentTime = 0; } catch (e) {}
       }
       bindActiveVideoCompletion(keepToken);
@@ -811,7 +835,10 @@
     if (unmuteBtn) unmuteBtn.style.display = 'none';
 
     const stamp = Math.max(0, Math.min(4, gachaSession.dupStamp));
-    topPill.innerHTML = `중복 스탬프 <strong>${stamp}/5</strong> · 남은 티켓 <strong>${gachaSession.remainingTickets}</strong>`;
+    const remGuar = Math.max(0, Number(gachaSession.remainingGuaranteeTickets) || 0);
+    topPill.innerHTML = remGuar > 0
+      ? `확정 티켓 <strong style="color:#B45309;">${remGuar}장</strong> · 스탬프 <strong>${stamp}/5</strong> · 티켓 <strong>${gachaSession.remainingTickets}</strong>`
+      : `중복 스탬프 <strong>${stamp}/5</strong> · 남은 티켓 <strong>${gachaSession.remainingTickets}</strong>`;
 
     const list = gachaSession.results;
     const isSingle = (list.length === 1);
@@ -824,10 +851,11 @@
       const pCnt = Math.min(3, Math.max(1, Number(res.themePartCount != null ? res.themePartCount : 1)));
       const isCodexDone = (pCnt >= 3);
 
+      const isGuarItem = Boolean(res.isPityGuarantee || gachaSession.isGuaranteeSpin);
       const tagLabel = isSingle
-        ? `${res.isDuplicate ? '중복' : 'NEW'} · ${rStyle.name} ${slotKor}`
+        ? `${isGuarItem ? '미보유 확정' : (res.isDuplicate ? '중복' : 'NEW')} · ${rStyle.name} ${slotKor}`
         : (res.isDuplicate ? '중복' : (rRank >= 4 ? rStyle.name : slotKor));
-      const tagClass = res.isDuplicate ? 'dup' : (rRank >= 4 ? 'high-new' : '');
+      const tagClass = res.isDuplicate ? 'dup' : ((rRank >= 4 || isGuarItem) ? 'high-new' : '');
       const tagHtml = `<span class="mv-tarot-tag ${tagClass}">${esc(tagLabel)}</span>`;
 
       const thumbSz = isSingle ? 124 : 45;
@@ -894,6 +922,20 @@
     if (!extrasEl) return;
 
     let html = '';
+
+    if (gachaSession.earnedGuaranteeTickets > 0) {
+      const canJumpGuarantee = Boolean(gachaSession.hasUnownedParts && gachaSession.onUseGuarantee);
+      html += `
+        <div class="mv-extra-clean-card unlock">
+          <div style="width:40px; height:40px; border-radius:12px; background:#FEF3C7; color:#B45309; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:900; flex-shrink:0;">★</div>
+          <div style="flex:1; min-width:0; text-align:left;">
+            <div style="font-size:11px; font-weight:800; color:#B45309;">중복 5회 스탬프 달성!</div>
+            <div style="font-size:13.5px; font-weight:800; color:#191F28; margin-top:2px;">미보유 확정 티켓 +${gachaSession.earnedGuaranteeTickets}장 활성화</div>
+          </div>
+          ${canJumpGuarantee ? `<button type="button" class="mv-unlock-equip-btn" style="background:#D97706;" onclick="window.MadeVocaGacha.useGuaranteeNow()">확정 소환</button>` : ''}
+        </div>
+      `;
+    }
 
     (gachaSession.bonusRewards || []).forEach((b, bIdx) => {
       const thumb = (eng && typeof eng.renderPartThumb === 'function') ? eng.renderPartThumb(b.itemId, 46) : '';
@@ -1002,6 +1044,15 @@
     const bar = document.getElementById('mvGachaBottomBar');
     if (!bar || !gachaSession) return;
 
+    if (gachaSession.isGuaranteeSpin) {
+      const canMoreGuar = (gachaSession.remainingGuaranteeTickets >= 1) && Boolean(gachaSession.hasUnownedParts) && Boolean(gachaSession.onUseGuarantee);
+      bar.innerHTML = `
+        ${canMoreGuar ? `<button type="button" class="mv-gacha-cta-btn primary" style="background:#D97706;" onclick="window.MadeVocaGacha.useGuaranteeNow()">확정 티켓 1회 더 사용</button>` : ''}
+        <button type="button" class="mv-gacha-cta-btn ${canMoreGuar ? 'ghost' : 'primary'}" onclick="window.MadeVocaGacha.closeStage()">확인</button>
+      `;
+      return;
+    }
+
     const total = gachaSession.results.length;
     const needTickets = total === 10 ? 10 : 1;
     const canAgain = (gachaSession.remainingTickets >= needTickets) && Boolean(gachaSession.onAgain);
@@ -1016,6 +1067,13 @@
     const againFn = gachaSession.onAgain;
     closeStage(true);
     againFn(count);
+  }
+
+  function useGuaranteeNow() {
+    if (!gachaSession || !gachaSession.onUseGuarantee) return;
+    const guarFn = gachaSession.onUseGuarantee;
+    closeStage(true);
+    guarFn();
   }
 
   function closeStage(silent) {
@@ -1076,6 +1134,7 @@
     onClickTarotCard,
     equipDirectItem,
     spinAgain,
+    useGuaranteeNow,
     closeStage,
     isOpen: function () {
       const ov = document.getElementById('mvGachaStageOverlay');
