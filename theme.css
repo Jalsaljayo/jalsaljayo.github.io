@@ -903,7 +903,7 @@ html, body {
 /* 슬림 레벨 & XP 카드 */
 .gamify-card {
   padding: 16px 18px !important;
-  margin-bottom: 10px !important;
+  margin-bottom: 12px !important;
 }
 .gamify-card #streakBadge {
   display: none !important;

@@ -8,14 +8,14 @@
 (function () {
   'use strict';
 
-  const ASSET_VER = '?v=20261209_set40';
+  const ASSET_VER = '?v=20261209_set42';
   const LEAGUE_EMBLEM_BASE = './assets/league/';
 
   // 추후 전용 캐릭터 배지 원화(assets/badges/ach_*.webp)를 업로드했을 때 enabled: true로 바꾸면 즉시 전환됩니다.
   const CUSTOM_BADGE_CONFIG = {
-    enabled: false,
+    enabled: true,
     basePath: './assets/badges/',
-    mode: 'CHARACTER_10' // 'CHARACTER_10' (배지별 캐릭터 10장 + 리그 프레임) | 'TIER_100' (단계별 개별 100장)
+    mode: 'CHARACTER_10' // 'CHARACTER_10' (배지별 전용 원화 10종 + 리그 10등급 오라·엠블럼 합성) | 'TIER_100'
   };
 
   // 주간리그 10등급(루키 ~ 마스터)과 1:1 매칭되는 성취 배지 1~10단계 스타일
@@ -82,7 +82,7 @@
     {
       id: 'vocab_scholar',
       name: '어휘 수집가',
-      charTitle: '하이스쿨 어휘 탐험가',
+      charTitle: '지식의 서적과 황금 깃펜',
       desc: '직접 학습하며 내 단어장에 등록한 고유 어휘 수',
       howTo: '새 단어를 등록하고 1·2단계 문맥 의미를 찾아보세요 (단순 CSV 등록 제외)',
       unit: '개',
@@ -92,7 +92,7 @@
     {
       id: 'sentence_alchemist',
       name: '문장 연금술사',
-      charTitle: '황금 만년필 작가',
+      charTitle: '문장 연금술 플라스크',
       desc: '4단계 나만의 문장 작문까지 마스터(GOLD)한 고유 어휘 수',
       howTo: '단어 학습 4단계에서 나만의 예문을 작성해 AI 심사를 통과해 보세요',
       unit: '개',
@@ -102,7 +102,7 @@
     {
       id: 'wildfire_streak',
       name: '불꽃 스트릭',
-      charTitle: '꺼지지 않는 성화 주자',
+      charTitle: '타오르는 불꽃 캘린더',
       desc: '역대 최고 연속 학습 달성 일수 (중간에 끊겨도 최고 기록 영구 보존)',
       howTo: '매일 꾸준히 학습을 이어가고 방어권으로 연속 기록을 지켜보세요',
       unit: '일',
@@ -112,7 +112,7 @@
     {
       id: 'quest_champion',
       name: '퀘스트 챔피언',
-      charTitle: '오늘의 목표 메달리스트',
+      charTitle: '황금 트로피와 승리의 왕관',
       desc: '오늘의 목표(신규 4단계 단어 3개) 보너스를 수령한 누적 횟수',
       howTo: '하루에 신규 4단계(GOLD) 단어 3개를 완성하고 목표 보너스를 받으세요',
       unit: '회',
@@ -122,7 +122,7 @@
     {
       id: 'quiz_challenger',
       name: '스피드 퀴즈왕',
-      charTitle: '번개 부저 퀴즈 챔피언',
+      charTitle: '번개 날개 스톱워치',
       desc: '실전 스피드 퀴즈에서 맞힌 누적 정답 횟수',
       howTo: '활동·기록 탭의 [실전 퀴즈]에서 문제를 풀고 정답을 맞혀 보세요',
       unit: '회',
@@ -132,7 +132,7 @@
     {
       id: 'sharpshooter',
       name: '백발백중 명사수',
-      charTitle: '무오답 스나이퍼',
+      charTitle: '정중앙 명중 황금 과녁',
       desc: '실전 퀴즈 역대 최고 무오답 연속 정답 연승 (날짜가 바뀌어도 연승 유지)',
       howTo: '실전 퀴즈에서 오답 없이 연속으로 정답 행진을 이어가 보세요',
       unit: '연승',
@@ -142,7 +142,7 @@
     {
       id: 'mistake_crusher',
       name: '오답 격파왕',
-      charTitle: '약점 수호 기사',
+      charTitle: '오답 분쇄 강철 해머',
       desc: '오답 노트 약점 어휘를 [오답 복습] 퀴즈로 완벽 졸업시킨 고유 어휘 수',
       howTo: '틀렸던 단어를 [오답 복습] 모드에서 다시 풀어 정답으로 격파하세요',
       unit: '개',
@@ -152,7 +152,7 @@
     {
       id: 'miracle_owl',
       name: '새벽별 & 올빼미',
-      charTitle: '초승달과 새벽별 수호자',
+      charTitle: '달빛 등불과 지혜의 올빼미',
       desc: '아침(05~09시) 또는 심야(21~02시) 집중 시간대에 학습한 누적 일수',
       howTo: '등교 전 아침(05~09시)이나 밤(21~02시)에 단어 학습 또는 퀴즈를 완료하세요',
       unit: '일',
@@ -162,7 +162,7 @@
     {
       id: 'classical_poet',
       name: '고전시가 풍류객',
-      charTitle: '성균관 두루마리 선비',
+      charTitle: '홍매화 부채와 풍류 서예붓',
       desc: '고전시가 AI 해독기 또는 [고전시가] 그룹으로 학습한 고유 어휘 수',
       howTo: '고전시가 탭에서 고어를 단어장에 담거나 [고전시가] 그룹으로 학습하세요',
       unit: '개',
@@ -172,7 +172,7 @@
     {
       id: 'atelier_collector',
       name: '의상실 컬렉터',
-      charTitle: '마법 옷장 패셔니스타',
+      charTitle: '황금 아틀리에 컬렉션',
       desc: '의상실에서 수집한 모자·의상·소품 파츠(30종) 및 해금 배경(10종) 총합',
       howTo: '가용 XP로 소환 티켓을 교환해 새로운 캐릭터 파츠와 배경을 모아보세요',
       unit: '종',
@@ -490,34 +490,55 @@
     return `<svg class="mv-ach-bust-svg" width="${sizePx}" height="${sizePx}" viewBox="16 -132 568 568" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${figSvg}</svg>`;
   }
 
+  let customBadgesPreloaded = false;
+  function preloadCustomBadgesOnce() {
+    if (customBadgesPreloaded || !CUSTOM_BADGE_CONFIG.enabled) return;
+    customBadgesPreloaded = true;
+    const run = function () {
+      ACHIEVEMENT_BADGES.forEach(function (b) {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = getCustomBadgeImageUrl(b.id, 1);
+      });
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(run, { timeout: 1800 });
+    } else {
+      setTimeout(run, 320);
+    }
+  }
+
   function renderBadgeMedalHtml(badgeId, tierNum, sizePx, opts) {
+    preloadCustomBadgesOnce();
     const badgeMeta = BADGE_MAP[badgeId] || ACHIEVEMENT_BADGES[0];
     const tier = Math.max(0, Math.min(10, Number(tierNum) || 0));
     const tMeta = getTierMeta(tier);
     const sz = Math.max(18, Number(sizePx) || 64);
     const o = opts || {};
     const isLocked = (tier <= 0);
-    const ringPad = sz <= 26 ? 2 : (sz <= 44 ? 2.5 : (sz <= 72 ? 3.5 : 4.5));
+    const customUrl = getCustomBadgeImageUrl(badgeMeta.id, tier);
+    const useCustomCrest = Boolean(customUrl);
+    const ringPad = useCustomCrest ? 0 : (sz <= 26 ? 2 : (sz <= 44 ? 2.5 : (sz <= 72 ? 3.5 : 4.5)));
     const innerSz = Math.max(12, Math.round(sz - ringPad * 2));
 
-    const customUrl = getCustomBadgeImageUrl(badgeMeta.id, tier);
-    const portraitHtml = customUrl
-      ? `<img src="${customUrl}" alt="${esc(badgeMeta.name)}" class="mv-ach-custom-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="mv-ach-fallback-bust" style="display:none;">${renderMascotBustSvg(badgeMeta, innerSz)}</div>`
+    const portraitHtml = useCustomCrest
+      ? `<img src="${customUrl}" alt="${esc(badgeMeta.name)}" class="mv-ach-custom-img" decoding="async" onerror="this.style.display='none'; var p=this.closest('.mv-ach-medal'); if(p) p.classList.remove('custom-crest'); if(this.nextElementSibling) this.nextElementSibling.style.display='flex';"><div class="mv-ach-fallback-bust" style="display:none;width:100%;height:100%;align-items:center;justify-content:center;">${renderMascotBustSvg(badgeMeta, innerSz)}</div>`
       : renderMascotBustSvg(badgeMeta, innerSz);
 
     let sealHtml = '';
     if (o.showSeal !== false) {
-      const sealSz = sz <= 26 ? 11 : (sz <= 44 ? 16 : (sz <= 72 ? 24 : 32));
+      const sealSz = sz <= 26 ? 11 : (sz <= 44 ? 16 : (sz <= 72 ? 25 : 32));
       if (!isLocked && tMeta.asset) {
         sealHtml = `<img src="${LEAGUE_EMBLEM_BASE}${tMeta.asset}.webp${ASSET_VER}" alt="${esc(tMeta.name)}" class="mv-ach-tier-seal" style="width:${sealSz}px;height:${sealSz}px;" decoding="async">`;
       } else if (isLocked && sz >= 44) {
-        sealHtml = `<span class="mv-ach-lock-seal" style="width:${sealSz - 2}px;height:${sealSz - 2}px;"><svg width="${Math.round(sealSz * 0.52)}" height="${Math.round(sealSz * 0.52)}" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>`;
+        sealHtml = `<span class="mv-ach-lock-seal" style="width:${sealSz - 3}px;height:${sealSz - 3}px;"><svg width="${Math.round(sealSz * 0.50)}" height="${Math.round(sealSz * 0.50)}" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>`;
       }
     }
 
     const highClass = tier >= 10 ? 'tier-master' : (tier >= 8 ? 'tier-diamond' : (tier >= 6 ? 'tier-gold' : ''));
+    const crestClass = useCustomCrest ? 'custom-crest' : '';
     return `
-      <div class="mv-ach-medal ${isLocked ? 'locked' : 'unlocked'} ${highClass}" style="width:${sz}px;height:${sz}px;padding:${ringPad}px;--ach-r1:${tMeta.ring1};--ach-r2:${tMeta.ring2};--ach-bg1:${tMeta.bg1};--ach-bg2:${tMeta.bg2};--ach-glow:${tMeta.glow};">
+      <div class="mv-ach-medal ${crestClass} ${isLocked ? 'locked' : 'unlocked'} ${highClass}" style="width:${sz}px;height:${sz}px;padding:${ringPad}px;--ach-r1:${tMeta.ring1};--ach-r2:${tMeta.ring2};--ach-bg1:${tMeta.bg1};--ach-bg2:${tMeta.bg2};--ach-glow:${tMeta.glow};">
         <div class="mv-ach-medal-core">
           ${portraitHtml}
         </div>
@@ -540,7 +561,7 @@
     if (o.podium) {
       return `
         <div class="mv-league-podium-ach" title="${esc(bMeta.name)} · ${tier}단계(${esc(tMeta.name)})">
-          ${renderBadgeMedalHtml(bid, tier, 18, { showSeal: false })}
+          ${renderBadgeMedalHtml(bid, tier, 20, { showSeal: false })}
           <span>${esc(bMeta.name)}</span>
         </div>
       `;
@@ -552,7 +573,7 @@
 
     return `
       <span class="mv-league-rep-chip" style="--chip-bg:${tMeta.pillBg};--chip-txt:${tMeta.text};" ${clickAttr} title="${esc(bMeta.name)} · ${tier}단계 (${esc(tMeta.name)})">
-        ${renderBadgeMedalHtml(bid, tier, 18, { showSeal: false })}
+        ${renderBadgeMedalHtml(bid, tier, 20, { showSeal: false })}
         <span class="mv-league-rep-chip-txt">${esc(bMeta.name)} · ${esc(tMeta.short)}</span>
       </span>
     `;
@@ -612,6 +633,59 @@
         height: 100%;
         display: block;
         object-fit: contain;
+      }
+      /* [v42] 전용 입체 엠블럼 원화(방패·부채·날개 시계·로코코 액자 등) 외곽선 무손실 렌더링 + 리그 등급 오라 */
+      .mv-ach-medal.custom-crest {
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        animation: none !important;
+        overflow: visible !important;
+      }
+      .mv-ach-medal.custom-crest.unlocked::before {
+        content: "";
+        position: absolute;
+        inset: -8%;
+        border-radius: 50%;
+        background: radial-gradient(circle, var(--ach-bg2, rgba(59, 130, 166, 0.22)) 0%, transparent 70%);
+        opacity: 0.78;
+        z-index: 0;
+        pointer-events: none;
+      }
+      .mv-ach-medal.custom-crest .mv-ach-medal-core {
+        position: relative;
+        z-index: 1;
+        border-radius: 0 !important;
+        overflow: visible !important;
+        background: transparent !important;
+        box-shadow: none !important;
+      }
+      .mv-ach-medal.custom-crest.unlocked .mv-ach-custom-img {
+        filter: drop-shadow(0 4px 10px var(--ach-glow, rgba(15, 23, 42, 0.18)));
+        transition: transform 0.18s ease, filter 0.18s ease;
+      }
+      .mv-ach-medal.custom-crest.tier-gold .mv-ach-custom-img {
+        filter: drop-shadow(0 5px 14px rgba(234, 179, 8, 0.44));
+      }
+      .mv-ach-medal.custom-crest.tier-diamond .mv-ach-custom-img {
+        filter: drop-shadow(0 5px 15px rgba(56, 189, 248, 0.48));
+      }
+      @keyframes mvMasterCrestPulse {
+        0%, 100% { filter: drop-shadow(0 5px 14px rgba(168, 85, 247, 0.46)); }
+        50%      { filter: drop-shadow(0 6px 22px rgba(168, 85, 247, 0.78)); }
+      }
+      .mv-ach-medal.custom-crest.tier-master .mv-ach-custom-img {
+        animation: mvMasterCrestPulse 2.2s ease-in-out infinite;
+      }
+      .mv-ach-medal.custom-crest.locked .mv-ach-medal-core {
+        filter: grayscale(0.93) contrast(0.94) brightness(0.97);
+        opacity: 0.54;
+      }
+      .mv-ach-medal.custom-crest .mv-ach-tier-seal,
+      .mv-ach-medal.custom-crest .mv-ach-lock-seal {
+        z-index: 2;
+        right: -2px;
+        bottom: -2px;
       }
       .mv-ach-tier-seal {
         position: absolute;

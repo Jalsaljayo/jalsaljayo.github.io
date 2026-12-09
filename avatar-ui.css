@@ -60,8 +60,12 @@
   transition: transform 0.12s ease;
 }
 .mv-stage-btn:active { transform: scale(0.96); }
-.mv-stage-btn.closet { background: var(--primary, #3B82A6); color: #FFFFFF; }
-.mv-stage-btn.roulette { background: var(--surface-muted, #F3F1EC); color: var(--text-main, #191F28); }
+.mv-stage-btn.closet { background: var(--surface-muted, #F3F1EC); color: var(--text-main, #191F28); }
+.mv-stage-btn.roulette {
+  background: var(--primary, #3B82A6);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(59, 130, 166, 0.24);
+}
 
 /* 풀스크린 의상실 오버레이 */
 .mv-fullscreen-studio {
@@ -196,6 +200,18 @@
   background: var(--surface, #FFFFFF);
   color: var(--text-main, #191F28); font-weight: 800;
   box-shadow: 0 2px 6px rgba(25, 31, 40, 0.06);
+}
+/* [v41] 의상실 내부 탭바에서도 '소환' 탭이 한눈에 띄도록 포인트 강조 */
+#mvSegRoulette:not(.active) {
+  background: var(--primary-soft, #EEF5F9);
+  color: var(--primary-dark, #2C6786);
+  font-weight: 800;
+}
+#mvSegRoulette.active {
+  background: var(--primary, #3B82A6);
+  color: #FFFFFF;
+  font-weight: 800;
+  box-shadow: 0 3px 10px rgba(59, 130, 166, 0.28);
 }
 
 .mv-studio-scroll-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; }

@@ -754,7 +754,8 @@
           <div class="mv-bento-sub" id="mvBentoQuestSub">4단계 3개</div>
         </button>
       `;
-      gamifyCard.insertAdjacentElement('afterend', bento);
+      const stageCardBeforeBento = document.getElementById('mvMascotStageCard');
+      (stageCardBeforeBento || gamifyCard).insertAdjacentElement('afterend', bento);
     }
 
     // 4) 스트릭 / 방어권 / 일일목표 상세 바텀시트 생성 및 기존 카드 이관 (모든 ID 무결성 100% 보존)

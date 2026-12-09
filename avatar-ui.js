@@ -226,7 +226,7 @@
     const link = document.createElement('link');
     link.id = 'mvAvatarUiExternalCss';
     link.rel = 'stylesheet';
-    link.href = './avatar-ui.css?v=20261209_set40';
+    link.href = './avatar-ui.css?v=20261209_set42';
     document.head.appendChild(link);
   }
 
@@ -484,30 +484,36 @@
 
     const quizPane = document.getElementById('tab-quiz');
     const gamifyCard = quizPane ? quizPane.querySelector('.gamify-card') : null;
-    if (quizPane && gamifyCard && !document.getElementById('mvMascotStageCard')) {
-      const stageCard = document.createElement('div');
-      stageCard.id = 'mvMascotStageCard';
-      stageCard.className = 'mv-mascot-stage-card';
-      stageCard.innerHTML = `
-        <div class="mv-mascot-stage-figure" onclick="openAvatarStudio('OUTFIT')" title="의상실 열기">
-          <div id="mvQuizStageMascot"></div>
-        </div>
-        <div class="mv-mascot-stage-info">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:15px; font-weight:800; color:var(--text-main);">의상실</span>
-            <span style="font-size:12px; font-weight:700; color:var(--text-muted);" id="mvStageCodexPct">파츠 0 / 30</span>
+    if (quizPane && gamifyCard) {
+      let stageCard = document.getElementById('mvMascotStageCard');
+      if (!stageCard) {
+        stageCard = document.createElement('div');
+        stageCard.id = 'mvMascotStageCard';
+        stageCard.className = 'mv-mascot-stage-card';
+        stageCard.innerHTML = `
+          <div class="mv-mascot-stage-figure" onclick="openAvatarStudio('OUTFIT')" title="의상실 열기">
+            <div id="mvQuizStageMascot"></div>
           </div>
-          <div class="mv-stage-meta-row">
-            <span class="mv-stage-chip accent" id="mvStageTicketPill">티켓 1</span>
-            <span class="mv-stage-chip" id="mvStageAvailXpPill">0 XP</span>
+          <div class="mv-mascot-stage-info">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:15px; font-weight:800; color:var(--text-main);">의상실</span>
+              <span style="font-size:12px; font-weight:700; color:var(--text-muted);" id="mvStageCodexPct">파츠 0 / 30</span>
+            </div>
+            <div class="mv-stage-meta-row">
+              <span class="mv-stage-chip accent" id="mvStageTicketPill">티켓 1</span>
+              <span class="mv-stage-chip" id="mvStageAvailXpPill">0 XP</span>
+            </div>
+            <div class="mv-stage-btn-row">
+              <button type="button" class="mv-stage-btn closet" onclick="openAvatarStudio('OUTFIT')">꾸미기</button>
+              <button type="button" class="mv-stage-btn roulette" onclick="openAvatarStudio('ROULETTE')">소환</button>
+            </div>
           </div>
-          <div class="mv-stage-btn-row">
-            <button type="button" class="mv-stage-btn closet" onclick="openAvatarStudio('OUTFIT')">꾸미기</button>
-            <button type="button" class="mv-stage-btn roulette" onclick="openAvatarStudio('ROULETTE')">소환</button>
-          </div>
-        </div>
-      `;
-      gamifyCard.insertAdjacentElement('beforebegin', stageCard);
+        `;
+      }
+      // [v41] 레벨 카드(.gamify-card)가 항상 의상실 카드(#mvMascotStageCard) 바로 위에 오도록 위치 고정
+      if (gamifyCard.nextElementSibling !== stageCard) {
+        gamifyCard.insertAdjacentElement('afterend', stageCard);
+      }
     }
   }
 
