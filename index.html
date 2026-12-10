@@ -74,12 +74,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v50') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v51') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261210_set48', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261210_set49', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -833,8 +833,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261210_set48">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set48">
+  <link rel="stylesheet" href="./theme.css?v=20261210_set49">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set49">
 </head>
 <body>
 
@@ -1076,10 +1076,7 @@
               </button>
             </div>
 
-            <div class="mv-poem-gesture-tip">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 7 12 3 16 7"/><polyline points="8 17 12 21 16 17"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
-              <span>사진 위를 <strong>꾹 누른 채 움직이면</strong> 칠해지지 않고 화면이 내려갑니다</span>
-            </div>
+
           </div>
 
           <button type="button" id="btnAnalyzePoem" class="action-btn btn-primary" onclick="analyzeSelectedPoemRegion()">
@@ -1247,21 +1244,35 @@
         <div id="rankingContainer">불러오는 중...</div>
       </div>
 
-      <!-- 탭 5: 내 정보 (CSV 파일 관리 · 오프닝 다시보기 · 약관/출처 · 로그아웃 · 회원 탈퇴) -->
+      <!-- 탭 5: 내 정보 (프로필 요약 · 내 정보 관리 전용 칸 · CSV · 설정) -->
       <div id="tab-profile" class="tab-pane" style="display:none; padding: 12px 16px 24px;">
-        <div style="font-size:14px; font-weight:800; margin-bottom:10px;">내 정보 관리</div>
+        <div style="font-size:14px; font-weight:800; margin-bottom:10px;">내 정보</div>
 
-        <div class="profile-box-card">
-          <div style="font-size:12px; color:var(--text-sub); font-weight:600; margin-bottom:4px;">연동된 로그인 계정</div>
-          <div id="profAccountEmail" style="font-size:14px; font-weight:700; color:var(--primary); margin-bottom:16px; word-break:break-all;">-</div>
+        <!-- 상단 프로필 요약 & 별도 분리된 [내 정보 관리] 칸 -->
+        <div class="profile-box-card mv-profile-hero-card">
+          <div class="mv-prof-hero-top">
+            <div id="mvProfileMiniAvatar" class="mv-prof-mini-avatar" onclick="if(typeof openAvatarStudio==='function') openAvatarStudio('OUTFIT')" title="의상실 열기"></div>
+            <div class="mv-prof-hero-meta">
+              <div id="profSummaryName" class="mv-prof-hero-name">-</div>
+              <div id="profSummaryAccount" class="mv-prof-hero-account">-</div>
+            </div>
+          </div>
 
-          <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:6px;">이름 (또는 닉네임)</label>
-          <input type="text" id="editUserName" maxlength="30" class="input-field" placeholder="이름 입력 (예: 홍길동)">
-
-          <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:6px;">학번 / 학교 정보</label>
-          <input type="text" id="editSchoolInfo" maxlength="40" class="input-field" placeholder="학번 또는 학교 입력 (예: 30101 또는 서천고 30101)">
-
-          <button id="btnSaveMyProfile" class="action-btn btn-primary" style="margin-top:4px;" onclick="saveMyProfileChanges()">내 정보 저장하기</button>
+          <button type="button" id="btnOpenMyInfoManage" class="mv-prof-manage-entry-btn" onclick="openMyInfoManageModal()">
+            <div class="mv-pme-left">
+              <span class="mv-pme-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </span>
+              <div class="mv-pme-texts">
+                <span class="mv-pme-title">내 정보 관리</span>
+                <span class="mv-pme-sub">계정 확인 · 이름 변경 (1회 한정)</span>
+              </div>
+            </div>
+            <div class="mv-pme-right">
+              <span id="profManageEntryBadge" class="mv-pme-badge">1회 가능</span>
+              <span class="mv-pme-chevron">›</span>
+            </div>
+          </button>
         </div>
 
         <!-- 단어장 CSV 파일 관리 -->
@@ -1608,60 +1619,88 @@
     </div>
   </div>
 
-  <!-- CSV 내보내기 (1. 전체 / 2. 그룹별) 팝업 -->
+  <!-- 내 정보 관리 전용 바텀시트 (계정 정보 & 이름 1회 한정 변경) -->
+  <div class="modal-overlay" id="myInfoManageModal" onclick="if(event.target===this) closeMyInfoManageModal()">
+    <div class="bottom-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <div style="font-size:17px; font-weight:800; color:var(--text-main);">내 정보 관리</div>
+        <button type="button" onclick="closeMyInfoManageModal()" style="background:none; border:none; font-size:20px; color:var(--text-sub); cursor:pointer; padding:2px 6px;">✕</button>
+      </div>
+
+      <div class="mv-manage-info-box">
+        <span class="mv-manage-info-lbl">연동 계정</span>
+        <div id="profAccountEmail" class="mv-account-chip" style="margin:0;">-</div>
+      </div>
+
+      <div class="mv-manage-name-header">
+        <label for="editUserName" class="mv-field-label" style="margin:0;">이름 (닉네임)</label>
+        <span id="nameChangeRemainPill" class="mv-name-quota-pill">변경 가능 1회</span>
+      </div>
+      <input type="text" id="editUserName" maxlength="30" class="input-field" style="margin-bottom:8px;" placeholder="변경할 이름 입력">
+      <div id="nameChangePolicyHint" class="mv-name-once-hint">
+        이름은 계정당 딱 <strong>1번만 변경</strong>할 수 있으며, 변경 후에는 다시 바꿀 수 없어요.
+      </div>
+
+      <button type="button" id="btnSaveMyProfile" class="action-btn btn-primary" style="margin-top:12px;" onclick="saveMyProfileChanges()">이름 변경하기 (1회 한정)</button>
+    </div>
+  </div>
+
+  <!-- CSV 내보내기 팝업 (미니멀 UI) -->
   <div class="modal-overlay" id="csvExportModal" onclick="if(event.target===this) closeCsvExportModal()">
     <div class="bottom-sheet">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-        <div style="font-size:17px; font-weight:800;">CSV로 단어 내보내기</div>
+        <div style="font-size:17px; font-weight:800;">단어장 내보내기 (CSV)</div>
         <button onclick="closeCsvExportModal()" style="background:none; border:none; font-size:20px; color:var(--text-sub); cursor:pointer;">✕</button>
       </div>
 
       <div class="export-part-box">
-        <div style="font-size:14px; font-weight:800; color:var(--text-main); margin-bottom:4px;">1. 전체 내보내기</div>
-        <div id="exportAllCountDesc" style="font-size:12px; color:var(--text-sub); margin-bottom:10px;">내 단어장에 등록된 모든 단어를 CSV 파일로 내려받습니다.</div>
-        <button class="action-btn btn-primary" onclick="exportWordsToCsvByOption('ALL')">전체 단어 내보내기</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <span style="font-size:14px; font-weight:800; color:var(--text-main);">전체 단어</span>
+          <span id="exportAllCountDesc" style="font-size:12px; color:var(--text-sub); font-weight:600;">전체 내려받기</span>
+        </div>
+        <button class="action-btn btn-primary" onclick="exportWordsToCsvByOption('ALL')">전체 내보내기</button>
       </div>
 
       <div class="export-part-box" style="margin-bottom:4px;">
-        <div style="font-size:14px; font-weight:800; color:var(--text-main); margin-bottom:4px;">2. 그룹별 내보내기</div>
-        <div style="font-size:12px; color:var(--text-sub); margin-bottom:10px;">원하는 그룹을 선택하여 해당 그룹의 단어만 내려받습니다.</div>
+        <div style="font-size:14px; font-weight:800; color:var(--text-main); margin-bottom:8px;">그룹별 선택</div>
         <select id="selExportGroup" class="input-field" style="margin-bottom:10px; font-size:14px; font-weight:700;"></select>
-        <button class="action-btn" style="background:var(--primary-dark);" onclick="exportWordsToCsvByOption('GROUP')">선택한 그룹 내보내기</button>
+        <button class="action-btn" style="background:var(--primary-dark);" onclick="exportWordsToCsvByOption('GROUP')">선택 그룹 내보내기</button>
       </div>
     </div>
   </div>
 
-  <!-- Google 로그인 최초 1회 프로필 및 약관 동의 설정 모달 -->
+  <!-- 최초 1회 회원가입 프로필 및 약관 동의 모달 (학교·학번 제거 & 이름 1회 변경 필수 안내) -->
   <div class="modal-overlay" id="firstProfileModal">
     <div class="bottom-sheet">
-      <h3 style="margin:0 0 6px 0; font-size:18px;">프로필 및 약관 동의</h3>
-      <p style="font-size:12px; color:var(--text-sub); margin:0 0 14px 0;">
-        단어장과 명예의 전당에 표시될 이름과 학번을 확인해 주세요.<br>(나중에 '내 정보' 탭에서 언제든 수정·탈퇴할 수 있습니다)
+      <h3 style="margin:0 0 4px 0; font-size:18px; font-weight:800;">시작 프로필 설정</h3>
+      <p style="font-size:12.5px; color:var(--text-sub); margin:0 0 14px 0;">
+        주간 리그와 단어장에 표시될 이름을 설정해 주세요.
       </p>
 
-      <label style="font-size:12px; font-weight:700; color:var(--text-sub); display:block; margin-bottom:4px;">이름 또는 닉네임 (필수)</label>
-      <input type="text" id="regStudentName" maxlength="30" class="input-field" placeholder="예: 홍길동">
-
-      <label style="font-size:12px; font-weight:700; color:var(--text-sub); display:block; margin-bottom:4px;">학번 / 학교 (선택)</label>
-      <input type="text" id="regSchoolInfo" maxlength="40" class="input-field" placeholder="예: 30101 또는 서천고 30101">
+      <label for="regStudentName" style="font-size:12.5px; font-weight:800; color:var(--text-main); display:block; margin-bottom:6px;">이름 (닉네임)</label>
+      <input type="text" id="regStudentName" maxlength="30" class="input-field" style="margin-bottom:7px;" placeholder="예: 홍길동">
+      <div class="mv-signup-once-callout">
+        <span class="mv-soc-badge">안내</span>
+        <span>이름은 가입 후 <strong>내 정보 관리에서 딱 1번만 변경</strong>할 수 있어요.</span>
+      </div>
 
       <div class="consent-box">
         <div class="consent-row">
           <label class="consent-label">
             <input type="checkbox" id="chkOAuthAge14">
-            <span>[필수] 만 14세 이상입니다.</span>
+            <span>[필수] 만 14세 이상입니다</span>
           </label>
         </div>
         <div class="consent-row">
           <label class="consent-label">
             <input type="checkbox" id="chkOAuthPrivacy">
-            <span>[필수] 이용약관 및 개인정보 수집·국외 이전 동의</span>
+            <span>[필수] 이용약관 및 개인정보 처리 동의</span>
           </label>
-          <button type="button" class="btn-link-sm" onclick="openLegalModal('PRIVACY')">전문 보기</button>
+          <button type="button" class="btn-link-sm" onclick="openLegalModal('PRIVACY')">보기</button>
         </div>
       </div>
 
-      <button id="btnCompleteJoin" class="action-btn btn-primary" onclick="completeOAuthOnboarding()">동의하고 메이드보카 시작하기</button>
+      <button id="btnCompleteJoin" class="action-btn btn-primary" onclick="completeOAuthOnboarding()">시작하기</button>
     </div>
   </div>
 
@@ -1684,8 +1723,8 @@
         <div style="font-size:16px; font-weight:800;">AI 분석 오류 · 부적절 내용 신고</div>
         <button type="button" onclick="closeAiReportModal()" style="background:none; border:none; font-size:20px; color:var(--text-sub); cursor:pointer;">✕</button>
       </div>
-      <p style="font-size:12px; color:var(--text-sub); margin:0 0 10px 0; line-height:1.45;">
-        AI가 생성한 뜻풀이, 유의어·반의어, 고전시가 해석 또는 피드백에 오류가 있거나 부적절한 표현이 포함된 경우 사유를 남겨 주세요.
+      <p style="font-size:12.5px; color:var(--text-sub); margin:0 0 10px 0;">
+        오류나 어색한 해석이 있다면 간단히 알려주세요.
       </p>
       <input type="text" id="inpAiReportReason" maxlength="250" class="input-field" placeholder="신고 사유 입력 (예: 문맥 뜻이 어색함, 부적절한 표현 등)" onkeydown="if(event.key==='Enter') submitAiReport()">
       <div style="display:flex; gap:8px;">
@@ -3194,7 +3233,6 @@
         bodyEl.innerHTML = `
           <strong>1. 수집하는 개인정보 항목 및 이용 목적</strong><br>
           - 필수 항목: 이메일 주소, 이름(또는 닉네임), 계정 인증 식별자(Google · 네이버 · 이메일 로그인 식별, 기기 간 단어장 동기화, 부정 이용 방지 목적)<br>
-          - 선택 항목: 학번/학교 정보 (주간 리그 순위 표시 목적, 타인에게는 뒷자리 마스킹 처리)<br>
           - 서비스 이용 생성 정보: 등록 어휘·예문·그룹, 오답 노트, 경험치(XP), 연속 학습·주간 리그·마스코트 의상실 기록<br>
           - 카메라 권한: 고전시가 지문 촬영 및 구절 부분 해독 시에만 기기에서 일시 처리되며 원본 이미지는 서버나 DB에 저장되지 않습니다.<br>
           - 광고 식별자(AD_ID): 고전시가 추가 해독 및 퀴즈 충전을 위한 보상형 광고(Google AdMob / Google AdSense) 제공 및 부정 클릭 방지 목적으로 활용될 수 있으며, 기기 설정(Google → 광고)에서 맞춤형 광고를 재설정하거나 해제할 수 있습니다.<br><br>
@@ -3358,54 +3396,54 @@
     }
 
     async function submitDirectEmailSignup() {
-      const name = document.getElementById('suName').value.trim();
-      const school = document.getElementById('suSchool').value.trim();
-      const email = document.getElementById('suEmail').value.trim().toLowerCase();
-      const pw = document.getElementById('suPassword').value;
-      const pwConfirm = document.getElementById('suPasswordConfirm').value;
-      const ageOk = document.getElementById('chkSuAge14').checked;
-      const privOk = document.getElementById('chkSuPrivacy').checked;
+      const suNameEl = document.getElementById('suName');
+      const name = suNameEl ? suNameEl.value.trim() : '';
+      const email = (document.getElementById('suEmail') ? document.getElementById('suEmail').value : '').trim().toLowerCase();
+      const pw = document.getElementById('suPassword') ? document.getElementById('suPassword').value : '';
+      const pwConfirm = document.getElementById('suPasswordConfirm') ? document.getElementById('suPasswordConfirm').value : '';
+      const ageOk = document.getElementById('chkSuAge14') ? document.getElementById('chkSuAge14').checked : false;
+      const privOk = document.getElementById('chkSuPrivacy') ? document.getElementById('chkSuPrivacy').checked : false;
 
       if (!name) { alert('이름 또는 닉네임을 입력해 주세요.'); return; }
       if (!email || !email.includes('@')) { alert('올바른 이메일 주소를 입력해 주세요.'); return; }
       if (!pw || pw.length < 6) { alert('비밀번호는 6자리 이상으로 설정해 주세요.'); return; }
       if (pw !== pwConfirm) { alert('비밀번호와 비밀번호 확인이 일치하지 않습니다.'); return; }
       if (!ageOk) { alert('만 14세 이상 확인 항목에 체크해 주세요.'); return; }
-      if (!privOk) { alert('이용약관 및 개인정보 수집·국외 이전 동의에 체크해 주세요.'); return; }
+      if (!privOk) { alert('이용약관 및 개인정보 처리 동의에 체크해 주세요.'); return; }
 
       const btn = document.getElementById('btnSubmitDirectSignup');
-      btn.disabled = true; btn.innerText = '가입 처리 중...';
+      if (btn) { btn.disabled = true; btn.innerText = '가입 처리 중...'; }
 
       try {
         const { data, error } = await sb.auth.signUp({
           email, password: pw,
-          options: { data: { full_name: name, school_info: school, consent_at: getNowKST().full } }
+          options: { data: { full_name: name, name_change_count: 0, consent_at: getNowKST().full } }
         });
         if (error) throw error;
-        btn.disabled = false; btn.innerText = '동의하고 회원가입 완료하기';
+        if (btn) { btn.disabled = false; btn.innerText = '시작하기'; }
 
         if (data && data.session && data.user) {
           closeEmailAuthModal();
-          await finalizeEmailSignupRecord(email, name, school);
+          await finalizeEmailSignupRecord(email, name);
         } else {
           alert('인증 메일이 발송되었습니다. 이메일 확인 링크를 누른 뒤 로그인해 주세요.');
           switchEmailAuthTab('LOGIN');
-          document.getElementById('liEmail').value = email;
+          if (document.getElementById('liEmail')) document.getElementById('liEmail').value = email;
         }
       } catch (err) {
-        btn.disabled = false; btn.innerText = '동의하고 회원가입 완료하기';
+        if (btn) { btn.disabled = false; btn.innerText = '시작하기'; }
         alert('회원가입 중 오류가 발생했습니다: ' + err.message);
       }
     }
 
-    async function finalizeEmailSignupRecord(email, name, school) {
+    async function finalizeEmailSignupRecord(email, name) {
       const kst = getNowKST();
-      const isAdmin = (email === ADMIN_EMAIL); // 오직 인증된 관리자 이메일만 허용
+      const isAdmin = (email === ADMIN_EMAIL);
       await sb.from('students').upsert({
         user_id: email, user_name: name, provider: 'EMAIL', pin: 'EMAIL_AUTH',
-        school_info: school, streak: 1, bonus_xp: 0, last_study_date: kst.date, created_at: kst.full, last_access_at: kst.full
+        school_info: '', streak: 1, bonus_xp: 0, last_study_date: kst.date, created_at: kst.full, last_access_at: kst.full
       });
-      myUser = { userId: email, name, provider: 'EMAIL', schoolInfo: school, isAdmin, streak: 1, streakFreezes: 1, bonusXp: 0 };
+      myUser = { userId: email, name, provider: 'EMAIL', schoolInfo: '', nameChangeCount: 0, isAdmin, streak: 1, streakFreezes: 1, bonusXp: 0 };
       myWords = await fetchUserWords(email, isAdmin);
       await loadUserGroupsAndMap();
       await loadUserWrongNotes();
@@ -3571,7 +3609,7 @@
       const rawProvider = customProvider || (authUser.app_metadata && authUser.app_metadata.provider) || 'GOOGLE';
       const provider = String(rawProvider).toUpperCase();
       const metaName = authUser.user_metadata && (authUser.user_metadata.full_name || authUser.user_metadata.name || authUser.user_metadata.nickname);
-      const metaSchool = (authUser.user_metadata && authUser.user_metadata.school_info) || '';
+      const metaChangeCnt = Number((authUser.user_metadata && authUser.user_metadata.name_change_count) || 0) || 0;
       const defaultName = metaName || email.split('@')[0];
 
       const { data: existing } = await sb.from('students').select('*').eq('user_id', email).maybeSingle();
@@ -3583,9 +3621,15 @@
         if (existing.last_freeze_used_date === getNowKST().date && streakFreezeProtectedToday === 0) {
           streakFreezeProtectedToday = 1;
         }
+        let localChanged = 0;
+        try {
+          if (localStorage.getItem('madevoca_name_changed_v1_' + email) === '1') localChanged = 1;
+        } catch (e) {}
+        const resolvedNameChanges = Math.max(0, Number(existing.name_change_count) || 0, metaChangeCnt, localChanged);
+
         myUser = {
           userId: existing.user_id, name: existing.user_name, provider: existing.provider || provider,
-          schoolInfo: existing.school_info || '', isAdmin,
+          schoolInfo: '', nameChangeCount: resolvedNameChanges, isAdmin,
           streak: Math.max(1, Number(streakSync.streak) || 1),
           streakFreezes: Math.max(0, Math.min(2, Number(streakSync.freezes != null ? streakSync.freezes : 1))),
           bonusXp: Math.max(0, Number(existing.bonus_xp) || 0),
@@ -3611,11 +3655,10 @@
         checkAndPlayFirstOpening();
         autoHealExistingWordMeanings();
       } else if (provider === 'EMAIL' && metaName) {
-        await finalizeEmailSignupRecord(email, metaName, metaSchool);
+        await finalizeEmailSignupRecord(email, metaName);
       } else {
         pendingOAuthSession = { email, provider, defaultName, isAdmin };
         document.getElementById('regStudentName').value = defaultName;
-        document.getElementById('regSchoolInfo').value = metaSchool;
         document.getElementById('chkOAuthAge14').checked = false;
         document.getElementById('chkOAuthPrivacy').checked = false;
         document.getElementById('firstProfileModal').classList.add('open');
@@ -3628,13 +3671,12 @@
     async function completeOAuthOnboarding() {
       if (!pendingOAuthSession) return;
       const sname = document.getElementById('regStudentName').value.trim();
-      const school = document.getElementById('regSchoolInfo').value.trim();
       const ageOk = document.getElementById('chkOAuthAge14').checked;
       const privOk = document.getElementById('chkOAuthPrivacy').checked;
 
-      if (!sname) { alert('이름 또는 닉네임을 입력해 주세요.'); return; }
-      if (!ageOk) { alert('만 14세 이상 확인 항목에 체크해 주세요.'); return; }
-      if (!privOk) { alert('이용약관 및 개인정보 수집·국외 이전 동의에 체크해 주세요.'); return; }
+      if (!sname) { showToast('이름 또는 닉네임을 입력해 주세요.'); return; }
+      if (!ageOk) { showToast('만 14세 이상 확인 항목에 체크해 주세요.'); return; }
+      if (!privOk) { showToast('이용약관 및 개인정보 처리 동의에 체크해 주세요.'); return; }
 
       const btn = document.getElementById('btnCompleteJoin');
       btn.disabled = true; btn.innerText = '저장 중...';
@@ -3644,58 +3686,130 @@
 
       await sb.from('students').upsert({
         user_id: email, user_name: sname, provider, pin: 'OAUTH',
-        school_info: school, streak: 1, bonus_xp: 0, last_study_date: kst.date, created_at: kst.full, last_access_at: kst.full
+        school_info: '', streak: 1, bonus_xp: 0, last_study_date: kst.date, created_at: kst.full, last_access_at: kst.full
       });
-      myUser = { userId: email, name: sname, provider, schoolInfo: school, isAdmin, streak: 1, streakFreezes: 1, bonusXp: 0 };
+      myUser = { userId: email, name: sname, provider, schoolInfo: '', nameChangeCount: 0, isAdmin, streak: 1, streakFreezes: 1, bonusXp: 0 };
       myWords = await fetchUserWords(email, isAdmin);
       await loadUserGroupsAndMap();
       await loadUserWrongNotes();
       await syncDailyQuizUsageFromDb();
 
-      btn.disabled = false; btn.innerText = '동의하고 메이드보카 시작하기';
+      btn.disabled = false; btn.innerText = '시작하기';
       document.getElementById('firstProfileModal').classList.remove('open');
       setupUserView();
       checkAndPlayFirstOpening();
-      showToast(`환영합니다, ${myUser.name}님.`);
+      showToast(`환영합니다, ${myUser.name}님!`);
     }
+
+    function getMyNameChangeCount() {
+      if (!myUser || !myUser.userId) return 0;
+      let localCnt = 0;
+      try {
+        if (localStorage.getItem('madevoca_name_changed_v1_' + myUser.userId) === '1') localCnt = 1;
+      } catch (e) {}
+      return Math.max(0, Number(myUser.nameChangeCount) || 0, localCnt);
+    }
+
+    function markMyNameChangedLocally() {
+      if (!myUser || !myUser.userId) return;
+      myUser.nameChangeCount = Math.max(1, Number(myUser.nameChangeCount) || 0);
+      try {
+        localStorage.setItem('madevoca_name_changed_v1_' + myUser.userId, '1');
+      } catch (e) {}
+    }
+
+    function syncMyInfoManageUI() {
+      if (!myUser) return;
+      const prov = String(myUser.provider || '').toUpperCase();
+      const pBadge = prov === 'NAVER' ? '네이버' : (prov === 'EMAIL' ? '이메일' : 'Google');
+      const accountStr = `${pBadge} · ${myUser.userId}`;
+      const usedCnt = getMyNameChangeCount();
+      const canChange = (usedCnt < 1);
+
+      // 1) 내 정보 탭 상단 요약 카드 & [내 정보 관리] 칸 배지 동기화
+      const sumNameEl = document.getElementById('profSummaryName');
+      if (sumNameEl) sumNameEl.innerText = myUser.name || '학습자';
+      const sumAccEl = document.getElementById('profSummaryAccount');
+      if (sumAccEl) sumAccEl.innerText = accountStr;
+
+      const miniAvEl = document.getElementById('mvProfileMiniAvatar');
+      if (miniAvEl && window.MadeVocaAvatar && typeof window.MadeVocaAvatar.renderAvatar === 'function') {
+        const eq = (typeof window.getMyEquippedAvatar === 'function') ? window.getMyEquippedAvatar() : {};
+        miniAvEl.innerHTML = window.MadeVocaAvatar.renderAvatar(eq, { size: 52, animate: false, showBg: true });
+      }
+
+      const entryBadge = document.getElementById('profManageEntryBadge');
+      if (entryBadge) {
+        entryBadge.className = 'mv-pme-badge' + (canChange ? '' : ' locked');
+        entryBadge.innerText = canChange ? '변경 1회 가능' : '변경 완료';
+      }
+
+      // 2) 내 정보 관리 전용 바텀시트 동기화
+      const emailEl = document.getElementById('profAccountEmail');
+      if (emailEl) emailEl.innerText = accountStr;
+
+      const inpName = document.getElementById('editUserName');
+      if (inpName) {
+        inpName.value = myUser.name || '';
+        inpName.disabled = !canChange;
+        inpName.readOnly = !canChange;
+      }
+
+      const quotaPill = document.getElementById('nameChangeRemainPill');
+      if (quotaPill) {
+        quotaPill.className = 'mv-name-quota-pill' + (canChange ? '' : ' locked');
+        quotaPill.innerText = canChange ? '남은 변경 1회' : '1회 변경 완료';
+      }
+
+      const hintEl = document.getElementById('nameChangePolicyHint');
+      if (hintEl) {
+        hintEl.className = 'mv-name-once-hint' + (canChange ? '' : ' locked');
+        hintEl.innerHTML = canChange
+          ? '이름은 계정당 딱 <strong>1번만 변경</strong>할 수 있으며, 변경 후에는 다시 바꿀 수 없어요.'
+          : '이름 변경 기회(1회)를 이미 사용하여 현재 이름으로 고정되었습니다.';
+      }
+
+      const saveBtn = document.getElementById('btnSaveMyProfile');
+      if (saveBtn) {
+        saveBtn.disabled = !canChange;
+        saveBtn.innerText = canChange ? '이름 변경하기 (1회 한정)' : '이름 변경 완료 (추가 변경 불가)';
+      }
+    }
+    window.syncMyInfoManageUI = syncMyInfoManageUI;
+
+    function openMyInfoManageModal() {
+      if (!myUser) return;
+      syncMyInfoManageUI();
+      const modal = document.getElementById('myInfoManageModal');
+      if (modal) modal.classList.add('open');
+    }
+    function closeMyInfoManageModal() {
+      const modal = document.getElementById('myInfoManageModal');
+      if (modal) modal.classList.remove('open');
+    }
+    window.openMyInfoManageModal = openMyInfoManageModal;
+    window.closeMyInfoManageModal = closeMyInfoManageModal;
 
     function loadMyProfileTab() {
       if (!myUser) return;
-      const prov = String(myUser.provider || '').toUpperCase();
-      const pBadge = prov === 'NAVER'
-        ? '네이버 계정'
-        : (prov === 'EMAIL' ? '이메일 계정' : 'Google 계정');
-      document.getElementById('profAccountEmail').innerText = `${pBadge} (${myUser.userId})`;
-      document.getElementById('editUserName').value = myUser.name || '';
-      document.getElementById('editSchoolInfo').value = myUser.schoolInfo || '';
-      document.getElementById('userCsvStatus').style.display = 'none';
+      syncMyInfoManageUI();
+      const csvSt = document.getElementById('userCsvStatus');
+      if (csvSt) csvSt.style.display = 'none';
     }
 
     async function saveMyProfileChanges() {
       if (!myUser) return;
-      const newName = document.getElementById('editUserName').value.trim();
-      const newSchool = document.getElementById('editSchoolInfo').value.trim();
-      if (!newName) { alert('이름을 비워둘 수 없습니다.'); return; }
-
-      const btn = document.getElementById('btnSaveMyProfile');
-      btn.disabled = true; btn.innerText = '저장 중...';
-      try {
-        const kst = getNowKST();
-        const { error: sErr } = await sb.from('students').update({ user_name: newName, school_info: newSchool, last_access_at: kst.full }).eq('user_id', myUser.userId);
-        if (sErr) throw sErr;
-        await sb.from('words').update({ user_name: newName }).eq('user_id', myUser.userId);
-
-        myUser.name = newName; myUser.schoolInfo = newSchool;
-        myUser.isAdmin = (myUser.userId === ADMIN_EMAIL);
-        document.getElementById('btnAdminMode').style.display = myUser.isAdmin ? 'inline-flex' : 'none';
-        myWords.forEach(w => { if (w.userId === myUser.userId) w.userName = newName; });
-
-        updateHeaderUserLabel();
-        btn.disabled = false; btn.innerText = '내 정보 저장하기';
-        showToast('학번과 이름이 저장되었습니다.');
-      } catch (err) {
-        btn.disabled = false; btn.innerText = '내 정보 저장하기';
-        alert('저장 중 오류가 발생했습니다: ' + err.message);
+      if (getMyNameChangeCount() >= 1) {
+        syncMyInfoManageUI();
+        showToast('이름 변경 기회(1회)를 이미 사용했습니다.');
+        return;
+      }
+      const inpName = document.getElementById('editUserName');
+      const newName = (inpName ? inpName.value : '').trim();
+      if (!newName) { showToast('변경할 이름을 입력해 주세요.'); return; }
+      if (newName === String(myUser.name || '').trim()) {
+        showToast('현재 사용 중인 이름과 같습니다.');
+        return;
       }
     }
 
@@ -4181,8 +4295,7 @@
 
     function updateHeaderUserLabel() {
       if (!myUser) return;
-      const schoolText = myUser.schoolInfo ? ` · ${myUser.schoolInfo}` : '';
-      document.getElementById('userLabel').innerText = `${myUser.name}${schoolText}`;
+      document.getElementById('userLabel').innerText = myUser.name || '내 단어장';
     }
 
     async function fetchUserWords(email, isAdmin) {
@@ -6346,6 +6459,8 @@
       poemStagePanX = 0;
       poemStagePanY = 0;
 
+      const introCardEl = document.getElementById('poemIntroCard');
+      if (introCardEl) introCardEl.style.display = 'none';
       document.getElementById('poemWorkspace').style.display = 'block';
       document.getElementById('poemResultArea').style.display = 'none';
       const guideEl = document.getElementById('poemGuideOverlay');
@@ -7901,7 +8016,7 @@
           const gold = Number(item.gold) || 0;
           const streak = Number(item.streak) || 1;
           const lv = getLevelInfo(xp);
-          const schoolTag = item.school_info ? ` · ${escapeHtml(item.school_info)}` : '';
+          const schoolTag = '';
           return `
             <div class="rank-card ${isMe ? 'me' : ''}">
               <div style="display:flex; align-items:center; gap:10px;">
@@ -8138,7 +8253,7 @@
       (rows || []).forEach(r => {
         const uId = r.user_id || '미지정';
         const uName = (schoolMap[uId] && schoolMap[uId].name) || r.user_name || '이름없음';
-        const uSchool = (schoolMap[uId] && schoolMap[uId].school) ? ` · ${schoolMap[uId].school}` : '';
+        const uSchool = '';
         const star = r.star || 'BRONZE';
 
         if (!studentMap[uId]) studentMap[uId] = { userId: uId, userName: uName + uSchool, bronze: 0, silver: 0, gold: 0, total: 0, words: [] };
@@ -8198,14 +8313,14 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261210_set48"></script>
-  <script src="./avatar-25d-studio.js?v=20261210_set48"></script>
-  <script src="./avatar-gacha.js?v=20261210_set48"></script>
-  <script src="./league.js?v=20261210_set48"></script>
-  <script src="./ui-minimal.js?v=20261210_set48"></script>
-  <script src="./avatar-ui.js?v=20261210_set48"></script>
-  <script src="./achievements.js?v=20261210_set48"></script>
-  <script src="./tutorial.js?v=20261210_set48"></script>
+  <script src="./avatar-parts.js?v=20261210_set49"></script>
+  <script src="./avatar-25d-studio.js?v=20261210_set49"></script>
+  <script src="./avatar-gacha.js?v=20261210_set49"></script>
+  <script src="./league.js?v=20261210_set49"></script>
+  <script src="./ui-minimal.js?v=20261210_set49"></script>
+  <script src="./avatar-ui.js?v=20261210_set49"></script>
+  <script src="./achievements.js?v=20261210_set49"></script>
+  <script src="./tutorial.js?v=20261210_set49"></script>
 
   <script>
     // =========================================================================
@@ -8850,6 +8965,12 @@
               dailySynCache = { used: 0, adWatched: 0, serverSynced: false };
               dailyPoemCache = { used: 0, adWatched: 0, serverSynced: false };
               preloadedSynAntCache.clear();
+              const pIntro = document.getElementById('poemIntroCard');
+              const pWs = document.getElementById('poemWorkspace');
+              const pRes = document.getElementById('poemResultArea');
+              if (pIntro) pIntro.style.display = 'block';
+              if (pWs) pWs.style.display = 'none';
+              if (pRes) pRes.style.display = 'none';
               document.documentElement.classList.remove('mv-auth-booting');
               showScreen('screen-login');
               showToast('안전하게 로그아웃되었습니다.');
@@ -8945,78 +9066,117 @@
         };
       }
 
-      // 2) [NEW-03] 내 정보 닉네임·학교학번 및 온보딩 프로필 저장 시 투명 공백('ㅤ')·태그 완벽 차단
+      // 2) [v51] 이름 1회 한정 변경 확정 시트 + 투명 공백('ㅤ')·태그 차단 (학교·학번 완전 제거)
       function patchProfileValidation() {
         window.saveMyProfileChanges = async function () {
           if (!myUser) return;
-          const inpName = document.getElementById('editUserName');
-          const inpSchool = document.getElementById('editSchoolInfo');
+          if (typeof getMyNameChangeCount === 'function' && getMyNameChangeCount() >= 1) {
+            if (typeof syncMyInfoManageUI === 'function') syncMyInfoManageUI();
+            showToast('이름은 계정당 1회만 변경할 수 있습니다.');
+            return;
+          }
 
+          const inpName = document.getElementById('editUserName');
           const nameCheck = validateAndCleanNickname(inpName ? inpName.value : '');
           if (!nameCheck.ok) {
             showToast(nameCheck.msg);
             if (inpName) inpName.focus();
             return;
           }
-          const schoolCheck = validateAndCleanSchoolInfo(inpSchool ? inpSchool.value : '');
-          if (!schoolCheck.ok) {
-            showToast(schoolCheck.msg);
-            if (inpSchool) inpSchool.focus();
+
+          const newName = nameCheck.value;
+          if (inpName) inpName.value = newName;
+
+          const curName = stripInvisibleAndTrim(myUser.name || '');
+          if (newName === curName) {
+            showToast('현재 사용 중인 이름과 같습니다.');
             return;
           }
 
-          const newName = nameCheck.value;
-          const newSchool = schoolCheck.value;
-          if (inpName) inpName.value = newName;
-          if (inpSchool) inpSchool.value = newSchool;
+          const executeOneTimeRename = async () => {
+            const btn = document.getElementById('btnSaveMyProfile');
+            if (btn) { btn.disabled = true; btn.innerText = '변경 중...'; }
+            try {
+              const kst = getNowKST();
+              let rpcHandled = false;
 
-          const btn = document.getElementById('btnSaveMyProfile');
-          if (btn) { btn.disabled = true; btn.innerText = '저장 중...'; }
-          try {
-            const kst = getNowKST();
-            const { error: sErr } = await sb.from('students')
-              .update({ user_name: newName, school_info: newSchool, last_access_at: kst.full })
-              .eq('user_id', myUser.userId);
-            if (sErr) throw sErr;
-            await sb.from('words').update({ user_name: newName }).eq('user_id', myUser.userId);
+              try {
+                const { data: rpcRes, error: rpcErr } = await sb.rpc('change_my_nickname_once', { p_new_name: newName });
+                if (!rpcErr && rpcRes && rpcRes.ok) {
+                  rpcHandled = true;
+                } else if (rpcErr && String(rpcErr.message || '').includes('NAME_CHANGE_LIMIT_REACHED')) {
+                  if (typeof markMyNameChangedLocally === 'function') markMyNameChangedLocally();
+                  if (typeof syncMyInfoManageUI === 'function') syncMyInfoManageUI();
+                  showToast('이미 이름 변경 기회(1회)를 모두 사용했습니다.');
+                  return;
+                }
+              } catch (eRpc) {}
 
-            myUser.name = newName;
-            myUser.schoolInfo = newSchool;
-            myUser.isAdmin = (myUser.userId === ADMIN_EMAIL);
-            const admBtn = document.getElementById('btnAdminMode');
-            if (admBtn) admBtn.style.display = myUser.isAdmin ? 'inline-flex' : 'none';
-            myWords.forEach((w) => { if (w.userId === myUser.userId) w.userName = newName; });
-            updateHeaderUserLabel();
-            if (typeof window.__syncFastSnapWithGroups === 'function') {
-              window.__syncFastSnapWithGroups();
+              if (!rpcHandled) {
+                const { error: sErr } = await sb.from('students')
+                  .update({ user_name: newName, school_info: '', last_access_at: kst.full })
+                  .eq('user_id', myUser.userId);
+                if (sErr) {
+                  if (String(sErr.message || '').includes('NAME_CHANGE_LIMIT_REACHED')) {
+                    if (typeof markMyNameChangedLocally === 'function') markMyNameChangedLocally();
+                    if (typeof syncMyInfoManageUI === 'function') syncMyInfoManageUI();
+                    showToast('이미 이름 변경 기회(1회)를 모두 사용했습니다.');
+                    return;
+                  }
+                  throw sErr;
+                }
+                await sb.from('words').update({ user_name: newName }).eq('user_id', myUser.userId);
+              }
+
+              try {
+                await sb.auth.updateUser({ data: { full_name: newName, name_change_count: 1 } });
+              } catch (eMeta) {}
+
+              myUser.name = newName;
+              myUser.schoolInfo = '';
+              if (typeof markMyNameChangedLocally === 'function') markMyNameChangedLocally();
+              myUser.isAdmin = (myUser.userId === ADMIN_EMAIL);
+              const admBtn = document.getElementById('btnAdminMode');
+              if (admBtn) admBtn.style.display = myUser.isAdmin ? 'inline-flex' : 'none';
+              myWords.forEach((w) => { if (w.userId === myUser.userId) w.userName = newName; });
+
+              updateHeaderUserLabel();
+              if (typeof syncMyInfoManageUI === 'function') syncMyInfoManageUI();
+              if (typeof window.__syncFastSnapWithGroups === 'function') {
+                window.__syncFastSnapWithGroups();
+              }
+              if (typeof window.invalidateLeagueCache === 'function') {
+                window.invalidateLeagueCache(true);
+              }
+              if (typeof closeMyInfoManageModal === 'function') closeMyInfoManageModal();
+              showToast(`'${newName}'(으)로 변경되었습니다. (1회 변경 완료)`);
+            } catch (err) {
+              showToast('이름 변경 중 오류가 발생했습니다.');
+              if (typeof syncMyInfoManageUI === 'function') syncMyInfoManageUI();
             }
-            showToast('내 정보가 저장되었습니다.');
-          } catch (err) {
-            showToast('내 정보 저장 중 오류가 발생했습니다.');
-          } finally {
-            if (btn) { btn.disabled = false; btn.innerText = '저장'; }
-          }
+          };
+
+          window.openMvActionSheet({
+            title: '이름을 변경할까요? (1회 한정)',
+            desc: `'${curName}' → '${newName}'
+계정당 딱 1번만 변경할 수 있으며, 변경 후에는 다시 바꿀 수 없습니다.`,
+            confirmText: '1회 변경 확정',
+            cancelText: '취소',
+            onConfirm: executeOneTimeRename
+          });
         };
 
         if (typeof window.completeOAuthOnboarding === 'function' && !window.completeOAuthOnboarding.__v35Patched) {
           const origOnboard = window.completeOAuthOnboarding;
           window.completeOAuthOnboarding = async function () {
             const inpRegName = document.getElementById('regStudentName');
-            const inpRegSchool = document.getElementById('regSchoolInfo');
             const nc = validateAndCleanNickname(inpRegName ? inpRegName.value : '');
             if (!nc.ok) {
               showToast(nc.msg);
               if (inpRegName) inpRegName.focus();
               return;
             }
-            const sc = validateAndCleanSchoolInfo(inpRegSchool ? inpRegSchool.value : '');
-            if (!sc.ok) {
-              showToast(sc.msg);
-              if (inpRegSchool) inpRegSchool.focus();
-              return;
-            }
             if (inpRegName) inpRegName.value = nc.value;
-            if (inpRegSchool) inpRegSchool.value = sc.value;
             return await origOnboard.apply(this, arguments);
           };
           window.completeOAuthOnboarding.__v35Patched = true;
@@ -9532,6 +9692,6 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261210_set48"></script>
+  <script src="./xp-sync-v38.js?v=20261210_set49"></script>
 </body>
 </html>

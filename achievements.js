@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const ASSET_VER = '?v=20261210_set48';
+  const ASSET_VER = '?v=20261210_set49';
   const LEAGUE_EMBLEM_BASE = './assets/league/';
 
   // 추후 전용 캐릭터 배지 원화(assets/badges/ach_*.webp)를 업로드했을 때 enabled: true로 바꾸면 즉시 전환됩니다.
@@ -190,9 +190,15 @@
     'quest_champion', 'classical_poet', 'mistake_crusher', 'miracle_owl', 'atelier_collector'
   ];
 
+  const XP_PER_BADGE_TIER = 10; // 단계 달성마다 +10 XP (10단계 마스터 달성 시 배지당 최대 100 XP)
+
   const achState = {
     userId: '',
     serverSynced: false,
+    sqlXpLedgerReady: false,
+    xpSettleInFlight: false,
+    localUnpersistedXp: 0,
+    claimedTiers: {},
     inFlight: null,
     lastSyncAt: 0,
     repBadgeId: '',
@@ -241,6 +247,117 @@
   function getLocalRepStorageKey() {
     const uid = (typeof myUser !== 'undefined' && myUser && myUser.userId) ? String(myUser.userId).toLowerCase().trim() : 'guest';
     return 'madevoca_rep_badge_v40_' + uid;
+  }
+
+  function getLocalClaimedTiersKey() {
+    const uid = (typeof myUser !== 'undefined' && myUser && myUser.userId) ? String(myUser.userId).toLowerCase().trim() : 'guest';
+    return 'madevoca_ach_claimed_tiers_v51_' + uid;
+  }
+
+  function loadLocalClaimedTiers() {
+    try {
+      const raw = localStorage.getItem(getLocalClaimedTiersKey());
+      const obj = raw ? JSON.parse(raw) : {};
+      return (obj && typeof obj === 'object') ? obj : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveLocalClaimedTiers(mapObj) {
+    try {
+      localStorage.setItem(getLocalClaimedTiersKey(), JSON.stringify(mapObj || {}));
+    } catch (e) {}
+  }
+
+  // SQL 실행 전에도 배지 달성 XP(+10 XP/단계)가 즉시 총 XP에 합산되고, SQL 실행 후에는 서버 bonus_xp로 영구 정산되어 이중 합산 0%!
+  window.getUnpersistedAchievementXp = function () {
+    if (achState.sqlXpLedgerReady) return 0;
+    return Math.max(0, Number(achState.localUnpersistedXp) || 0);
+  };
+
+  async function settleAchievementTierXpRewards(nextTiers, allowToast) {
+    if (typeof myUser === 'undefined' || !myUser || !myUser.userId) return 0;
+    const localClaims = loadLocalClaimedTiers();
+    let hasUnclaimed = false;
+    let totalStarsNow = 0;
+
+    const cleanTiersPayload = {};
+    ACHIEVEMENT_BADGES.forEach((b) => {
+      const t = Math.max(0, Math.min(10, Number(nextTiers[b.id]) || 0));
+      cleanTiersPayload[b.id] = t;
+      totalStarsNow += t;
+      const prevClaimed = Math.max(
+        Number(achState.claimedTiers[b.id]) || 0,
+        achState.sqlXpLedgerReady ? 0 : (Number(localClaims[b.id]) || 0)
+      );
+      if (t > prevClaimed) hasUnclaimed = true;
+    });
+
+    // 1) 수파베이스 영구 원장 RPC 우선 정산 (claim_achievement_tier_xp)
+    if (typeof sb !== 'undefined' && sb && (hasUnclaimed || !achState.sqlXpLedgerReady) && !achState.xpSettleInFlight) {
+      achState.xpSettleInFlight = true;
+      try {
+        const { data, error } = await sb.rpc('claim_achievement_tier_xp', { p_tiers: cleanTiersPayload });
+        if (!error && data && data.ok) {
+          achState.sqlXpLedgerReady = true;
+          achState.localUnpersistedXp = 0;
+          if (data.claimedMap && typeof data.claimedMap === 'object') {
+            achState.claimedTiers = { ...data.claimedMap };
+            saveLocalClaimedTiers(achState.claimedTiers);
+          } else {
+            achState.claimedTiers = { ...cleanTiersPayload };
+            saveLocalClaimedTiers(achState.claimedTiers);
+          }
+          const awarded = Math.max(0, Number(data.awardedXp) || 0);
+          if (data.bonusXp != null && myUser) {
+            myUser.bonusXp = Math.max(0, Number(data.bonusXp) || 0);
+          } else if (awarded > 0 && myUser) {
+            myUser.bonusXp = Math.max(0, (Number(myUser.bonusXp) || 0) + awarded);
+          }
+          if (awarded > 0) {
+            if (typeof window.renderMyList === 'function') window.renderMyList();
+            if (typeof window.refreshAllAvatarWidgets === 'function') window.refreshAllAvatarWidgets();
+            if (typeof window.syncAllXpLeagueAvatarSnapshot === 'function') {
+              window.syncAllXpLeagueAvatarSnapshot(true);
+            }
+          }
+          return awarded;
+        }
+      } catch (e) {
+      } finally {
+        achState.xpSettleInFlight = false;
+      }
+    }
+
+    // 2) SQL 패치 전 로컬 즉시 폴백 (이중 합산 없이 단계당 +10 XP 즉시 반영)
+    if (!achState.sqlXpLedgerReady) {
+      let localDeltaTiers = 0;
+      const mergedLocal = { ...localClaims };
+      ACHIEVEMENT_BADGES.forEach((b) => {
+        const curT = cleanTiersPayload[b.id] || 0;
+        const prevT = Math.max(0, Number(mergedLocal[b.id]) || 0);
+        if (curT > prevT) {
+          localDeltaTiers += (curT - prevT);
+          mergedLocal[b.id] = curT;
+        }
+      });
+      achState.claimedTiers = mergedLocal;
+      saveLocalClaimedTiers(mergedLocal);
+
+      let sumLocalTiers = 0;
+      Object.keys(mergedLocal).forEach((k) => {
+        sumLocalTiers += Math.max(0, Math.min(10, Number(mergedLocal[k]) || 0));
+      });
+      achState.localUnpersistedXp = sumLocalTiers * XP_PER_BADGE_TIER;
+
+      if (localDeltaTiers > 0) {
+        if (typeof window.renderMyList === 'function') window.renderMyList();
+        if (typeof window.refreshAllAvatarWidgets === 'function') window.refreshAllAvatarWidgets();
+      }
+      return localDeltaTiers * XP_PER_BADGE_TIER;
+    }
+    return 0;
   }
 
   function getLocalWrongClearStorageKey() {
@@ -343,24 +460,29 @@
       nextTiers[b.id] = calcBadgeTier(b.id, mergedVal);
     });
 
-    // 학습 중 배지 단계 업그레이드 감지 시 축하 알림 발동
+    // 학습 중 배지 달성 및 단계 업그레이드 감지 시 단계당 +10 XP 보상 & 축하 알림 발동
     if (allowUpgradeToast && achState.knownTiersForToast) {
       let upgradedBadge = null;
       let upgradedTier = 0;
+      let gainedTiersTotal = 0;
       ACHIEVEMENT_BADGES.forEach((b) => {
         const prevT = Number(achState.knownTiersForToast[b.id]) || 0;
         const curT = nextTiers[b.id];
-        if (curT > prevT && curT >= upgradedTier) {
-          upgradedBadge = b;
-          upgradedTier = curT;
+        if (curT > prevT) {
+          gainedTiersTotal += (curT - prevT);
+          if (curT >= upgradedTier) {
+            upgradedBadge = b;
+            upgradedTier = curT;
+          }
         }
       });
       if (upgradedBadge && upgradedTier >= 1) {
         const tm = getTierMeta(upgradedTier);
+        const gainedXp = gainedTiersTotal * XP_PER_BADGE_TIER;
         if (typeof window.playRewardSound === 'function') window.playRewardSound('GOLD');
         if (typeof window.fireConfetti === 'function') window.fireConfetti(upgradedTier >= 6);
         if (typeof window.showToast === 'function') {
-          window.showToast(`🏅 [${upgradedBadge.name}] 배지가 ${upgradedTier}단계(${tm.name})로 업그레이드되었어요!`);
+          window.showToast(`🏅 [${upgradedBadge.name}] ${upgradedTier}단계(${tm.name}) 달성! (+${gainedXp} XP)`);
         }
       }
     }
@@ -368,6 +490,7 @@
     achState.metrics = nextMetrics;
     achState.tiers = nextTiers;
     achState.knownTiersForToast = { ...nextTiers };
+    settleAchievementTierXpRewards(nextTiers, Boolean(allowUpgradeToast));
 
     // 대표 성취 배지 결정: 서버 저장값 > 로컬 저장값 > 달성 최고 등급 자동 선택
     let chosenId = '';
@@ -1188,8 +1311,9 @@
     if (!heroHost || !gridHost) return;
 
     const summary = getProgressSummary();
+    const totalEarnedBadgeXp = summary.totalStars * XP_PER_BADGE_TIER;
     if (starPill) {
-      starPill.innerText = `★ 총 ${summary.totalStars} / ${summary.maxStars} 단계`;
+      starPill.innerText = `★ ${summary.totalStars}/${summary.maxStars} · +${fmtNum(totalEarnedBadgeXp)} XP`;
     }
 
     ['ALL', 'UNLOCKED', 'LOCKED'].forEach((k) => {
@@ -1200,25 +1324,23 @@
     const hasRep = Boolean(achState.repBadgeId && achState.repBadgeTier >= 1 && BADGE_MAP[achState.repBadgeId]);
     if (hasRep) {
       const repInfo = getBadgeStepInfo(achState.repBadgeId);
+      const badgeEarnedXp = repInfo.tier * XP_PER_BADGE_TIER;
       const nextLabel = repInfo.isMax
-        ? '최고 10단계 마스터 완성 ✓'
-        : `${fmtNum(repInfo.val)} / ${fmtNum(repInfo.nextTarget)}${repInfo.meta.unit} (다음: ${getTierMeta(repInfo.tier + 1).name})`;
+        ? '10단계 마스터 완성 (+100 XP 획득 ✓)'
+        : `${fmtNum(repInfo.val)} / ${fmtNum(repInfo.nextTarget)}${repInfo.meta.unit} · 다음 달성 시 +10 XP`;
       heroHost.innerHTML = `
         <div class="mv-ach-hero-spotlight" onclick="openAchievementBadgeDetail('${repInfo.meta.id}')" style="cursor:pointer;">
-          ${renderBadgeMedalHtml(repInfo.meta.id, repInfo.tier, 84)}
+          ${renderBadgeMedalHtml(repInfo.meta.id, repInfo.tier, 82)}
           <div style="flex:1; min-width:0;">
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
-              <span class="mv-rep-tag-primary">나의 대표 성취 배지</span>
+              <span class="mv-rep-tag-primary">대표 배지</span>
               <span class="mv-rep-tag-tier" style="background:${repInfo.tierMeta.pillBg};color:${repInfo.tierMeta.text};">
-                ${repInfo.tier}단계 · ${esc(repInfo.tierMeta.name)}
+                ${repInfo.tier}단계 · +${badgeEarnedXp} XP
               </span>
             </div>
             <div style="font-size:17px; font-weight:800; color:var(--text-main);">${esc(repInfo.meta.name)}</div>
-            <div style="font-size:11.5px; color:var(--text-sub); font-weight:600; margin-top:2px;">
-              활동·기록 탭과 주간리그 프로필에 함께 노출됩니다
-            </div>
-            <div style="font-size:11.5px; font-weight:800; color:var(--primary-dark); margin-top:6px;">${esc(nextLabel)}</div>
-            <div class="mv-rep-prog-bar" style="margin-top:5px;">
+            <div style="font-size:11.5px; font-weight:700; color:var(--primary-dark); margin-top:5px;">${esc(nextLabel)}</div>
+            <div class="mv-rep-prog-bar" style="margin-top:6px;">
               <div class="mv-rep-prog-fill" style="width:${repInfo.pct}%;"></div>
             </div>
           </div>
@@ -1227,11 +1349,11 @@
     } else {
       heroHost.innerHTML = `
         <div class="mv-ach-hero-spotlight">
-          ${renderBadgeMedalHtml('vocab_scholar', 0, 76)}
+          ${renderBadgeMedalHtml('vocab_scholar', 0, 74)}
           <div style="flex:1; min-width:0;">
-            <div style="font-size:15.5px; font-weight:800; color:var(--text-main);">첫 대표 성취 배지를 획득해 보세요!</div>
-            <div style="font-size:12px; color:var(--text-sub); line-height:1.5; margin-top:4px;">
-              아래 10종 배지 중 하나라도 <strong>1단계(루키)</strong>를 달성하면 대표 배지로 장착되어 <strong>주간리그 내 이름 옆</strong>에 멋지게 표시됩니다.
+            <div style="font-size:15.5px; font-weight:800; color:var(--text-main);">배지 단계마다 +10 XP 보너스!</div>
+            <div style="font-size:12px; color:var(--text-sub); line-height:1.45; margin-top:3px;">
+              1단계 달성 시 대표 배지 장착 · 마스터 달성 시 배지당 <strong>최대 +100 XP</strong> 획득
             </div>
           </div>
         </div>
@@ -1296,8 +1418,8 @@
       const isNext = (info.tier + 1 === stepNum);
       const rowCls = isDone ? 'done' : (isNext ? 'next' : '');
       const statusTxt = isDone
-        ? '달성 ✓'
-        : (isNext ? `${fmtNum(info.val)} / ${fmtNum(goal)}${info.meta.unit}` : `${fmtNum(goal)}${info.meta.unit}`);
+        ? '+10 XP 획득 ✓'
+        : (isNext ? `${fmtNum(info.val)}/${fmtNum(goal)}${info.meta.unit} · +10 XP` : `${fmtNum(goal)}${info.meta.unit} · +10 XP`);
 
       return `
         <div class="mv-ach-ladder-row ${rowCls}">
@@ -1305,7 +1427,7 @@
             <img src="${LEAGUE_EMBLEM_BASE}${tm.asset}.webp${ASSET_VER}" alt="${esc(tm.name)}" style="width:22px;height:22px;object-fit:contain;" decoding="async">
             <span>${stepNum}단계 · ${esc(tm.name)}</span>
           </div>
-          <span style="font-weight:800;">${esc(statusTxt)}</span>
+          <span style="font-weight:800; font-size:11.5px;">${esc(statusTxt)}</span>
         </div>
       `;
     }).join('');
@@ -1338,18 +1460,23 @@
       </div>
 
       <div style="display:flex; align-items:center; gap:14px; background:var(--surface-muted, #F3F1EC); padding:13px 14px; border-radius:16px;">
-        ${renderBadgeMedalHtml(info.meta.id, info.tier, 76)}
+        ${renderBadgeMedalHtml(info.meta.id, info.tier, 74)}
         <div style="flex:1; min-width:0;">
-          <div style="font-size:11.5px; font-weight:800; color:${info.tier >= 1 ? info.tierMeta.text : 'var(--text-muted)'};">
-            ${info.tier >= 1 ? `현재 ${info.tier}단계 · ${esc(info.tierMeta.name)}` : `미달성 · 현재 ${fmtNum(info.val)}${esc(info.meta.unit)}`}
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span style="font-size:12px; font-weight:800; color:${info.tier >= 1 ? info.tierMeta.text : 'var(--text-muted)'};">
+              ${info.tier >= 1 ? `${info.tier}단계 · ${esc(info.tierMeta.name)}` : `미달성 (${fmtNum(info.val)}${esc(info.meta.unit)})`}
+            </span>
+            <span style="font-size:11px; font-weight:800; padding:2px 7px; border-radius:99px; background:var(--primary-soft, #EEF5F9); color:var(--primary-dark, #2C6786);">
+              누적 +${info.tier * XP_PER_BADGE_TIER} / 100 XP
+            </span>
           </div>
-          <div style="font-size:13px; font-weight:800; color:var(--text-main); margin-top:2px;">${esc(info.meta.charTitle)}</div>
-          <div style="font-size:11.5px; color:var(--text-sub); line-height:1.45; margin-top:3px;">${esc(info.meta.howTo)}</div>
+          <div style="font-size:12px; color:var(--text-sub); line-height:1.45; margin-top:5px;">${esc(info.meta.howTo)}</div>
         </div>
       </div>
 
-      <div style="font-size:12px; font-weight:800; color:var(--text-sub); margin-top:12px;">
-        1 ~ 10단계 업그레이드 기준 (주간리그 등급 연동)
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:800; color:var(--text-sub); margin-top:12px;">
+        <span>단계별 달성 조건</span>
+        <span style="color:var(--primary-dark);">단계마다 +10 XP (최대 100 XP)</span>
       </div>
       <div class="mv-ach-ladder-list">${ladderHtml}</div>
       ${ctaBtnHtml}
@@ -1370,6 +1497,9 @@
     if (achState.userId !== uid) {
       achState.userId = uid;
       achState.serverSynced = false;
+      achState.sqlXpLedgerReady = false;
+      achState.localUnpersistedXp = 0;
+      achState.claimedTiers = {};
       achState.knownTiersForToast = null;
       achState.metrics = {};
       achState.tiers = {};

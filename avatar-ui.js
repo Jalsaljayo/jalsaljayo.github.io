@@ -163,7 +163,7 @@
       avatarState.guaranteeTickets = Math.max(0, Number(snap.guaranteeTickets));
     }
     if (snap.dupStamp != null && !Number.isNaN(Number(snap.dupStamp))) {
-      avatarState.dupStamp = Math.max(0, Math.min(4, Number(snap.dupStamp)));
+      avatarState.dupStamp = Math.max(0, Math.min(9, Number(snap.dupStamp)));
     }
     refreshAllAvatarWidgets();
     if (window.isAvatarStudioOpen()) {
@@ -233,7 +233,7 @@
     const link = document.createElement('link');
     link.id = 'mvAvatarUiExternalCss';
     link.rel = 'stylesheet';
-    link.href = './avatar-ui.css?v=20261210_set48';
+    link.href = './avatar-ui.css?v=20261210_set49';
     document.head.appendChild(link);
   }
 
@@ -304,11 +304,17 @@
           <div style="font-size:16px; font-weight:800;">소환 규칙 · 확률 안내</div>
           <button type="button" onclick="document.getElementById('mvGachaRateModal').classList.remove('open')" style="background:none; border:none; font-size:20px; color:var(--text-sub); cursor:pointer;">✕</button>
         </div>
-        <div style="font-size:12.5px; color:var(--text-sub); background:var(--surface-muted, #F3F1EC); padding:12px 14px; border-radius:14px; margin-bottom:12px; line-height:1.6;">
-          • <strong>부위별 소환:</strong> 10대 테마 × <strong>모자 · 의상 · 소품(총 30종)</strong> 중 1개를 획득하며, 뽑은 즉시 다른 테마와 자유롭게 조합해 꾸밀 수 있습니다.<br>
-          • <strong>도감 완성 보상:</strong> 한 테마의 <strong>모자 + 의상 + 소품(3/3)</strong>을 모두 모으면 <strong>전용 배경이 무료로 자동 해금</strong>됩니다.<br>
-          • <strong>중복 5회 확정 티켓:</strong> 중복 <strong>5회</strong>마다 <strong>미보유 확정 티켓 1장</strong>이 활성화되며, 사용 시 미보유 파츠 1개를 등급별 전용 소환 연출과 함께 100% 확정 획득합니다.<br>
-          • 티켓 교환 시 누적 레벨·주간리그 XP는 차감되지 않습니다.
+        <div style="display:flex; flex-direction:column; gap:6px; font-size:12px; color:var(--text-main); margin-bottom:12px;">
+          <div style="background:var(--surface-muted, #F3F1EC); padding:9px 12px; border-radius:11px; display:flex; justify-content:space-between; align-items:center;">
+            <strong>모자 · 의상 · 소품 30종</strong><span style="color:var(--text-sub);">테마 자유 조합</span>
+          </div>
+          <div style="background:var(--surface-muted, #F3F1EC); padding:9px 12px; border-radius:11px; display:flex; justify-content:space-between; align-items:center;">
+            <strong>테마 3종(3/3) 수집 완성</strong><span style="color:var(--primary-dark); font-weight:700;">전용 배경 무료 해금</span>
+          </div>
+          <div style="background:var(--surface-muted, #F3F1EC); padding:9px 12px; border-radius:11px; display:flex; justify-content:space-between; align-items:center;">
+            <strong>중복 10회 달성 보너스</strong><span style="color:#B45309; font-weight:800;">미보유 확정 티켓 +1장</span>
+          </div>
+          <div style="font-size:11px; color:var(--text-muted); text-align:right; padding-right:2px;">※ 티켓 교환 시 누적 레벨·주간리그 XP는 차감되지 않아요</div>
         </div>
         <div style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; margin-bottom:16px;">
           <div style="display:flex; justify-content:space-between; padding:9px 13px; border-radius:12px; background:#FEF9C3; color:#92400E; font-weight:800;">
@@ -569,6 +575,10 @@
     if (hdrTickets) hdrTickets.innerText = `${tickets}`;
     const hdrXp = document.getElementById('mvStudioHdrXp');
     if (hdrXp) hdrXp.innerText = `${availXp}`;
+    const profMini = document.getElementById('mvProfileMiniAvatar');
+    if (profMini) {
+      profMini.innerHTML = eng.renderAvatar(eq, { size: 52, animate: false, showBg: true });
+    }
   }
 
   // --------------------------------------------------------------------------
@@ -593,7 +603,7 @@
         avatarState.spentXp = Math.max(0, Number(data.spentXp) || 0);
         avatarState.tickets = Math.max(0, Number(data.tickets != null ? data.tickets : 1));
         avatarState.guaranteeTickets = Math.max(0, Number(data.guaranteeTickets) || 0);
-        avatarState.dupStamp = Math.max(0, Math.min(4, Number(data.dupStamp) || 0));
+        avatarState.dupStamp = Math.max(0, Math.min(9, Number(data.dupStamp) || 0));
         if (typeof myUser !== 'undefined' && myUser) {
           myUser.spentXp = avatarState.spentXp;
         }
@@ -1153,7 +1163,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // [탭 5] 소환 (30종 부위별 파츠 소환 + 5중복 미보유 파츠 확정 + 티켓 교환)
+  // [탭 5] 소환 (30종 부위별 파츠 소환 + 10중복 미보유 파츠 확정 + 티켓 교환)
   // --------------------------------------------------------------------------
   window.openGachaRateGuide = function () {
     const m = document.getElementById('mvGachaRateModal');
@@ -1164,7 +1174,7 @@
     const availXp = getAvailableExchangeXp();
     const tickets = Math.max(0, Number(avatarState.tickets) || 0);
     const guaranteeTickets = Math.max(0, Number(avatarState.guaranteeTickets) || 0);
-    const stamp = Math.max(0, Math.min(4, Number(avatarState.dupStamp) || 0));
+    const stamp = Math.max(0, Math.min(9, Number(avatarState.dupStamp) || 0));
     const colStats = getCollectionProgressStats();
     const allPartsOwned = (colStats.ownedParts >= colStats.totalParts);
     const isGuaranteeReady = (guaranteeTickets >= 1);
@@ -1240,23 +1250,15 @@
       <div class="mv-guarantee-card ${isGuaranteeReady ? 'ready' : ''}">
         <div class="mv-guarantee-top">
           <div class="mv-guarantee-title-wrap">
-            <span>중복 5회 미보유 파츠 확정</span>
+            <span>중복 10회 미보유 파츠 확정</span>
             ${isGuaranteeReady ? `<span class="mv-guarantee-count-pill">확정 티켓 ${guaranteeTickets}장</span>` : ''}
           </div>
           <span class="mv-pity-dots">
             ${(isGuaranteeReady && stamp === 0)
-              ? `<span class="mv-pity-dot ready-gold"></span>
-                 <span class="mv-pity-dot ready-gold"></span>
-                 <span class="mv-pity-dot ready-gold"></span>
-                 <span class="mv-pity-dot ready-gold"></span>
-                 <span class="mv-pity-dot ready-gold"></span>
-                 <strong style="margin-left:4px; color:#B45309;">5/5 완료</strong>`
-              : `<span class="mv-pity-dot ${stamp >= 1 ? 'on' : ''}"></span>
-                 <span class="mv-pity-dot ${stamp >= 2 ? 'on' : ''}"></span>
-                 <span class="mv-pity-dot ${stamp >= 3 ? 'on' : ''}"></span>
-                 <span class="mv-pity-dot ${stamp >= 4 ? 'on' : ''}"></span>
-                 <span class="mv-pity-dot"></span>
-                 <strong style="margin-left:4px; color:var(--text-main);">${isGuaranteeReady ? `추가 ${stamp}/5` : `${stamp}/5`}</strong>`
+              ? `${Array.from({ length: 10 }).map(() => '<span class="mv-pity-dot ready-gold"></span>').join('')}
+                 <strong style="margin-left:3px; color:#B45309;">10/10</strong>`
+              : `${Array.from({ length: 10 }).map((_, idx) => `<span class="mv-pity-dot ${stamp >= (idx + 1) ? 'on' : ''}"></span>`).join('')}
+                 <strong style="margin-left:3px; color:var(--text-main);">${isGuaranteeReady ? `+${stamp}/10` : `${stamp}/10`}</strong>`
             }
           </span>
         </div>
@@ -1268,11 +1270,11 @@
         >
           ${isGuaranteeReady
             ? (allPartsOwned
-                ? `전체 파츠 수집 완료 · 일반 티켓으로 환급 (+1장)`
-                : `미보유 확정 티켓 사용하기 (${guaranteeTickets}장 보유)`)
+                ? `전체 수집 완료 · 일반 티켓 환급 (+1장)`
+                : `미보유 확정 티켓 사용하기 (${guaranteeTickets}장)`)
             : (allPartsOwned
                 ? `전체 파츠(30/30) 수집 완료 ✓`
-                : `확정 티켓 사용 (중복 ${5 - stamp}회 더 모으면 활성화)`)}
+                : `확정 티켓 (중복 ${10 - stamp}회 더 모으면 활성화)`)}
         </button>
       </div>
 
@@ -1383,7 +1385,7 @@
       if (data && data.guaranteeTickets != null) {
         avatarState.guaranteeTickets = Math.max(0, Number(data.guaranteeTickets) || 0);
       }
-      avatarState.dupStamp = Math.max(0, Math.min(4, Number(data.dupStamp) || 0));
+      avatarState.dupStamp = Math.max(0, Math.min(9, Number(data.dupStamp) || 0));
       avatarState.lastSpinResults = rawResults;
       avatarState.lastBonusRewards = bonusRewards;
       avatarState.lastUnlockedBgs = unlockedBgs;
@@ -1454,11 +1456,11 @@
     }
   };
 
-  // [v43 신규] 중복 5회로 활성화된 '미보유 확정 티켓' 사용 -> 확정된 파츠의 등급(일반~레어 / 엘리트 / 전설) 전용 영상 재생 후 결과 표시!
+  // [v43 신규] 중복 10회로 활성화된 '미보유 확정 티켓' 사용 -> 확정된 파츠의 등급(일반~레어 / 엘리트 / 전설) 전용 영상 재생 후 결과 표시!
   window.spinGuaranteeRoulette = async function () {
     if (avatarState.isBusy) return;
     if (!avatarState.sqlReady) {
-      alert('수파베이스 SQL Editor에서 [12_중복5회_미보유확정티켓_전용소환_패치.sql]을 먼저 실행해 주세요.');
+      alert('수파베이스 SQL Editor에서 [madevoca-supabase-update-v51.sql]을 먼저 실행해 주세요.');
       return;
     }
     if ((Number(avatarState.guaranteeTickets) || 0) < 1) {
@@ -1493,7 +1495,7 @@
         avatarState.guaranteeTickets = Math.max(0, avatarState.guaranteeTickets - 1);
       }
       if (data && data.dupStamp != null) {
-        avatarState.dupStamp = Math.max(0, Math.min(4, Number(data.dupStamp) || 0));
+        avatarState.dupStamp = Math.max(0, Math.min(9, Number(data.dupStamp) || 0));
       }
 
       if (data && data.allCollected) {
@@ -1571,7 +1573,7 @@
       renderStudioActivePane();
       const msg = String((err && err.message) || err || '');
       if (msg.includes('spin_guarantee_ticket') || msg.includes('PGRST202')) {
-        alert('수파베이스 SQL Editor에서 [12_중복5회_미보유확정티켓_전용소환_패치.sql]을 1회 실행해 주시면 확정 티켓 소환이 활성화됩니다!');
+        alert('수파베이스 SQL Editor에서 [madevoca-supabase-update-v51.sql]을 1회 실행해 주시면 확정 티켓 소환이 활성화됩니다!');
       } else {
         alert('확정 티켓 소환 중 오류가 발생했습니다: ' + msg);
       }

@@ -6,7 +6,7 @@
   'use strict';
 
   const LEAGUE_ASSET_BASE = './assets/league/';
-  const LEAGUE_ASSET_VER = '?v=20261210_set48';
+  const LEAGUE_ASSET_VER = '?v=20261210_set49';
 
   const LEAGUE_TIERS = [
     { id: 0, name: '루키',         short: '루키',    group: 'ROOKIE',  asset: 'badge_01_rookie',    accent: '#4D7C0F', bg: '#F4FCE3', glow: 'rgba(101, 163, 13, 0.24)' },
@@ -764,8 +764,7 @@
       const r = Number(m.rank) || 1;
       const isMe = Boolean(m.isMe);
       const isDemote = (m.zone === 'DEMOTE');
-      const maskedSchool = maskLeagueSchoolInfo(m.schoolInfo, isMe);
-      const schoolTag = maskedSchool ? ` · ${safeEsc(maskedSchool)}` : '';
+      const schoolTag = '';
       const rClass = r === 1 ? 'r1' : (r === 2 ? 'r2' : (r === 3 ? 'r3' : ''));
 
       const rowAvatarEq = (isMe && typeof window.getMyEquippedAvatar === 'function')
@@ -832,7 +831,7 @@
     if (members.length > 0 && members.length < 12) {
       listHtml += `
         <div class="league-zone-divider promote">
-          <span>▲ 12위 이내 승급 (${members.length}/20명 합류 중)</span>
+          <span>▲ 상위 12명 승급 · ${members.length}/20명</span>
         </div>
       `;
     }

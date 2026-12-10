@@ -834,11 +834,11 @@
     skipBtn.style.display = 'none';
     if (unmuteBtn) unmuteBtn.style.display = 'none';
 
-    const stamp = Math.max(0, Math.min(4, gachaSession.dupStamp));
+    const stamp = Math.max(0, Math.min(9, gachaSession.dupStamp));
     const remGuar = Math.max(0, Number(gachaSession.remainingGuaranteeTickets) || 0);
     topPill.innerHTML = remGuar > 0
-      ? `확정 티켓 <strong style="color:#B45309;">${remGuar}장</strong> · 스탬프 <strong>${stamp}/5</strong> · 티켓 <strong>${gachaSession.remainingTickets}</strong>`
-      : `중복 스탬프 <strong>${stamp}/5</strong> · 남은 티켓 <strong>${gachaSession.remainingTickets}</strong>`;
+      ? `확정 티켓 <strong style="color:#B45309;">${remGuar}장</strong> · 스탬프 <strong>${stamp}/10</strong> · 티켓 <strong>${gachaSession.remainingTickets}</strong>`
+      : `중복 스탬프 <strong>${stamp}/10</strong> · 남은 티켓 <strong>${gachaSession.remainingTickets}</strong>`;
 
     const list = gachaSession.results;
     const isSingle = (list.length === 1);
@@ -929,7 +929,7 @@
         <div class="mv-extra-clean-card unlock">
           <div style="width:40px; height:40px; border-radius:12px; background:#FEF3C7; color:#B45309; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:900; flex-shrink:0;">★</div>
           <div style="flex:1; min-width:0; text-align:left;">
-            <div style="font-size:11px; font-weight:800; color:#B45309;">중복 5회 스탬프 달성!</div>
+            <div style="font-size:11px; font-weight:800; color:#B45309;">중복 10회 스탬프 달성!</div>
             <div style="font-size:13.5px; font-weight:800; color:#191F28; margin-top:2px;">미보유 확정 티켓 +${gachaSession.earnedGuaranteeTickets}장 활성화</div>
           </div>
           ${canJumpGuarantee ? `<button type="button" class="mv-unlock-equip-btn" style="background:#D97706;" onclick="window.MadeVocaGacha.useGuaranteeNow()">확정 소환</button>` : ''}
@@ -947,7 +947,7 @@
         <div class="mv-extra-clean-card">
           <div style="flex-shrink:0;">${thumb}</div>
           <div style="flex:1; min-width:0; text-align:left;">
-            <div style="font-size:11px; font-weight:800; color:var(--primary, #3B82A6);">중복 5회 보너스 · 미보유 확정</div>
+            <div style="font-size:11px; font-weight:800; color:var(--primary, #3B82A6);">중복 10회 보너스 · 미보유 확정</div>
             <div style="font-size:13.5px; font-weight:800; color:#191F28; margin-top:2px;">${esc(cTitle)} <span style="font-size:11.5px; color:#8B95A1; font-weight:700;">(${esc(tShort)} ${pCnt}/3)</span></div>
           </div>
           <button type="button" id="${btnId}" class="mv-unlock-equip-btn" onclick="window.MadeVocaGacha.equipDirectItem('${b.itemId}', '${btnId}', -1)">착용</button>

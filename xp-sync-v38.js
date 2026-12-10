@@ -181,6 +181,9 @@
   function patchLevelAndFreezeCalculations() {
     window.getMyTotalXp = function () {
       let xp = Math.max(0, Number(typeof myUser !== 'undefined' && myUser && myUser.bonusXp ? myUser.bonusXp : 0));
+      if (typeof window.getUnpersistedAchievementXp === 'function') {
+        xp += Math.max(0, Number(window.getUnpersistedAchievementXp()) || 0);
+      }
       if (typeof myWords !== 'undefined' && Array.isArray(myWords)) {
         for (let i = 0; i < myWords.length; i++) {
           const w = myWords[i];

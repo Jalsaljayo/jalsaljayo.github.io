@@ -1918,3 +1918,206 @@ html, body {
   background: linear-gradient(135deg, #2C6786 0%, #3B82A6 100%) !important;
   box-shadow: 0 6px 18px rgba(44, 103, 134, 0.26) !important;
 }
+
+/* --------------------------------------------------------------------------
+   [v51] 내 정보 요약 · [내 정보 관리] 분리 칸 · 이름 1회 변경 안내 UI
+   -------------------------------------------------------------------------- */
+.mv-profile-hero-card {
+  padding: 16px 18px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.mv-prof-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.mv-prof-mini-avatar {
+  width: 52px;
+  height: 54px;
+  border-radius: 16px;
+  background: var(--bg-app);
+  overflow: hidden;
+  flex-shrink: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mv-prof-mini-avatar .mv-avatar-svg {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+.mv-prof-hero-meta {
+  flex: 1;
+  min-width: 0;
+}
+.mv-prof-hero-name {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mv-prof-hero-account {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-sub);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mv-prof-manage-entry-btn {
+  width: 100%;
+  border: none;
+  background: var(--bg-app);
+  border-radius: 15px;
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+.mv-prof-manage-entry-btn:active {
+  transform: scale(0.985);
+  background: var(--surface-hover);
+}
+.mv-pme-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.mv-pme-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.mv-pme-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+  min-width: 0;
+}
+.mv-pme-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+.mv-pme-sub {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-sub);
+}
+.mv-pme-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.mv-pme-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8.5px;
+  border-radius: 99px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+.mv-pme-badge.locked {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+.mv-pme-chevron {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+/* 내 정보 관리 시트 & 회원가입 1회 변경 안내 콜아웃 */
+.mv-manage-info-box {
+  background: var(--bg-app);
+  border-radius: 14px;
+  padding: 11px 13px;
+  margin-bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.mv-manage-info-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-sub);
+  flex-shrink: 0;
+}
+.mv-manage-name-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 7px;
+}
+.mv-name-quota-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2.5px 9px;
+  border-radius: 99px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+.mv-name-quota-pill.locked {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+#editUserName:disabled {
+  opacity: 0.72;
+  color: var(--text-sub) !important;
+  cursor: not-allowed;
+}
+.mv-name-once-hint {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #B45309;
+  background: #FFFBEB;
+  border-radius: 11px;
+  padding: 9px 12px;
+}
+.mv-name-once-hint.locked {
+  color: var(--text-sub);
+  background: var(--surface-muted);
+}
+
+.mv-signup-once-callout {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #FFFBEB;
+  color: #92400E;
+  padding: 8.5px 11px;
+  border-radius: 11px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  margin-bottom: 12px;
+}
+.mv-soc-badge {
+  font-size: 10px;
+  font-weight: 800;
+  background: #FEF3C7;
+  color: #B45309;
+  padding: 2px 6.5px;
+  border-radius: 99px;
+  flex-shrink: 0;
+}

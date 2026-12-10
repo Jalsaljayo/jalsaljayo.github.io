@@ -136,23 +136,8 @@
     }
 
     const cards = profPane.querySelectorAll('.profile-box-card');
-    if (cards[0]) {
-      const labels = cards[0].querySelectorAll('label');
-      if (labels[0]) { labels[0].className = 'mv-field-label'; labels[0].innerText = '이름'; }
-      if (labels[1]) { labels[1].className = 'mv-field-label'; labels[1].innerText = '학교 · 학번 (선택)'; }
-
-      const emailEl = document.getElementById('profAccountEmail');
-      if (emailEl) {
-        emailEl.className = 'mv-account-chip';
-        if (emailEl.previousElementSibling) emailEl.previousElementSibling.style.display = 'none';
-      }
-
-      const inpName = document.getElementById('editUserName');
-      if (inpName) inpName.placeholder = '이름 또는 닉네임';
-      const inpSchool = document.getElementById('editSchoolInfo');
-      if (inpSchool) inpSchool.placeholder = '예: 서천고 30101';
-      const saveBtn = document.getElementById('btnSaveMyProfile');
-      if (saveBtn) saveBtn.innerText = '저장';
+    if (typeof window.syncMyInfoManageUI === 'function') {
+      window.syncMyInfoManageUI();
     }
 
     if (cards[1]) {
@@ -207,7 +192,7 @@
           <span>·</span>
           <button type="button" onclick="openLegalModal('PRIVACY')">개인정보처리방침</button>
         </div>
-        <div>국립국어원 『표준국어대사전』(공공누리 제1유형) 활용 · 문맥 뜻·고전시가 풀이·피드백은 생성형 AI(Gemini) 자동 생성 결과로 오차가 있을 수 있습니다.</div>
+        <div>표준국어대사전(공공누리 1유형) · 생성형 AI(Gemini) 자동 분석</div>
       `;
 
       profPane.appendChild(settingsGroup);
@@ -444,18 +429,18 @@
             <div style="font-size:17px; font-weight:800;">고전시가 촬영 팁</div>
             <button type="button" onclick="document.getElementById('mvPoemTipModal').classList.remove('open')" style="background:none; border:none; font-size:20px; color:var(--text-sub); cursor:pointer;">✕</button>
           </div>
-          <div style="display:flex; flex-direction:column; gap:10px; font-size:13.5px; color:var(--text-main); line-height:1.55; margin-bottom:16px;">
-            <div style="background:var(--surface-muted); padding:12px 14px; border-radius:14px;">
-              <strong>1. 필요한 구절만 문지르기</strong><br>
-              <span style="font-size:12.5px; color:var(--text-sub);">지문 전체 대신 해석이 막히는 시어나 구절만 손가락으로 문질러 밝히면 더 정확하게 분석합니다.</span>
+          <div style="display:flex; flex-direction:column; gap:8px; font-size:13px; color:var(--text-main); margin-bottom:16px;">
+            <div style="background:var(--surface-muted); padding:11px 13px; border-radius:13px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+              <strong>막히는 시어만 문지르기</strong>
+              <span style="font-size:12px; color:var(--text-sub);">부분 선택 시 정확도 향상</span>
             </div>
-            <div style="background:var(--surface-muted); padding:12px 14px; border-radius:14px;">
-              <strong>2. 사진 위를 꾹 눌러 화면 이동</strong><br>
-              <span style="font-size:12.5px; color:var(--text-sub);">긴 사진에서 아래로 내려가고 싶을 땐 사진 위를 약 0.3초 꾹 누른 채 위아래로 움직이면 칠해지지 않고 화면이 스크롤됩니다.</span>
+            <div style="background:var(--surface-muted); padding:11px 13px; border-radius:13px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+              <strong>0.3초 꾹 눌러 위아래 이동</strong>
+              <span style="font-size:12px; color:var(--text-sub);">칠해지지 않고 화면 스크롤</span>
             </div>
-            <div style="background:var(--surface-muted); padding:12px 14px; border-radius:14px;">
-              <strong>3. 선명하게 촬영하기</strong><br>
-              <span style="font-size:12.5px; color:var(--text-sub);">밝은 곳에서 지문과 수평을 맞춰 초점이 잡힌 뒤 촬영하면 작은 고어 표기도 정확히 인식합니다.</span>
+            <div style="background:var(--surface-muted); padding:11px 13px; border-radius:13px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+              <strong>수평 · 초점 맞춰 촬영</strong>
+              <span style="font-size:12px; color:var(--text-sub);">작은 옛한글·어미까지 인식</span>
             </div>
           </div>
           <button type="button" class="action-btn btn-primary" onclick="document.getElementById('mvPoemTipModal').classList.remove('open')">확인</button>
@@ -775,7 +760,7 @@
             <div style="font-size:17px; font-weight:800;">스트릭 프리즈 (방어권)</div>
             <button type="button" onclick="document.getElementById('mvFreezeSheetModal').classList.remove('open')" style="background:none; border:none; font-size:20px; color:var(--text-sub); cursor:pointer;">✕</button>
           </div>
-          <div style="font-size:12.5px; color:var(--text-sub); margin-bottom:14px;">하루 결석 시 자동 소모되어 연속 학습 기록을 보호합니다 (최대 2개).</div>
+          <div style="font-size:12.5px; color:var(--text-sub); margin-bottom:14px;">결석 시 자동 발동해 연속 기록을 지킵니다 (최대 2개).</div>
           <div class="mv-sheet-card-host" id="mvFreezeCardHost"></div>
           <button type="button" class="action-btn" style="background:var(--surface-muted); color:var(--text-main);" onclick="document.getElementById('mvFreezeSheetModal').classList.remove('open')">닫기</button>
         </div>
@@ -803,7 +788,7 @@
             <div style="font-size:17px; font-weight:800;">오늘의 목표</div>
             <button type="button" onclick="document.getElementById('mvQuestSheetModal').classList.remove('open')" style="background:none; border:none; font-size:20px; color:var(--text-sub); cursor:pointer;">✕</button>
           </div>
-          <div style="font-size:12.5px; color:var(--text-sub); margin-bottom:14px;">오늘 4단계 문장 완성 단어 3개를 달성하면 연속 보너스를 드려요.</div>
+          <div style="font-size:12.5px; color:var(--text-sub); margin-bottom:14px;">4단계 단어 3개 완성 시 연속 학습 보너스 지급</div>
           <div class="mv-sheet-card-host" id="mvQuestCardHost"></div>
           <button type="button" class="action-btn" style="background:var(--surface-muted); color:var(--text-main);" onclick="document.getElementById('mvQuestSheetModal').classList.remove('open')">닫기</button>
         </div>
