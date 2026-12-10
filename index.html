@@ -86,12 +86,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v58') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v59') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261210_set56', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261210_set57', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -845,8 +845,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261210_set56">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set56">
+  <link rel="stylesheet" href="./theme.css?v=20261210_set57">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set57">
 </head>
 <body>
 
@@ -861,14 +861,15 @@
 
   <div class="app-container">
 
-    <!-- 화면 1: 로그인 화면 -->
+    <!-- 화면 1: 메이드보카 공식 홈 소개 & 빠른 시작 화면 (비로그인 방문자 및 Google 브랜딩 검증 완벽 대응) -->
     <section id="screen-login" class="screen active">
-      <div class="mv-login-brand-hero">
-        <div class="brand-logo-box" style="padding:0; overflow:hidden;">
-          <img src="./icon-192.png" alt="메이드보카 모찌" style="width:100%; height:100%; object-fit:cover; display:block;" />
-        </div>
-        <h1 class="mv-login-wordmark-h1" style="margin:0; line-height:0; display:flex; justify-content:center;">
-          <svg width="218" height="68" viewBox="0 0 600 188" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="메이드보카 MADE VOCA">
+      <div class="mv-home-first-fold">
+        <div class="mv-login-brand-hero">
+          <div class="brand-logo-box" style="padding:0; overflow:hidden;">
+            <img src="./icon-192.png" alt="메이드보카 공식 로고" style="width:100%; height:100%; object-fit:cover; display:block;" />
+          </div>
+          <div class="mv-login-wordmark-h1" style="margin:0; line-height:0; display:flex; justify-content:center;" aria-hidden="true">
+            <svg width="204" height="64" viewBox="0 0 600 188" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="mvWmBlueLogin" x1="0" y1="24" x2="0" y2="124" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#4891B7"/>
@@ -884,32 +885,87 @@
   <path d="M571 1.50 C573.20 15.20 576.80 18.80 590.50 21 C576.80 23.20 573.20 26.80 571 40.50 C568.80 26.80 565.20 23.20 551.50 21 C565.20 18.80 568.80 15.20 571 1.50 Z" fill="url(#mvWmGoldLogin)"/>
   <path d="M167 174 L167 151 L178 165.50 L189 151 L189 174 M202 174 L211 151 L220 174 M205 166.50 L217 166.50 M233 151 L240.50 151 C247.50 151 251 155.50 251 162.50 C251 169.50 247.50 174 240.50 174 L233 174 Z M278 151 L263 151 L263 174 L278 174 M263 162.50 L275.50 162.50 M302 151 L311 174 L320 151 M342.50 150.90 C347.91 150.90 352.30 156.09 352.30 162.50 C352.30 168.91 347.91 174.10 342.50 174.10 C337.09 174.10 332.70 168.91 332.70 162.50 C332.70 156.09 337.09 150.90 342.50 150.90 Z M382 155.20 C379.50 151.80 376.50 150.80 373 150.80 C367 150.80 363.50 155.80 363.50 162.50 C363.50 169.20 367 174.20 373 174.20 C376.50 174.20 379.50 173.20 382 169.80 M395 174 L404 151 L413 174 M398 166.50 L410 166.50" stroke="#3B82A6" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
-        </h1>
+          </div>
+          <h1 class="mv-home-title-text">메이드보카 · 국어 문해력 4단계 단어장</h1>
+          <p class="mv-home-purpose-lead">
+            문맥 속 진짜 어휘 의미 분석부터 고전시가 AI 부분 해독까지,<br>
+            수능·내신 국어 어휘력을 스스로 완성하는 학습 웹앱입니다.
+          </p>
+        </div>
+
+        <!-- 로그인 없이 즉시 확인하는 메이드보카 3대 핵심 기능 요약 카드 -->
+        <div class="mv-home-feature-card" aria-label="메이드보카 핵심 기능 소개">
+          <div class="mv-hfc-row">
+            <span class="mv-hfc-badge">단어장</span>
+            <div class="mv-hfc-texts">
+              <strong>문맥 기반 4단계 국어 어휘 학습</strong>
+              <span>표준국어대사전 · AI 문맥 풀이 · 유의어·반의어 · 예문 작문</span>
+            </div>
+          </div>
+          <div class="mv-hfc-row">
+            <span class="mv-hfc-badge">고전시가</span>
+            <div class="mv-hfc-texts">
+              <strong>파파고식 고전시가 AI 부분 해독</strong>
+              <span>모르는 고어 구절만 문질러 현대어 직역과 핵심 시어 즉시 확인</span>
+            </div>
+          </div>
+          <div class="mv-hfc-row">
+            <span class="mv-hfc-badge">실전복습</span>
+            <div class="mv-hfc-texts">
+              <strong>맞춤 복습 퀴즈 · 오답노트 · 주간 리그</strong>
+              <span>내 단어장 기반 실전 문제 풀이와 기기 간 실시간 학습 동기화</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="social-btn-group">
+          <button type="button" id="btnGoogleOAuth" class="social-login-btn google-btn" onclick="signInWithRealOAuth('google')">
+            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+            </svg>
+            <span id="googleBtnText">Google로 시작하기</span>
+          </button>
+
+          <button type="button" id="btnNaverOAuth" class="social-login-btn naver-btn" onclick="startNaverOAuthLogin()">
+            <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
+              <path fill="#FFFFFF" d="M13.56 10.7 6.17 0H0v20h6.44V9.3L13.83 20H20V0h-6.44v10.7Z"/>
+            </svg>
+            <span id="naverBtnText">네이버로 시작하기</span>
+          </button>
+
+          <nav class="mv-login-links" aria-label="서비스 안내 및 약관 링크">
+            <a class="btn-link-sm" href="https://madevoca.com/about.html">서비스 상세 소개</a>
+            <span>·</span>
+            <a class="btn-link-sm" href="https://madevoca.com/privacy.html#terms">이용약관</a>
+            <span>·</span>
+            <a class="btn-link-sm" href="https://madevoca.com/privacy.html">개인정보처리방침</a>
+          </nav>
+        </div>
       </div>
 
-      <div class="social-btn-group">
-        <button type="button" id="btnGoogleOAuth" class="social-login-btn google-btn" onclick="signInWithRealOAuth('google')">
-          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-          </svg>
-          <span id="googleBtnText">Google로 시작하기</span>
-        </button>
-
-        <button type="button" id="btnNaverOAuth" class="social-login-btn naver-btn" onclick="startNaverOAuthLogin()">
-          <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
-            <path fill="#FFFFFF" d="M13.56 10.7 6.17 0H0v20h6.44V9.3L13.83 20H20V0h-6.44v10.7Z"/>
-          </svg>
-          <span id="naverBtnText">네이버로 시작하기</span>
-        </button>
-
-        <div class="mv-login-links">
-          <button type="button" class="btn-link-sm" onclick="openLegalModal('TERMS')">이용약관</button>
-          <span>·</span>
-          <button type="button" class="btn-link-sm" onclick="openLegalModal('PRIVACY')">개인정보처리방침</button>
-        </div>
+      <!-- 하단 스크롤 영역: 비로그인 방문자 및 심사 검수용 상세 서비스 목적·데이터 보호 고지 -->
+      <div class="mv-home-public-details">
+        <article class="mv-hpd-card">
+          <h2>메이드보카 (MadeVoca) 서비스 목적</h2>
+          <p>
+            메이드보카는 고등·수능·내신 국어 학습자가 지문에서 모르는 어휘를 발견했을 때 사전적 정의만 외우고 잊어버리는 한계를 해결하기 위해 설계되었습니다.
+            단어가 쓰인 원래 문맥 속 의미를 파악하고 유의어·반의어 확장 및 직접 문장 작문까지 4단계로 학습하며, 고전시가 원문의 난해한 구절을 부분 선택해 현대어 풀이를 즉시 확인할 수 있습니다.
+          </p>
+        </article>
+        <article class="mv-hpd-card">
+          <h2>계정 연동 및 개인정보 보호 안내</h2>
+          <p>
+            Google 또는 네이버 로그인 시 제공되는 기본 프로필(이메일 주소, 이름)은 오직 이용자 계정 식별 및 스마트폰·태블릿·PC 간 개인 단어장·학습 진도 동기화 목적으로만 사용되며 제3자에게 판매하거나 광고 타겟팅에 공유하지 않습니다.
+          </p>
+          <div class="mv-hpd-footer-links">
+            <a href="https://madevoca.com/about.html">공식 소개 페이지</a>
+            <a href="https://madevoca.com/privacy.html">개인정보처리방침 (Privacy Policy)</a>
+            <a href="https://madevoca.com/delete-account.html">계정 및 데이터 삭제</a>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -8659,15 +8715,15 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261210_set56"></script>
-  <script src="./avatar-25d-studio.js?v=20261210_set56"></script>
-  <script src="./avatar-gacha.js?v=20261210_set56"></script>
-  <script src="./league.js?v=20261210_set56"></script>
-  <script src="./ui-minimal.js?v=20261210_set56"></script>
-  <script src="./avatar-ui.js?v=20261210_set56"></script>
-  <script src="./achievements.js?v=20261210_set56"></script>
-  <script src="./friends.js?v=20261210_set56"></script>
-  <script src="./tutorial.js?v=20261210_set56"></script>
+  <script src="./avatar-parts.js?v=20261210_set57"></script>
+  <script src="./avatar-25d-studio.js?v=20261210_set57"></script>
+  <script src="./avatar-gacha.js?v=20261210_set57"></script>
+  <script src="./league.js?v=20261210_set57"></script>
+  <script src="./ui-minimal.js?v=20261210_set57"></script>
+  <script src="./avatar-ui.js?v=20261210_set57"></script>
+  <script src="./achievements.js?v=20261210_set57"></script>
+  <script src="./friends.js?v=20261210_set57"></script>
+  <script src="./tutorial.js?v=20261210_set57"></script>
 
   <script>
     // =========================================================================
@@ -10045,6 +10101,6 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261210_set56"></script>
+  <script src="./xp-sync-v38.js?v=20261210_set57"></script>
 </body>
 </html>

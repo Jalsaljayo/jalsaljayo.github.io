@@ -45,7 +45,7 @@
       <p>안정적인 클라우드 동기화, 소셜 로그인, AI 어휘 분석 및 보상형 광고 제공을 위해 아래와 같이 클라우드 및 API 인프라를 이용합니다.</p>
       <ul>
         <li><strong>Supabase Inc. (미국/싱가포르 리전):</strong> 회원 인증 및 단어장 데이터베이스 암호화 보관 (전송 시 TLS 암호화 적용, 회원 탈퇴 시 즉시 영구 파기)</li>
-        <li><strong>Google LLC (Google Gemini API / Google AdMob):</strong> 입력 문장 및 문질러 선택한 구절의 실시간 문맥·고전시가 AI 분석 후 즉시 반환, 앱·웹 보상형 광고 제공</li>
+        <li><strong>Google LLC (Google OAuth / Google Gemini API / Google AdMob):</strong> 이용자가 Google 로그인을 선택한 경우 계정 식별 및 기기 간 단어장 동기화를 위한 기본 프로필(이메일, 이름) 인증 연동, 입력 문장 및 고전시가 구절의 실시간 AI 분석, 보상형 광고 제공. Google 로그인으로 제공받은 사용자 데이터는 계정 식별 및 학습 데이터 동기화 외 목적으로 사용하거나 제3자에게 판매·양도하지 않으며 Google API Services User Data Policy를 준수합니다.</li>
         <li><strong>네이버(주) (Naver Login OAuth):</strong> 이용자가 네이버 로그인을 선택한 경우 계정 식별을 위한 이메일 인증 연동</li>
       </ul>
 
@@ -72,10 +72,23 @@
         <li><strong>문의 이메일:</strong> joyongayo@gmail.com</li>
       </ul>
 
-      <div style="margin-top:22px;">
-        <a class="btn" href="./index.html">메이드보카 앱으로 이동</a>
-        <a class="btn danger" href="./delete-account.html">계정 및 데이터 삭제 페이지</a>
+      <div style="margin-top:22px; display:flex; flex-wrap:wrap; gap:8px;">
+        <a class="btn" href="https://madevoca.com/">메이드보카 홈으로 이동</a>
+        <a class="btn" style="background:#EEF5F9; color:#2C6786;" href="https://madevoca.com/about.html">서비스 공식 소개</a>
+        <a class="btn danger" href="https://madevoca.com/delete-account.html">계정 및 데이터 삭제 페이지</a>
       </div>
+    </div>
+
+    <div class="card" id="terms">
+      <span class="badge">메이드보카 (MadeVoca) 서비스 약관</span>
+      <h2 style="margin-top:0; font-size:20px; color:var(--text);">서비스 이용약관 (Terms of Service)</h2>
+      <p>본 약관은 <strong>메이드보카(MadeVoca, https://madevoca.com)</strong>가 제공하는 국어 문해력 어휘 학습, 고전시가 AI 부분 해독 및 실전 복습 퀴즈 서비스의 이용 조건과 절차를 규정합니다.</p>
+      <ul>
+        <li><strong>서비스 목적:</strong> 메이드보카는 학습자가 국어 어휘의 문맥적 의미와 유의어·반의어를 스스로 학습하고 고전시가 원문을 현대어로 이해할 수 있도록 돕는 교육용 웹·모바일 애플리케이션입니다.</li>
+        <li><strong>계정 관리 및 닉네임 정책:</strong> 회원은 본인 소유의 Google 또는 네이버 계정을 통해 가입할 수 있으며, 건전한 주간 리그 운영을 위해 가입 후 이름(닉네임) 변경은 계정당 1회로 제한됩니다.</li>
+        <li><strong>이용자 의무 및 저작권:</strong> 고전시가 촬영·해독 기능은 개인 학습 보조 목적으로만 사용해야 하며, 타인의 저작물을 무단 배포하거나 비정상적인 자동화 요청으로 서비스 운영을 방해해서는 안 됩니다.</li>
+        <li><strong>계약 해지 및 데이터 삭제:</strong> 회원은 언제든지 앱 내 [내 정보 → 회원 탈퇴] 또는 웹 계정 삭제 페이지를 통해 이용 계약을 해지하고 모든 학습 데이터를 즉시 삭제할 수 있습니다.</li>
+      </ul>
     </div>
   </div>
 </body>

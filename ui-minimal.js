@@ -38,13 +38,15 @@
     if (socialGroup && !socialGroup.dataset.mvSimplified) {
       socialGroup.dataset.mvSimplified = '1';
       const noteDiv = socialGroup.lastElementChild;
-      if (noteDiv && noteDiv.querySelector('.btn-link-sm')) {
+      if (noteDiv && noteDiv.querySelector('.btn-link-sm') && !noteDiv.querySelector('a[href*="privacy.html"]')) {
         noteDiv.className = 'mv-login-links';
         noteDiv.removeAttribute('style');
         noteDiv.innerHTML = `
-          <button type="button" class="btn-link-sm" onclick="openLegalModal('TERMS')">이용약관</button>
+          <a class="btn-link-sm" href="https://madevoca.com/about.html">서비스 상세 소개</a>
           <span>·</span>
-          <button type="button" class="btn-link-sm" onclick="openLegalModal('PRIVACY')">개인정보처리방침</button>
+          <a class="btn-link-sm" href="https://madevoca.com/privacy.html#terms">이용약관</a>
+          <span>·</span>
+          <a class="btn-link-sm" href="https://madevoca.com/privacy.html">개인정보처리방침</a>
         `;
       }
     }

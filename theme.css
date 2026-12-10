@@ -3387,3 +3387,127 @@ html, body {
   color: var(--text-sub, #6B7684);
   box-shadow: var(--shadow-card);
 }
+
+/* --------------------------------------------------------------------------
+   [v59] 메이드보카 공식 홈 소개 & 빠른 시작 화면 (Google 브랜딩 인증 완벽 대응 · 웜 미니멀)
+   -------------------------------------------------------------------------- */
+#screen-login {
+  height: auto !important;
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+  overflow-y: visible !important;
+  justify-content: flex-start !important;
+  padding: calc(28px + env(safe-area-inset-top, 0px)) 22px calc(38px + var(--safe-bottom)) !important;
+  gap: 22px;
+}
+.mv-home-first-fold {
+  width: 100%;
+  min-height: calc(100dvh - 76px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+}
+.mv-home-title-text {
+  margin: 8px 0 4px;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--primary-dark, #2C6786);
+  letter-spacing: -0.02em;
+}
+.mv-home-purpose-lead {
+  margin: 0;
+  font-size: 12.8px;
+  font-weight: 500;
+  color: var(--text-sub, #6B7684);
+  line-height: 1.52;
+  word-break: keep-all;
+}
+.mv-home-feature-card {
+  width: 100%;
+  background: var(--surface, #FFFFFF);
+  border-radius: 20px;
+  box-shadow: var(--shadow-card, 0 4px 20px rgba(25, 31, 40, 0.035));
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  text-align: left;
+}
+.mv-hfc-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.mv-hfc-badge {
+  flex-shrink: 0;
+  background: var(--primary-soft, #EEF5F9);
+  color: var(--primary-dark, #2C6786);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3.5px 8.5px;
+  border-radius: 8px;
+  margin-top: 1px;
+}
+.mv-hfc-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+  min-width: 0;
+}
+.mv-hfc-texts strong {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-main, #191F28);
+  line-height: 1.35;
+}
+.mv-hfc-texts span {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-sub, #6B7684);
+  line-height: 1.4;
+}
+.mv-login-links a.btn-link-sm {
+  text-decoration: underline !important;
+  text-underline-offset: 2.5px;
+}
+.mv-home-public-details {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+  padding-top: 8px;
+  border-top: 1px solid rgba(25, 31, 40, 0.06);
+}
+.mv-hpd-card {
+  background: var(--surface, #FFFFFF);
+  border-radius: 18px;
+  box-shadow: var(--shadow-card, 0 4px 20px rgba(25, 31, 40, 0.035));
+  padding: 16px 16px;
+}
+.mv-hpd-card h2 {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-main, #191F28);
+}
+.mv-hpd-card p {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-sub, #6B7684);
+  line-height: 1.58;
+}
+.mv-hpd-footer-links {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.mv-hpd-footer-links a {
+  color: var(--primary-dark, #2C6786);
+  text-decoration: underline;
+}

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>메이드보카 (MadeVoca) 공식 소개 - 국어 문해력 4단계 단어장 & 고전시가 AI 해독</title>
+  <meta name="description" content="메이드보카(MadeVoca)는 문맥 속 진짜 어휘 의미 분석부터 파파고식 고전시가 AI 부분 해독, 맞춤 복습 퀴즈까지 제공하는 수능·내신 국어 문해력 학습 서비스입니다.">
+  <link rel="canonical" href="https://madevoca.com/about.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="메이드보카">
+  <meta property="og:title" content="메이드보카 (MadeVoca) - 국어 문해력 4단계 단어장">
+  <meta property="og:description" content="문맥 속 진짜 의미부터 파파고식 고전시가 AI 부분 해독까지, 스스로 완성하는 국어 문해력 학습 웹앱">
+  <meta property="og:url" content="https://madevoca.com/about.html">
+  <meta property="og:image" content="https://madevoca.com/icon-512.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    :root {
+      --bg: #FAF9F6;
+      --surface: #FFFFFF;
+      --surface-muted: #F3F1EC;
+      --primary: #3B82A6;
+      --primary-dark: #2C6786;
+      --primary-soft: #EEF5F9;
+      --text-main: #191F28;
+      --text-sub: #4E5968;
+      --text-muted: #8B95A1;
+      --shadow-card: 0 4px 22px rgba(25, 31, 40, 0.04);
+    }
+    * { box-sizing: border-box; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased; }
+    body { margin: 0; background: var(--bg); color: var(--text-main); line-height: 1.65; letter-spacing: -0.02em; }
+    a { color: var(--primary-dark); text-decoration: none; }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(250, 249, 246, 0.9); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      padding: 14px 20px;
+    }
+    .topbar-inner {
+      max-width: 780px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand-link { display: inline-flex; align-items: center; gap: 10px; color: var(--text-main); font-weight: 800; font-size: 16px; }
+    .brand-link img { width: 34px; height: 34px; border-radius: 11px; box-shadow: 0 4px 12px rgba(59, 130, 166, 0.16); }
+    .nav-links { display: flex; align-items: center; gap: 14px; font-size: 13px; font-weight: 700; }
+    .nav-links a { color: var(--text-sub); }
+    .nav-cta {
+      background: var(--primary); color: #FFFFFF !important;
+      padding: 8px 15px; border-radius: 11px; font-size: 13px; font-weight: 800;
+    }
+    .container { max-width: 780px; margin: 0 auto; padding: 28px 20px 64px; }
+    .hero-card {
+      background: var(--surface); border-radius: 26px; box-shadow: var(--shadow-card);
+      padding: 36px 28px; text-align: center; margin-bottom: 20px;
+    }
+    .hero-logo {
+      width: 76px; height: 76px; border-radius: 24px; margin: 0 auto 14px; display: block;
+      box-shadow: 0 10px 28px rgba(59, 130, 166, 0.16);
+    }
+    .eyebrow {
+      display: inline-block; background: var(--primary-soft); color: var(--primary-dark);
+      font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 99px; margin-bottom: 12px;
+    }
+    h1 { font-size: 28px; font-weight: 800; margin: 0 0 10px; line-height: 1.3; color: var(--text-main); }
+    .hero-desc { font-size: 15.5px; color: var(--text-sub); max-width: 560px; margin: 0 auto 22px; }
+    .cta-row { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--primary); color: #FFFFFF; font-size: 15px; font-weight: 800;
+      padding: 14px 24px; border-radius: 15px; box-shadow: 0 6px 18px rgba(59, 130, 166, 0.22);
+    }
+    .btn-secondary {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--surface-muted); color: var(--text-main); font-size: 14.5px; font-weight: 700;
+      padding: 14px 20px; border-radius: 15px;
+    }
+    .section-title { font-size: 19px; font-weight: 800; margin: 30px 0 12px; padding: 0 4px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--surface); border-radius: 20px; box-shadow: var(--shadow-card);
+      padding: 22px 20px;
+    }
+    .step-pill {
+      display: inline-block; background: var(--primary-soft); color: var(--primary-dark);
+      font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 8px; margin-bottom: 8px;
+    }
+    .card h2, .card h3 { font-size: 16px; font-weight: 800; margin: 0 0 6px; color: var(--text-main); }
+    .card p { font-size: 13.5px; color: var(--text-sub); margin: 0; line-height: 1.6; }
+    .step-list { display: flex; flex-direction: column; gap: 10px; }
+    .step-item {
+      background: var(--bg); border-radius: 14px; padding: 13px 15px;
+      display: flex; align-items: flex-start; gap: 11px;
+    }
+    .step-num {
+      width: 24px; height: 24px; border-radius: 8px; background: var(--primary); color: #FFFFFF;
+      font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
+    }
+    .policy-box {
+      background: var(--surface); border-radius: 20px; box-shadow: var(--shadow-card);
+      padding: 22px 20px; margin-top: 16px;
+    }
+    .policy-box ul { margin: 8px 0 0; padding-left: 18px; color: var(--text-sub); font-size: 13.5px; }
+    .policy-box li { margin-bottom: 6px; }
+    footer {
+      margin-top: 34px; padding-top: 20px; border-top: 1px solid rgba(25, 31, 40, 0.08);
+      display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; color: var(--text-muted);
+    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 14px; font-weight: 700; }
+    .footer-links a { color: var(--text-sub); text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-link" href="https://madevoca.com/">
+        <img src="./icon-192.png" alt="메이드보카 로고">
+        <span>메이드보카 (MadeVoca)</span>
+      </a>
+      <nav class="nav-links" aria-label="주요 메뉴">
+        <a href="https://madevoca.com/privacy.html">개인정보처리방침</a>
+        <a href="https://madevoca.com/privacy.html#terms">이용약관</a>
+        <a class="nav-cta" href="https://madevoca.com/">웹앱 실행</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-card">
+      <img class="hero-logo" src="./icon-192.png" alt="메이드보카 마스코트 모찌">
+      <span class="eyebrow">수능 · 내신 국어 문해력 학습 플랫폼</span>
+      <h1>메이드보카 (MadeVoca)</h1>
+      <p class="hero-desc">
+        메이드보카는 국어 비문학·문학 지문에서 마주친 낯선 어휘의 <strong>문맥 속 정확한 의미</strong>를 찾고,
+        <strong>고전시가 원문을 파파고처럼 부분 해독</strong>하며, 나만의 예문 작성과 복습 퀴즈로 어휘력을 완성하는 국어 문해력 단어장 서비스입니다.
+      </p>
+      <div class="cta-row">
+        <a class="btn-primary" href="https://madevoca.com/">메이드보카 학습 시작하기</a>
+        <a class="btn-secondary" href="https://madevoca.com/privacy.html">개인정보처리방침 보기</a>
+      </div>
+    </section>
+
+    <h2 class="section-title">메이드보카의 핵심 기능 및 서비스 목적</h2>
+    <section class="grid">
+      <article class="card">
+        <span class="step-pill">핵심 기능 01</span>
+        <h3>문맥 기반 4단계 국어 단어장</h3>
+        <p>단순 암기식 사전 뜻풀이를 넘어 국립국어원 표준국어대사전과 AI 문맥 분석을 결합해 지문 속 진짜 의미, 유의어·반의어, 직접 문장 만들기까지 4단계로 어휘를 체화합니다.</p>
+      </article>
+      <article class="card">
+        <span class="step-pill">핵심 기능 02</span>
+        <h3>파파고식 고전시가 AI 부분 해독</h3>
+        <p>고전시가 지문을 촬영하거나 불러온 뒤 해석이 막히는 고어·한자어 구절만 손가락으로 문질러 선택하면, 현대어 직역과 핵심 시어 풀이를 즉시 확인하고 단어장에 바로 저장할 수 있습니다.</p>
+      </article>
+      <article class="card">
+        <span class="step-pill">핵심 기능 03</span>
+        <h3>맞춤 실전 퀴즈 · 오답노트 · 주간 리그</h3>
+        <p>내가 직접 모은 단어와 그룹을 기반으로 객관식·문맥 빈칸 퀴즈와 오답 복습을 제공하며, 연속 학습(스트릭)과 주간 리그, 캐릭터 도감으로 꾸준한 국어 학습 습관을 돕습니다.</p>
+      </article>
+    </section>
+
+    <h2 class="section-title">스스로 완성하는 4단계 어휘 학습 과정</h2>
+    <section class="card">
+      <div class="step-list">
+        <div class="step-item">
+          <span class="step-num">1</span>
+          <div><strong>출처 문장 및 어휘 등록:</strong> 독서·문학 지문에서 모르는 어휘와 함께 쓰인 문장을 기록해 문맥을 보존합니다.</div>
+        </div>
+        <div class="step-item">
+          <span class="step-num">2</span>
+          <div><strong>문맥 속 의미 추론 및 사전 대조:</strong> 표준국어대사전 정의와 AI 문맥 풀이를 통해 해당 문장에서 쓰인 정확한 의미를 파악합니다.</div>
+        </div>
+        <div class="step-item">
+          <span class="step-num">3</span>
+          <div><strong>유의어 · 반의어 어휘망 확장:</strong> 함께 출제되는 유의어와 반의어를 연결해 어휘 인출력을 넓힙니다.</div>
+        </div>
+        <div class="step-item">
+          <span class="step-num">4</span>
+          <div><strong>나만의 예문 작성 및 AI 피드백:</strong> 배운 단어로 직접 짧은 문장을 짓고 자연스러운 쓰임새 피드백을 받아 완전한 내 어휘로 마스터합니다.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="policy-box">
+      <h2 style="font-size:16.5px; font-weight:800; margin:0 0 6px;">계정 연동 및 개인정보 보호 안내 (Google User Data Transparency)</h2>
+      <p style="font-size:13.5px; color:var(--text-sub); margin:0;">
+        메이드보카(MadeVoca)는 이용자의 개인정보와 학습 데이터를 투명하고 안전하게 보호합니다.
+      </p>
+      <ul>
+        <li><strong>Google 로그인 데이터 이용 목적:</strong> Google 계정 로그인 시 요청하는 기본 프로필 정보(이메일 주소, 이름)는 오직 <strong>이용자 본인 식별</strong> 및 <strong>스마트폰·태블릿·PC 간 개인 단어장·학습 진도 동기화</strong> 목적으로만 사용됩니다.</li>
+        <li><strong>제3자 판매·공유 금지:</strong> 수집된 Google 계정 정보는 제3자에게 판매되거나 외부 광고 타겟팅 목적으로 절대 공유되지 않으며, Google API 서비스 사용자 데이터 정책(Limited Use 요구사항)을 엄격히 준수합니다.</li>
+        <li><strong>즉시 영구 삭제 보장:</strong> 이용자는 언제든지 앱 내 <strong>[내 정보 → 회원 탈퇴]</strong> 또는 <a href="https://madevoca.com/delete-account.html" style="text-decoration:underline; font-weight:700;">웹 계정 삭제 페이지</a>에서 모든 계정 및 단어장 데이터를 유예 기간 없이 즉시 영구 삭제할 수 있습니다.</li>
+      </ul>
+    </section>
+
+    <footer>
+      <div class="footer-links">
+        <a href="https://madevoca.com/">메이드보카 홈(웹앱)</a>
+        <a href="https://madevoca.com/about.html">서비스 소개</a>
+        <a href="https://madevoca.com/privacy.html">개인정보처리방침 (Privacy Policy)</a>
+        <a href="https://madevoca.com/privacy.html#terms">서비스 이용약관 (Terms of Service)</a>
+        <a href="https://madevoca.com/delete-account.html">계정 및 데이터 영구 삭제</a>
+      </div>
+      <div>서비스명: 메이드보카 (MadeVoca) · 공식 도메인: https://madevoca.com · 고객지원 문의: joyongayo@gmail.com</div>
+    </footer>
+  </main>
+</body>
+</html>
