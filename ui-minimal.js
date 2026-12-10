@@ -580,6 +580,144 @@
   // ==========================================================================
   // [3단계] 활동·기록 3칸 벤토 위젯 & 포커스 퀴즈 & 오답 노트 · 배지 미니멀화
   // ==========================================================================
+  window.openStreakBonusCeleb = function (streakDays, rewardXp, gotFreeze) {
+    let ov = document.getElementById('mvStreakClaimCelebOverlay');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'mvStreakClaimCelebOverlay';
+      ov.className = 'mv-streak-celeb-overlay';
+      ov.onclick = function (e) {
+        if (e.target === ov) ov.classList.remove('open');
+      };
+      document.body.appendChild(ov);
+    }
+    const flameSvg = (typeof window.getLineIcon === 'function') ? window.getLineIcon('flame', 42) : '🔥';
+    const freezeTag = gotFreeze
+      ? `<div class="mv-sc-freeze-pill">❄️ 7일 연속 달성 기념 · 무료 방어권 +1개 추가 지급!</div>`
+      : '';
+    ov.innerHTML = `
+      <div class="mv-streak-celeb-card">
+        <div class="mv-sc-pill">🔥 ${streakDays}일 연속 학습 달성</div>
+        <h3 class="mv-sc-title">연속학습 보너스 획득!</h3>
+        <div class="mv-sc-emblem-wrap">
+          <div class="mv-sc-ring"></div>
+          <div class="mv-sc-core">${flameSvg}</div>
+        </div>
+        <div class="mv-sc-xp-box">
+          <span class="mv-sc-xp-val" id="mvStreakCelebXpNum">+0 XP</span>
+          <span class="mv-sc-xp-lbl">보너스 경험치</span>
+        </div>
+        ${freezeTag}
+        <button type="button" class="action-btn btn-primary" style="width:100%; margin-top:4px;" onclick="document.getElementById('mvStreakClaimCelebOverlay').classList.remove('open')">확인</button>
+      </div>
+    `;
+    ov.classList.add('open');
+
+    try {
+      if (navigator && typeof navigator.vibrate === 'function') {
+        navigator.vibrate([40, 45, 75, 45, 135]);
+      } else if (typeof window.triggerHaptic === 'function') {
+        window.triggerHaptic([40, 45, 110]);
+      }
+    } catch (e) {}
+    if (typeof window.playRewardSound === 'function') window.playRewardSound('GOLD');
+    if (typeof window.fireConfetti === 'function') window.fireConfetti(true);
+
+    const numEl = document.getElementById('mvStreakCelebXpNum');
+    const targetXp = Math.max(0, Number(rewardXp) || 20);
+    if (numEl) {
+      const t0 = performance.now();
+      const dur = 420;
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        numEl.innerText = `+${Math.round(targetXp * eased)} XP`;
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+  };
+
+  function syncManualStreakClaimUI() {
+    const streakNow = (typeof myUser !== 'undefined' && myUser && myUser.streak) ? Number(myUser.streak) : 1;
+    const todayGold = (typeof window.getTodayDirectGoldCount === 'function') ? window.getTodayDirectGoldCount() : 0;
+    const qCache = (typeof dailyQuizCache !== 'undefined' && dailyQuizCache) ? dailyQuizCache : {};
+    const bonusXp = (typeof window.getDailyQuestBonusXp === 'function') ? window.getDailyQuestBonusXp(streakNow) : 20;
+    const questClaimed = Boolean(qCache.questClaimed);
+    const questReady = (todayGold >= 3 && !questClaimed);
+    const isMilestone7 = (streakNow >= 7 && streakNow % 7 === 0);
+
+    // 1) 연속 벤토 타일 강조 & 도트
+    const sTile = document.getElementById('mvBentoTileStreak');
+    const sVal = document.getElementById('mvBentoStreakVal');
+    const sSub = document.getElementById('mvBentoStreakSub');
+    const sDot = document.getElementById('mvBentoStreakDot');
+    if (sVal) sVal.innerText = `${streakNow}일`;
+    if (sTile) sTile.classList.toggle('highlight-gold', questReady);
+    if (sDot) sDot.classList.toggle('show', questReady);
+    if (sSub) {
+      if (questReady) sSub.innerText = `+${bonusXp} XP 받기!`;
+      else if (questClaimed) sSub.innerText = `+${bonusXp} XP 완료`;
+      else sSub.innerText = `보너스 +${bonusXp} XP`;
+    }
+
+    // 2) 활동·기록 탭 상단 원탭 연속학습 보너스 수령 배너
+    const banner = document.getElementById('mvStreakClaimBanner');
+    if (banner) {
+      if (questReady) {
+        banner.style.display = 'flex';
+        const bTitle = document.getElementById('mvStreakBannerTitle');
+        const bBtn = document.getElementById('btnClaimStreakBanner');
+        if (bTitle) {
+          bTitle.innerText = `${streakNow}일 연속학습 보너스 도착!`;
+        }
+        if (bBtn) {
+          bBtn.disabled = false;
+          bBtn.innerText = `+${bonusXp} XP${isMilestone7 ? ' + 방어권' : ''} 받기`;
+        }
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+
+    // 3) 연속학습 바텀시트 내부 수동 수령 버튼 동기화
+    const sBtn = document.getElementById('btnClaimStreakSheetBonus');
+    if (sBtn) {
+      if (questReady) {
+        sBtn.disabled = false;
+        sBtn.className = 'action-btn mv-btn-streak-claim-gold';
+        sBtn.innerText = `🔥 ${streakNow}일 연속학습 보너스 +${bonusXp} XP 받기`;
+      } else if (questClaimed) {
+        sBtn.disabled = true;
+        sBtn.className = 'action-btn mv-btn-streak-claim-done';
+        sBtn.innerText = `오늘 연속학습 보너스 +${bonusXp} XP 수령 완료 ✓`;
+      } else {
+        sBtn.disabled = true;
+        sBtn.className = 'action-btn mv-btn-streak-claim-wait';
+        sBtn.innerText = `오늘 4단계 단어 ${Math.min(todayGold, 3)} / 3개 완성 시 수령 가능`;
+      }
+    }
+
+    // 4) 하단 탭 바 [활동·기록] 알림 점 연동 (연속보너스 대기 or 배지 대기)
+    const navQuiz = document.getElementById('navBtnQuiz');
+    if (navQuiz) {
+      navQuiz.style.position = 'relative';
+      let sNavDot = document.getElementById('mvNavStreakClaimDot');
+      if (questReady) {
+        if (!sNavDot) {
+          sNavDot = document.createElement('span');
+          sNavDot.id = 'mvNavStreakClaimDot';
+          sNavDot.className = 'mv-nav-streak-claim-dot';
+          navQuiz.appendChild(sNavDot);
+        }
+        sNavDot.style.display = 'block';
+      } else if (sNavDot) {
+        sNavDot.style.display = 'none';
+      }
+    }
+  }
+  window.syncManualStreakClaimUI = syncManualStreakClaimUI;
+
   window.openMvActivitySheet = function (type) {
     if (type === 'STREAK') {
       const streakNow = (typeof myUser !== 'undefined' && myUser && myUser.streak) ? Number(myUser.streak) : 1;
@@ -587,7 +725,8 @@
       const streakTitle = document.getElementById('mvStreakSheetTitle');
       if (streakTitle) streakTitle.innerText = `${streakNow}일 연속 학습 중`;
       const streakSub = document.getElementById('mvStreakSheetSub');
-      if (streakSub) streakSub.innerText = `오늘 목표 달성 시 +${bonusNow} XP 보너스가 적용됩니다.`;
+      if (streakSub) streakSub.innerText = `오늘 4단계 3개 달성 후 아래 버튼을 눌러 +${bonusNow} XP를 받으세요.`;
+      syncManualStreakClaimUI();
       const m = document.getElementById('mvStreakSheetModal');
       if (m) m.classList.add('open');
     } else if (type === 'FREEZE') {
@@ -595,6 +734,7 @@
       const m = document.getElementById('mvFreezeSheetModal');
       if (m) m.classList.add('open');
     } else if (type === 'QUEST') {
+      syncManualStreakClaimUI();
       const m = document.getElementById('mvQuestSheetModal');
       if (m) m.classList.add('open');
     }
@@ -609,11 +749,8 @@
     const qCache = (typeof dailyQuizCache !== 'undefined' && dailyQuizCache) ? dailyQuizCache : {};
     const bonusXp = (typeof window.getDailyQuestBonusXp === 'function') ? window.getDailyQuestBonusXp(streakNow) : 20;
 
-    // 1) 연속 학습 타일
-    const sVal = document.getElementById('mvBentoStreakVal');
-    const sSub = document.getElementById('mvBentoStreakSub');
-    if (sVal) sVal.innerText = `${streakNow}일`;
-    if (sSub) sSub.innerText = `보너스 +${bonusXp} XP`;
+    // 1) 연속 학습 타일 & 수동 보너스 수령 UI 동기화
+    syncManualStreakClaimUI();
 
     // 2) 방어권 타일
     const fTile = document.getElementById('mvBentoTileFreeze');
@@ -697,7 +834,7 @@
       const icTarget = (typeof window.getLineIcon === 'function') ? window.getLineIcon('target', 14) : '';
       bento.innerHTML = `
         <button type="button" class="mv-bento-tile" id="mvBentoTileStreak" onclick="openMvActivitySheet('STREAK')">
-          <div class="mv-bento-top"><span style="display:inline-flex;align-items:center;gap:4px;">${icFlame}연속</span></div>
+          <div class="mv-bento-top"><span style="display:inline-flex;align-items:center;gap:4px;">${icFlame}연속</span><span id="mvBentoStreakDot" class="mv-bento-dot"></span></div>
           <div class="mv-bento-val" id="mvBentoStreakVal">1일</div>
           <div class="mv-bento-sub" id="mvBentoStreakSub">보너스 +20 XP</div>
         </button>
@@ -714,6 +851,23 @@
       `;
       const stageCardBeforeBento = document.getElementById('mvMascotStageCard');
       (stageCardBeforeBento || gamifyCard).insertAdjacentElement('afterend', bento);
+
+      if (!document.getElementById('mvStreakClaimBanner')) {
+        const claimBanner = document.createElement('div');
+        claimBanner.id = 'mvStreakClaimBanner';
+        claimBanner.className = 'mv-streak-claim-banner';
+        claimBanner.style.display = 'none';
+        claimBanner.innerHTML = `
+          <div class="mv-scb-left">
+            <span class="mv-scb-badge">🔥 목표 완료</span>
+            <span id="mvStreakBannerTitle" class="mv-scb-title">연속학습 보너스 도착!</span>
+          </div>
+          <button type="button" id="btnClaimStreakBanner" class="mv-scb-btn" onclick="claimDailyQuestBonus(false)">
+            +20 XP 받기
+          </button>
+        `;
+        bento.insertAdjacentElement('afterend', claimBanner);
+      }
     }
 
     // 4) 스트릭 / 방어권 / 일일목표 상세 바텀시트 생성 및 기존 카드 이관 (모든 ID 무결성 100% 보존)
@@ -743,7 +897,8 @@
               <span>14일 이상 연속</span><strong style="color:#B45309;">목표 보너스 +40 XP</strong>
             </div>
           </div>
-          <button type="button" class="action-btn btn-primary" onclick="document.getElementById('mvStreakSheetModal').classList.remove('open')">확인</button>
+          <button type="button" id="btnClaimStreakSheetBonus" class="action-btn mv-btn-streak-claim-wait" style="margin-bottom:8px;" disabled onclick="claimDailyQuestBonus(false)">오늘 4단계 단어 0 / 3개 완성 시 수령 가능</button>
+          <button type="button" class="action-btn" style="background:var(--surface-muted); color:var(--text-main);" onclick="document.getElementById('mvStreakSheetModal').classList.remove('open')">닫기</button>
         </div>
       `;
       document.body.appendChild(sModal);

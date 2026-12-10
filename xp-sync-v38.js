@@ -308,7 +308,10 @@
         if (bSub) {
           if (questReady) bSub.innerText = `+${bonusAmt} XP 받기!`;
           else if (claimed) bSub.innerText = `+${bonusAmt} XP 완료`;
-          else bSub.innerText = '신규 4단계 3개';
+          else bSub.innerText = '4단계 3개';
+        }
+        if (typeof window.syncManualStreakClaimUI === 'function') {
+          window.syncManualStreakClaimUI();
         }
         return r;
       };
@@ -509,7 +512,12 @@
 
             if (fnName === 'doStep4MySentence' && targetRef.star === 'GOLD' && !dailyQuizCache.questClaimed) {
               if (window.getTodayDirectGoldCount() >= DAILY_QUEST_TARGET) {
-                await window.claimDailyQuestBonus(true);
+                if (typeof window.renderMyList === 'function') window.renderMyList();
+                setTimeout(() => {
+                  if (typeof window.showToast === 'function') {
+                    window.showToast('🔥 연속학습 보너스 달성! [활동·기록] 탭에서 버튼을 눌러 받아가세요!');
+                  }
+                }, 650);
               }
             }
           }
@@ -664,15 +672,20 @@
     };
 
     window.claimDailyQuestBonus = async function (silentAuto = false) {
+      if (silentAuto) return; // 자동 지급 완전 금지 — 반드시 사용자가 버튼을 눌렀을 때만 수령!
       if (!myUser || dailyQuizCache.questClaimed) return;
       const todayGold = window.getTodayDirectGoldCount();
       if (todayGold < DAILY_QUEST_TARGET) {
-        if (!silentAuto) showToast(`오늘 새로 완성한 4단계(GOLD) 단어 ${DAILY_QUEST_TARGET}개를 달성하면 열립니다.`);
+        showToast(`오늘 새로 완성한 4단계(GOLD) 단어 ${DAILY_QUEST_TARGET}개를 달성하면 받을 수 있어요.`);
         return;
       }
 
       const btn = document.getElementById('btnClaimDailyQuest');
+      const sBtn = document.getElementById('btnClaimStreakSheetBonus');
+      const banBtn = document.getElementById('btnClaimStreakBanner');
       if (btn) { btn.disabled = true; btn.innerText = '보너스 지급 중...'; }
+      if (sBtn) { sBtn.disabled = true; sBtn.innerText = '보너스 지급 중...'; }
+      if (banBtn) { banBtn.disabled = true; banBtn.innerText = '지급 중...'; }
 
       try {
         const { data: res, error } = await sb.rpc('claim_daily_quest_bonus');
@@ -680,10 +693,10 @@
           const msg = String(error.message || '');
           if (msg.includes('QUEST_NOT_COMPLETE')) {
             await window.syncAllXpLeagueAvatarSnapshot(true);
-            if (!silentAuto) showToast('오늘 생애 최초로 완성한 4단계(GOLD) 단어가 3개 필요합니다.');
+            showToast('오늘 새로 완성한 4단계(GOLD) 단어 3개가 필요합니다.');
             return;
           }
-          if (!silentAuto) showToast('보너스 수령 중 통신 오류가 발생했습니다.');
+          showToast('보너스 수령 중 통신 오류가 발생했습니다.');
           return;
         }
         if (res) {
@@ -691,17 +704,29 @@
           saveLocalQuestFallbackState({ questClaimed: true });
           if (res.bonusXp != null) myUser.bonusXp = Number(res.bonusXp);
           if (res.freezes != null) myUser.streakFreezes = Number(res.freezes);
-          const rewardXp = Number(res.rewardXp) || getDailyQuestBonusXp(myUser.streak);
+          const streakCnt = Math.max(1, Number(myUser.streak) || 1);
+          const rewardXp = Number(res.rewardXp) || getDailyQuestBonusXp(streakCnt);
           const gotFreeze = Boolean(res.milestoneFreezeGiven);
 
+          // 열려 있는 연속/목표 바텀시트 닫고 축하 오버레이 + 진동 액션 실행
+          ['mvStreakSheetModal', 'mvQuestSheetModal'].forEach((mid) => {
+            const mEl = document.getElementById(mid);
+            if (mEl) mEl.classList.remove('open');
+          });
+
           if (!res.alreadyClaimed) {
-            playRewardSound('GOLD');
-            fireConfetti(true);
-            showToast(
-              gotFreeze
-                ? `🔥 오늘의 목표 달성! 스트릭 보너스 +${rewardXp} XP & 무료 방어권 +1개 획득!`
-                : `🔥 오늘의 목표 달성! 연속 학습 보너스 +${rewardXp} XP 추가 지급!`
-            );
+            if (typeof window.openStreakBonusCeleb === 'function') {
+              window.openStreakBonusCeleb(streakCnt, rewardXp, gotFreeze);
+            } else {
+              playRewardSound('GOLD');
+              fireConfetti(true);
+              try { if (navigator && navigator.vibrate) navigator.vibrate([40, 45, 75, 45, 135]); } catch (ev) {}
+              showToast(
+                gotFreeze
+                  ? `🔥 ${streakCnt}일 연속학습 보너스 +${rewardXp} XP & 무료 방어권 +1개 획득!`
+                  : `🔥 ${streakCnt}일 연속학습 보너스 +${rewardXp} XP 획득!`
+              );
+            }
           }
           await window.notifyGlobalXpChanged('daily_quest');
         }

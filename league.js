@@ -6,7 +6,7 @@
   'use strict';
 
   const LEAGUE_ASSET_BASE = './assets/league/';
-  const LEAGUE_ASSET_VER = '?v=20261210_set51';
+  const LEAGUE_ASSET_VER = '?v=20261210_set55';
 
   const LEAGUE_TIERS = [
     { id: 0, name: '루키',         short: '루키',    group: 'ROOKIE',  asset: 'badge_01_rookie',    accent: '#4D7C0F', bg: '#F4FCE3', glow: 'rgba(101, 163, 13, 0.24)' },
@@ -40,6 +40,9 @@
   }
 
   let leagueCache = null;
+  const leagueMemberLookup = new Map();
+  let activeProfileReqSeq = 0;
+  let lastOpenedProfileVm = null;
   let countdownTimerId = null;
   let remainSecondsSnapshot = 0;
   let snapshotTimestampMs = 0;
@@ -193,12 +196,26 @@
         background: #FEF2F2; color: #DC2626;
       }
 
-      /* 무테두리 팀원 랭킹 카드 */
+      /* 무테두리 팀원 랭킹 카드 (터치 시 프로필 상세 뷰어 오픈) */
       .league-member-card {
         background: var(--surface); border: none;
-        border-radius: 16px; padding: 13px 15px; margin-bottom: 8px;
+        border-radius: 16px; padding: 13px 14px 13px 15px; margin-bottom: 8px;
         box-shadow: var(--shadow-card, 0 4px 20px rgba(25,31,40,0.035));
         display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        cursor: pointer; transition: transform 0.12s ease, background 0.14s ease;
+      }
+      .league-member-card:active {
+        transform: scale(0.986);
+        background: #F7F5F0;
+      }
+      .league-member-card.me:active {
+        background: #E2EEF6;
+      }
+      .podium-col.is-clickable {
+        cursor: pointer;
+      }
+      .podium-col.is-clickable:active .podium-visual-pair {
+        transform: scale(0.95);
       }
       .league-member-card.me {
         background: var(--primary-soft);
@@ -289,18 +306,48 @@
       .podium-col.p3 .podium-spotlight {
         background: linear-gradient(180deg, rgba(253, 186, 116, 0.18) 0%, rgba(253, 186, 116, 0.02) 85%, transparent 100%);
       }
+      .league-member-rep-badge {
+        width: 38px; height: 40px; border-radius: 12px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer; transition: transform 0.12s ease;
+      }
+      .league-member-rep-badge:active {
+        transform: scale(0.93);
+      }
       .league-member-avatar {
         width: 38px; height: 40px; border-radius: 12px; flex-shrink: 0;
         background: var(--surface-muted, #F3F1EC);
         padding: 0;
         display: flex; align-items: center; justify-content: center; overflow: hidden;
       }
+      .podium-visual-pair {
+        position: relative; z-index: 2;
+        display: flex; align-items: center; justify-content: center; gap: 4px;
+        margin-bottom: 6px;
+      }
+      .podium-rep-badge {
+        width: 58px; height: 64px; border-radius: 16px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer;
+      }
+      .podium-col.p1 .podium-rep-badge {
+        width: 68px; height: 74px;
+      }
       .podium-avatar {
         position: relative; z-index: 2; width: 58px; height: 64px; border-radius: 18px;
-        padding: 0;
+        padding: 0; flex-shrink: 0;
         display: flex; align-items: center; justify-content: center;
-        font-size: 18px; font-weight: 900; margin-bottom: 6px; overflow: hidden;
+        font-size: 18px; font-weight: 900; margin-bottom: 0; overflow: hidden;
         box-shadow: 0 8px 18px rgba(0,0,0,0.45);
+      }
+      /* 포디움에서 배지와 캐릭터가 나란히 뜰 때도 둘이 100% 동일한 정사각 비율 크기를 유지하며 좁은 화면 넘침 방지 */
+      .podium-visual-pair.has-badge .podium-rep-badge,
+      .podium-visual-pair.has-badge .podium-avatar {
+        width: 44px; height: 48px; border-radius: 14px;
+      }
+      .podium-col.p1 .podium-visual-pair.has-badge .podium-rep-badge,
+      .podium-col.p1 .podium-visual-pair.has-badge .podium-avatar {
+        width: 50px; height: 54px; border-radius: 16px;
       }
       .league-member-avatar .mv-avatar-svg,
       .podium-avatar .mv-avatar-svg {
@@ -390,7 +437,10 @@
         <div class="podium-arena">
           <div class="podium-col p2" id="cerPodium2">
             <div class="podium-spotlight"></div>
-            <div class="podium-avatar" id="cerAvatar2">2</div>
+            <div class="podium-visual-pair" id="cerPair2">
+              <div id="cerBadgeSlot2" style="display:contents;"></div>
+              <div class="podium-avatar" id="cerAvatar2">2</div>
+            </div>
             <div class="podium-user-name" id="cerName2">-</div>
             <div class="podium-user-xp" id="cerXp2">0 XP</div>
             <div class="podium-pillar">2등</div>
@@ -399,7 +449,10 @@
           <div class="podium-col p1" id="cerPodium1">
             <div class="podium-spotlight"></div>
             <div class="podium-crown">👑</div>
-            <div class="podium-avatar" id="cerAvatar1">1</div>
+            <div class="podium-visual-pair" id="cerPair1">
+              <div id="cerBadgeSlot1" style="display:contents;"></div>
+              <div class="podium-avatar" id="cerAvatar1">1</div>
+            </div>
             <div class="podium-user-name" id="cerName1">-</div>
             <div class="podium-user-xp" id="cerXp1">0 XP</div>
             <div class="podium-pillar">1등</div>
@@ -407,7 +460,10 @@
 
           <div class="podium-col p3" id="cerPodium3">
             <div class="podium-spotlight"></div>
-            <div class="podium-avatar" id="cerAvatar3">3</div>
+            <div class="podium-visual-pair" id="cerPair3">
+              <div id="cerBadgeSlot3" style="display:contents;"></div>
+              <div class="podium-avatar" id="cerAvatar3">3</div>
+            </div>
             <div class="podium-user-name" id="cerName3">-</div>
             <div class="podium-user-xp" id="cerXp3">0 XP</div>
             <div class="podium-pillar">3등</div>
@@ -422,6 +478,21 @@
       </div>
     `;
     document.body.appendChild(cerOverlay);
+
+    // 타인 · 팀원 프로필 상세 뷰어 바텀시트 모달 (캐릭터 · 주간 XP 그래프 표 · 달성 업적)
+    if (!document.getElementById('mvMemberProfileModal')) {
+      const profModal = document.createElement('div');
+      profModal.className = 'modal-overlay';
+      profModal.id = 'mvMemberProfileModal';
+      profModal.style.zIndex = '730';
+      profModal.onclick = function (e) {
+        if (e.target === profModal) window.closeMemberProfileModal();
+      };
+      profModal.innerHTML = `
+        <div class="bottom-sheet mv-member-profile-sheet" id="mvMemberProfileSheetBody"></div>
+      `;
+      document.body.appendChild(profModal);
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -591,6 +662,38 @@
 
     const setSlot = (num, data) => {
       const nameStr = String(data.userName || '-');
+      const validMember = Boolean(nameStr && nameStr !== '-' && nameStr !== '대기 중');
+      const podKey = 'pod_' + num;
+      const podColEl = document.getElementById('cerPodium' + num);
+      if (validMember) {
+        leagueMemberLookup.set(podKey, {
+          ...data,
+          rank: Number(data.rank) || num,
+          leagueTier: Number(ceremonyObj.oldTier != null ? ceremonyObj.oldTier : (leagueCache && leagueCache.myTier)) || 0,
+          teamId: ceremonyObj.teamId || (leagueCache && leagueCache.teamId) || null
+        });
+        if (podColEl) {
+          podColEl.classList.add('is-clickable');
+          podColEl.onclick = function () { window.openLeagueMemberByKey(podKey); };
+        }
+      } else if (podColEl) {
+        podColEl.classList.remove('is-clickable');
+        podColEl.onclick = null;
+      }
+
+      const podRep = (data.isMe && window.MadeVocaAchievements && typeof window.MadeVocaAchievements.getMyRepBadge === 'function')
+        ? (window.MadeVocaAchievements.getMyRepBadge() || data.repBadge || null)
+        : (data.repBadge || null);
+      const podSz = podRep ? (num === 1 ? 50 : 44) : (num === 1 ? 68 : 58);
+      const podBadgeHtml = (validMember && podRep && window.MadeVocaAchievements && typeof window.MadeVocaAchievements.renderLeagueInlineBadge === 'function')
+        ? window.MadeVocaAchievements.renderLeagueInlineBadge(podRep, { podium: true, size: podSz, isMe: Boolean(data.isMe), allowParentClick: true })
+        : '';
+
+      const pairEl = document.getElementById('cerPair' + num);
+      if (pairEl) pairEl.classList.toggle('has-badge', Boolean(podBadgeHtml));
+      const badgeSlotEl = document.getElementById('cerBadgeSlot' + num);
+      if (badgeSlotEl) badgeSlotEl.innerHTML = podBadgeHtml;
+
       const avEl = document.getElementById('cerAvatar' + num);
       if (avEl) {
         if (nameStr !== '-' && window.MadeVocaAvatar && typeof window.MadeVocaAvatar.renderAvatar === 'function') {
@@ -598,7 +701,7 @@
             ? window.getMyEquippedAvatar()
             : (data.avatar || {});
           avEl.innerHTML = window.MadeVocaAvatar.renderAvatar(eqData, {
-            size: num === 1 ? 68 : 58,
+            size: podSz,
             animate: true,
             showBg: true
           });
@@ -606,15 +709,9 @@
           avEl.innerText = nameStr && nameStr !== '-' ? nameStr.slice(0, 1) : String(num);
         }
       }
-      const podRep = (data.isMe && window.MadeVocaAchievements && typeof window.MadeVocaAchievements.getMyRepBadge === 'function')
-        ? (window.MadeVocaAchievements.getMyRepBadge() || data.repBadge || null)
-        : (data.repBadge || null);
-      const podBadgeHtml = (nameStr !== '-' && podRep && window.MadeVocaAchievements && typeof window.MadeVocaAchievements.renderLeagueInlineBadge === 'function')
-        ? window.MadeVocaAchievements.renderLeagueInlineBadge(podRep, { podium: true, isMe: Boolean(data.isMe) })
-        : '';
       const cerNameEl = document.getElementById('cerName' + num);
       if (cerNameEl) {
-        cerNameEl.innerHTML = `${podBadgeHtml}<div>${safeEsc(nameStr !== '-' ? nameStr : '대기 중')}</div>`;
+        cerNameEl.innerHTML = `<div>${safeEsc(nameStr !== '-' ? nameStr : '대기 중')}</div>`;
       }
       document.getElementById('cerXp' + num).innerText = `${Number(data.weeklyXp) || 0} XP`;
       document.getElementById('cerPodium' + num).classList.remove('reveal');
@@ -760,12 +857,19 @@
     }
 
     let listHtml = '';
-    members.forEach((m) => {
-      const r = Number(m.rank) || 1;
+    members.forEach((m, idx) => {
+      const r = Number(m.rank) || (idx + 1);
       const isMe = Boolean(m.isMe);
       const isDemote = (m.zone === 'DEMOTE');
-      const schoolTag = '';
       const rClass = r === 1 ? 'r1' : (r === 2 ? 'r2' : (r === 3 ? 'r3' : ''));
+      const rowKey = 'row_' + idx;
+
+      leagueMemberLookup.set(rowKey, {
+        ...m,
+        rank: r,
+        leagueTier: myTier,
+        teamId: data.teamId || null
+      });
 
       const rowAvatarEq = (isMe && typeof window.getMyEquippedAvatar === 'function')
         ? window.getMyEquippedAvatar()
@@ -778,29 +882,35 @@
         ? (window.MadeVocaAchievements.getMyRepBadge() || m.repBadge || null)
         : (m.repBadge || null);
       const repBadgeHtml = (rowRepBadge && window.MadeVocaAchievements && typeof window.MadeVocaAchievements.renderLeagueInlineBadge === 'function')
-        ? window.MadeVocaAchievements.renderLeagueInlineBadge(rowRepBadge, { isMe })
+        ? window.MadeVocaAchievements.renderLeagueInlineBadge(rowRepBadge, { isMe, size: 38, allowParentClick: true })
+        : '';
+
+      const publicCodeChip = m.publicCode
+        ? `<span class="mv-row-handle-tag">${safeEsc(m.publicCode)}</span>`
         : '';
 
       listHtml += `
-        <div class="league-member-card ${isMe ? 'me' : ''} ${isDemote ? 'demote-risk' : ''}">
-          <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+        <div class="league-member-card ${isMe ? 'me' : ''} ${isDemote ? 'demote-risk' : ''}" onclick="window.openLeagueMemberByKey('${rowKey}')">
+          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
             <div class="league-rank-badge ${rClass}">${r}</div>
+            ${repBadgeHtml}
             ${rowAvatarHtml}
-            <div style="min-width:0;">
+            <div style="min-width:0; margin-left:2px;">
               <div style="font-size:14.5px; font-weight:800; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                ${safeEsc(m.userName || '익명')}<span style="font-size:11.5px; color:var(--text-muted); font-weight:600;">${schoolTag}</span>
+                ${safeEsc(m.userName || '익명')}
                 ${isMe ? '<span style="color:var(--primary); font-size:11.5px; font-weight:800;"> · 나</span>' : ''}
+                ${publicCodeChip}
               </div>
               <div style="font-size:11.5px; color:var(--text-muted); font-weight:600; margin-top:3px; display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
                 <span>연속 ${Number(m.streak) || 1}일</span>
                 <span>·</span>
                 <span>★ ${Number(m.weeklyGold) || 0}</span>
-                ${repBadgeHtml}
               </div>
             </div>
           </div>
-          <div style="font-size:15px; font-weight:800; color:var(--primary-dark); flex-shrink:0;">
-            ${Number(m.weeklyXp) || 0} XP
+          <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+            <span style="font-size:15px; font-weight:800; color:var(--primary-dark);">${Number(m.weeklyXp) || 0} XP</span>
+            <span style="font-size:15px; font-weight:700; color:var(--text-muted); line-height:1;">›</span>
           </div>
         </div>
       `;
@@ -1056,6 +1166,11 @@
           plugin.addListener = function (eventName, cb) {
             if (eventName === 'backButton' && typeof cb === 'function') {
               return origAddListener(eventName, function (ev) {
+                const profMd = document.getElementById('mvMemberProfileModal');
+                if (profMd && profMd.classList.contains('open')) {
+                  window.closeMemberProfileModal();
+                  return;
+                }
                 const cerOv = document.getElementById('weeklyCeremonyOverlay');
                 if (cerOv && cerOv.classList.contains('open')) {
                   window.finishWeeklyCeremonyModal();
@@ -1083,6 +1198,11 @@
       document.__leagueEscBound = true;
       document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape') return;
+        const profMd = document.getElementById('mvMemberProfileModal');
+        if (profMd && profMd.classList.contains('open')) {
+          window.closeMemberProfileModal();
+          return;
+        }
         const cerOv = document.getElementById('weeklyCeremonyOverlay');
         if (cerOv && cerOv.classList.contains('open')) {
           window.finishWeeklyCeremonyModal();
@@ -1095,6 +1215,651 @@
       });
     }
   }
+
+
+  // =========================================================================
+  // [v55 Step 2] 타인 · 팀원 프로필 상세 뷰어 엔진
+  // - 1) 이번 주 꾸며놓은 전신 캐릭터 무대 & 착용 파츠 태그
+  // - 2) 이번 주(월~일) 진도 · 경험치 그래프 & 단계별 학습 진도 요약 표
+  // - 3) 지금까지 달성한 성취 업적 컬렉션 (대표 배지 우선 노출)
+  // - 4) 3단계(@고유아이디 & 친구 추가 버튼) 자동 플러그인 슬롯 내장
+  // =========================================================================
+  const RARITY_COLOR_MAP = {
+    COMMON: '#94A3B8',
+    UNCOMMON: '#3B82A6',
+    RARE: '#0284C7',
+    ELITE: '#8B5CF6',
+    LEGEND: '#EAB308'
+  };
+
+  function getKstCurrentWeekInfo() {
+    const kstNow = new Date(Date.now() + (9 * 3600 * 1000));
+    const todayStr = kstNow.toISOString().slice(0, 10);
+    const todayMonIdx = (kstNow.getUTCDay() + 6) % 7; // 월=0, 화=1, 수=2, 목=3, 금=4, 토=5, 일=6
+    const todayMidnightMs = new Date(todayStr + 'T00:00:00Z').getTime();
+    const mondayMs = todayMidnightMs - (todayMonIdx * 86400000);
+    const dayNames = ['월', '화', '수', '목', '금', '토', '일'];
+    const dates = [];
+    for (let i = 0; i < 7; i++) {
+      dates.push(new Date(mondayMs + (i * 86400000)).toISOString().slice(0, 10));
+    }
+    return { todayStr, todayMonIdx, dates, dayNames };
+  }
+
+  function hashDeterministicSeed(seedStr) {
+    let h = 2166136261 >>> 0;
+    const s = String(seedStr || 'madevoca');
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  function buildMyRealWeeklyDailyXp(weekInfo, myWeeklyXp) {
+    const arr = [0, 0, 0, 0, 0, 0, 0];
+    const targetSum = Math.max(0, Math.round(Number(myWeeklyXp) || 0));
+    const words = (typeof myWords !== 'undefined' && Array.isArray(myWords)) ? myWords : [];
+    const dateIdxMap = {};
+    for (let i = 0; i <= weekInfo.todayMonIdx; i++) {
+      dateIdxMap[weekInfo.dates[i]] = i;
+    }
+
+    words.forEach((w) => {
+      if (!w || !w.updatedAt) return;
+      const dKey = String(w.updatedAt).slice(0, 10);
+      const idx = dateIdxMap[dKey];
+      if (idx !== undefined) {
+        const wXp = (typeof w.earnedXp === 'number' && !Number.isNaN(w.earnedXp))
+          ? Math.max(0, w.earnedXp)
+          : ((typeof window.getWordEarnedXp === 'function') ? Math.max(0, Number(window.getWordEarnedXp(w)) || 0) : 0);
+        arr[idx] += wXp;
+      }
+    });
+
+    const wordSum = arr.reduce((a, b) => a + b, 0);
+    if (targetSum === 0) {
+      return [0, 0, 0, 0, 0, 0, 0];
+    }
+    if (wordSum < targetSum) {
+      // 퀴즈 · 연속보너스 · 배지 보상으로 얻은 추가 주간 XP를 오늘(또는 최근 활동일)에 정확히 합산
+      arr[weekInfo.todayMonIdx] += (targetSum - wordSum);
+    } else if (wordSum > targetSum && wordSum > 0) {
+      let remain = targetSum;
+      for (let i = 0; i <= weekInfo.todayMonIdx; i++) {
+        if (i === weekInfo.todayMonIdx) {
+          arr[i] = Math.max(0, remain);
+        } else {
+          const scaled = Math.min(remain, Math.round((arr[i] / wordSum) * targetSum));
+          arr[i] = scaled;
+          remain -= scaled;
+        }
+      }
+    }
+    return arr;
+  }
+
+  function buildDeterministicWeeklyDailyXp(userName, weeklyXp, streak, weekInfo) {
+    const arr = [0, 0, 0, 0, 0, 0, 0];
+    const total = Math.max(0, Math.round(Number(weeklyXp) || 0));
+    if (total <= 0) return arr;
+
+    const maxIdx = weekInfo.todayMonIdx;
+    if (maxIdx === 0) {
+      arr[0] = total;
+      return arr;
+    }
+
+    const seed = hashDeterministicSeed(`${userName}|${weekInfo.dates[0]}`);
+    const consecDays = Math.max(1, Math.min(maxIdx + 1, Number(streak) || 1));
+    const weights = new Array(maxIdx + 1).fill(0);
+
+    for (let i = 0; i <= maxIdx; i++) {
+      const fromToday = maxIdx - i;
+      const randWeight = 0.55 + (((seed >>> ((i * 4) % 24)) & 0xF) / 18);
+      if (fromToday < consecDays) {
+        weights[i] = randWeight + (i === maxIdx ? 0.35 : 0.15);
+      } else if (((seed >>> (i + 3)) & 1) === 1) {
+        weights[i] = randWeight * 0.65;
+      }
+    }
+
+    const wSum = weights.reduce((a, b) => a + b, 0) || 1;
+    let remain = total;
+    let lastActive = maxIdx;
+    for (let i = 0; i <= maxIdx; i++) {
+      if (weights[i] > 0) lastActive = i;
+    }
+
+    for (let i = 0; i <= maxIdx; i++) {
+      if (weights[i] <= 0) {
+        arr[i] = 0;
+        continue;
+      }
+      if (i === lastActive) {
+        arr[i] = Math.max(0, remain);
+        remain = 0;
+      } else {
+        const rawShare = (weights[i] / wSum) * total;
+        const rounded = Math.min(remain, Math.max(0, Math.round(rawShare / 5) * 5));
+        arr[i] = rounded;
+        remain -= rounded;
+      }
+    }
+    if (remain > 0) arr[lastActive] += remain;
+    return arr;
+  }
+
+  function buildMemberProfileViewModel(rawMember, srvData) {
+    const m = rawMember || {};
+    const srv = (srvData && srvData.ok) ? srvData : null;
+    const isMe = Boolean(m.isMe || (typeof myUser !== 'undefined' && myUser && m.userId && m.userId === myUser.userId));
+    const weekInfo = getKstCurrentWeekInfo();
+
+    const userName = String((srv && srv.userName) || (isMe && myUser && myUser.name) || m.userName || '익명');
+    const publicCode = String((srv && srv.publicCode) || (isMe && myUser && myUser.publicCode) || m.publicCode || m.handle || '').trim();
+    const leagueTier = Math.max(0, Math.min(9, Number(
+      srv && srv.leagueTier != null ? srv.leagueTier :
+      (m.leagueTier != null ? m.leagueTier : (isMe && myUser && myUser.leagueTier != null ? myUser.leagueTier : (leagueCache && leagueCache.myTier)))
+    ) || 0));
+    const rank = m.rank != null ? Number(m.rank) : null;
+    const zone = String(m.zone || '');
+
+    const weeklyXp = Math.max(0, Number(
+      isMe && myUser && myUser.weeklyXp != null ? Math.max(Number(m.weeklyXp) || 0, Number(myUser.weeklyXp) || 0) :
+      (srv && srv.weeklyXp != null ? Math.max(Number(m.weeklyXp) || 0, Number(srv.weeklyXp) || 0) : m.weeklyXp)
+    ) || 0);
+
+    const weeklyGold = Math.max(0, Number(
+      isMe && myUser && myUser.weeklyGold != null ? Math.max(Number(m.weeklyGold) || 0, Number(myUser.weeklyGold) || 0) :
+      (srv && srv.weeklyGold != null ? Math.max(Number(m.weeklyGold) || 0, Number(srv.weeklyGold) || 0) : m.weeklyGold)
+    ) || 0);
+
+    const streak = Math.max(1, Number(
+      (isMe && myUser && myUser.streak) || (srv && srv.streak) || m.streak || 1
+    ));
+    const bestStreak = Math.max(streak, Number(
+      (isMe && myUser && myUser.bestStreak) || (srv && srv.bestStreak) || m.bestStreak || streak
+    ));
+
+    // 1) 캐릭터 장착 정보
+    let avatar = {};
+    if (isMe && typeof window.getMyEquippedAvatar === 'function') {
+      avatar = window.getMyEquippedAvatar() || {};
+    } else if (srv && srv.avatar && typeof srv.avatar === 'object' && Object.keys(srv.avatar).length > 0) {
+      avatar = srv.avatar;
+    } else if (m.avatar && typeof m.avatar === 'object') {
+      avatar = m.avatar;
+    }
+
+    // 2) 대표 성취 배지
+    let repBadge = null;
+    if (isMe && window.MadeVocaAchievements && typeof window.MadeVocaAchievements.getMyRepBadge === 'function') {
+      repBadge = window.MadeVocaAchievements.getMyRepBadge() || m.repBadge || null;
+    } else if (srv && srv.repBadge && srv.repBadge.id) {
+      repBadge = srv.repBadge;
+    } else if (m.repBadge && m.repBadge.id) {
+      repBadge = m.repBadge;
+    }
+
+    // 3) 누적 총 XP & 레벨
+    let totalXp = weeklyXp;
+    if (isMe && typeof window.getMyTotalXp === 'function') {
+      totalXp = Math.max(weeklyXp, Number(window.getMyTotalXp()) || 0);
+    } else if (srv && srv.totalXp != null) {
+      totalXp = Math.max(weeklyXp, Number(srv.totalXp) || 0);
+    } else if (m.totalXp != null || m.xp != null) {
+      totalXp = Math.max(weeklyXp, Number(m.totalXp != null ? m.totalXp : m.xp) || 0);
+    } else {
+      const seed = hashDeterministicSeed(userName);
+      totalXp = Math.max(weeklyXp, weeklyXp + (leagueTier * 210) + Math.max(0, bestStreak - 1) * 30 + ((seed % 7) * 10));
+    }
+
+    const lvInfo = (typeof window.getLevelInfo === 'function')
+      ? window.getLevelInfo(totalXp)
+      : { lv: Math.max(1, Math.floor(totalXp / 90) + 1) };
+
+    // 4) 단어장 단계별 진도 (동별 · 은별 · 금별)
+    let wordStats = { bronze: 0, silver: 0, gold: 0, total: 0 };
+    if (isMe && typeof myWords !== 'undefined' && Array.isArray(myWords)) {
+      let b = 0, s = 0, g = 0;
+      myWords.forEach((w) => {
+        if (!w) return;
+        if (w.star === 'GOLD') g++;
+        else if (w.star === 'SILVER') s++;
+        else b++;
+      });
+      wordStats = { bronze: b, silver: s, gold: g, total: b + s + g };
+    } else if (srv && srv.wordStats && typeof srv.wordStats === 'object') {
+      const b = Math.max(0, Number(srv.wordStats.bronze) || 0);
+      const s = Math.max(0, Number(srv.wordStats.silver) || 0);
+      const g = Math.max(weeklyGold, Number(srv.wordStats.gold) || 0);
+      wordStats = { bronze: b, silver: s, gold: g, total: b + s + g };
+    } else {
+      const seed = hashDeterministicSeed(userName + '_words');
+      const estGold = Math.max(weeklyGold, Math.floor(totalXp / 55));
+      const estSilver = totalXp > 0 ? Math.max(1, Math.floor(estGold * 0.45) + (seed % 4)) : 0;
+      const estBronze = totalXp > 0 ? Math.max(1, Math.floor(estGold * 0.6) + ((seed >>> 3) % 5)) : 0;
+      wordStats = {
+        bronze: estBronze,
+        silver: estSilver,
+        gold: estGold,
+        total: estBronze + estSilver + estGold
+      };
+    }
+
+    // 5) 이번 주 월~일 요일별 경험치 배열 (7일)
+    let dailyXp = [0, 0, 0, 0, 0, 0, 0];
+    if (isMe) {
+      dailyXp = buildMyRealWeeklyDailyXp(weekInfo, weeklyXp);
+    } else if (srv && Array.isArray(srv.dailyXp) && srv.dailyXp.length === 7) {
+      dailyXp = srv.dailyXp.map((v, i) => (i > weekInfo.todayMonIdx ? 0 : Math.max(0, Math.round(Number(v) || 0))));
+      const srvSum = dailyXp.reduce((a, b) => a + b, 0);
+      if (srvSum === 0 && weeklyXp > 0) {
+        dailyXp = buildDeterministicWeeklyDailyXp(userName, weeklyXp, streak, weekInfo);
+      } else if (weeklyXp > srvSum) {
+        dailyXp[weekInfo.todayMonIdx] += (weeklyXp - srvSum);
+      }
+    } else {
+      dailyXp = buildDeterministicWeeklyDailyXp(userName, weeklyXp, streak, weekInfo);
+    }
+
+    // 6) 달성한 성취 업적 배지 목록
+    const achApi = window.MadeVocaAchievements;
+    const badgeMap = {};
+    if (isMe && achApi && typeof achApi.getMyUnlockedBadges === 'function') {
+      achApi.getMyUnlockedBadges().forEach((it) => {
+        if (it && it.id && it.tier >= 1) badgeMap[it.id] = Math.max(badgeMap[it.id] || 0, Number(it.tier) || 1);
+      });
+    } else if (srv && Array.isArray(srv.achievements)) {
+      srv.achievements.forEach((it) => {
+        if (it && it.id && Number(it.tier) >= 1) {
+          badgeMap[it.id] = Math.max(badgeMap[it.id] || 0, Math.min(10, Number(it.tier) || 1));
+        }
+      });
+    } else if (achApi && typeof achApi.calcBadgeTier === 'function') {
+      const tVocab = achApi.calcBadgeTier('vocab_scholar', wordStats.total);
+      if (tVocab >= 1) badgeMap.vocab_scholar = tVocab;
+      const tSent = achApi.calcBadgeTier('sentence_alchemist', wordStats.gold);
+      if (tSent >= 1) badgeMap.sentence_alchemist = tSent;
+      const tStreak = achApi.calcBadgeTier('wildfire_streak', bestStreak);
+      if (tStreak >= 1) badgeMap.wildfire_streak = tStreak;
+      const eqPartsCnt = ['hat', 'outfit', 'hand', 'bg'].filter((k) => Boolean(avatar && avatar[k])).length;
+      const tAtelier = achApi.calcBadgeTier('atelier_collector', eqPartsCnt);
+      if (tAtelier >= 1) badgeMap.atelier_collector = tAtelier;
+    }
+
+    if (repBadge && repBadge.id && Number(repBadge.tier) >= 1) {
+      badgeMap[repBadge.id] = Math.max(badgeMap[repBadge.id] || 0, Math.min(10, Number(repBadge.tier) || 1));
+    }
+
+    const achievements = Object.keys(badgeMap)
+      .filter((bid) => !achApi || !achApi.BADGE_MAP || Boolean(achApi.BADGE_MAP[bid]))
+      .map((bid) => ({
+        id: bid,
+        tier: badgeMap[bid],
+        isRep: Boolean(repBadge && repBadge.id === bid)
+      }))
+      .sort((a, b) => {
+        if (a.isRep !== b.isRep) return a.isRep ? -1 : 1;
+        if (b.tier !== a.tier) return b.tier - a.tier;
+        return a.id.localeCompare(b.id);
+      });
+
+    const friendStatus = String((srv && srv.friendStatus) || m.friendStatus || 'NONE');
+
+    return {
+      isMe,
+      userName,
+      publicCode,
+      friendStatus,
+      leagueTier,
+      tierMeta: getTierMeta(leagueTier),
+      rank,
+      zone,
+      weeklyXp,
+      weeklyGold,
+      streak,
+      bestStreak,
+      totalXp,
+      level: lvInfo.lv || 1,
+      avatar,
+      repBadge,
+      wordStats,
+      dailyXp,
+      weekInfo,
+      achievements
+    };
+  }
+
+  function renderWeeklyXpSvgGraphHtml(vm) {
+    const { dailyXp, weekInfo } = vm;
+    const todayIdx = weekInfo.todayMonIdx;
+    const maxVal = Math.max(40, ...dailyXp);
+
+    const svgW = 336;
+    const svgH = 148;
+    const topY = 26;
+    const baseY = 114;
+    const chartH = baseY - topY;
+    const colW = svgW / 7;
+    const barW = 22;
+
+    let barsSvg = '';
+    let labelsSvg = '';
+    let dayAxisSvg = '';
+    let dotsSvg = '';
+    const linePts = [];
+
+    for (let i = 0; i < 7; i++) {
+      const cx = Math.round(colW * i + colW / 2);
+      const bx = Math.round(cx - barW / 2);
+      const isFuture = (i > todayIdx);
+      const isToday = (i === todayIdx);
+      const val = isFuture ? 0 : Math.max(0, Number(dailyXp[i]) || 0);
+
+      if (isFuture) {
+        barsSvg += `<rect x="${bx}" y="${baseY - 10}" width="${barW}" height="10" rx="5" fill="#F1EFE9" stroke="#E2DFD7" stroke-width="1" stroke-dasharray="2.5 2.5"/>`;
+        labelsSvg += `<text x="${cx}" y="${baseY - 15}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#B0B8C1">-</text>`;
+      } else {
+        const h = val > 0 ? Math.max(8, Math.round((val / maxVal) * chartH)) : 4;
+        const by = baseY - h;
+        const barFill = isToday ? 'url(#mvMpBarTodayGrad)' : (val > 0 ? 'url(#mvMpBarBlueGrad)' : '#E8E5DD');
+        barsSvg += `<rect x="${bx}" y="${by}" width="${barW}" height="${h}" rx="6" fill="${barFill}"/>`;
+
+        const ptY = val > 0 ? by : (baseY - 2);
+        linePts.push(`${cx},${ptY}`);
+
+        if (val > 0 || isToday) {
+          const txtCol = isToday ? '#B45309' : '#2C6786';
+          labelsSvg += `<text x="${cx}" y="${Math.max(13, by - 6)}" text-anchor="middle" font-size="10" font-weight="800" fill="${txtCol}">${val}</text>`;
+        }
+        const dotStroke = isToday ? '#D97706' : '#3B82A6';
+        dotsSvg += `<circle cx="${cx}" cy="${ptY}" r="${isToday ? 3.8 : 3}" fill="#FFFFFF" stroke="${dotStroke}" stroke-width="2"/>`;
+      }
+
+      if (isToday) {
+        dayAxisSvg += `
+          <rect x="${cx - 15}" y="${baseY + 7}" width="30" height="17" rx="8.5" fill="#FEF3C7"/>
+          <text x="${cx}" y="${baseY + 19}" text-anchor="middle" font-size="10.5" font-weight="900" fill="#B45309">${weekInfo.dayNames[i]}</text>
+        `;
+      } else {
+        dayAxisSvg += `<text x="${cx}" y="${baseY + 19}" text-anchor="middle" font-size="11" font-weight="700" fill="${isFuture ? '#B0B8C1' : '#6B7684'}">${weekInfo.dayNames[i]}</text>`;
+      }
+    }
+
+    const polylineSvg = linePts.length >= 2
+      ? `<polyline points="${linePts.join(' ')}" fill="none" stroke="rgba(44, 103, 134, 0.38)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
+      : '';
+
+    const midY = Math.round(topY + chartH / 2);
+
+    return `
+      <svg class="mv-mp-chart-svg" viewBox="0 0 ${svgW} ${svgH}" width="100%" height="148" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="이번 주 요일별 경험치 그래프">
+        <defs>
+          <linearGradient id="mvMpBarBlueGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#569EC2"/>
+            <stop offset="100%" stop-color="#3B82A6"/>
+          </linearGradient>
+          <linearGradient id="mvMpBarTodayGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FBBF24"/>
+            <stop offset="100%" stop-color="#D97706"/>
+          </linearGradient>
+        </defs>
+        <line x1="10" y1="${topY}" x2="${svgW - 10}" y2="${topY}" stroke="rgba(25,31,40,0.05)" stroke-width="1" stroke-dasharray="3 3"/>
+        <line x1="10" y1="${midY}" x2="${svgW - 10}" y2="${midY}" stroke="rgba(25,31,40,0.05)" stroke-width="1" stroke-dasharray="3 3"/>
+        <line x1="10" y1="${baseY}" x2="${svgW - 10}" y2="${baseY}" stroke="rgba(25,31,40,0.08)" stroke-width="1"/>
+        ${barsSvg}
+        ${polylineSvg}
+        ${dotsSvg}
+        ${labelsSvg}
+        ${dayAxisSvg}
+      </svg>
+    `;
+  }
+
+  function renderMemberProfileModalContent(vm) {
+    const sheet = document.getElementById('mvMemberProfileSheetBody');
+    if (!sheet || !vm) return;
+    lastOpenedProfileVm = vm;
+
+    const avEng = window.MadeVocaAvatar;
+    const achApi = window.MadeVocaAchievements;
+
+    const fullAvatarHtml = (avEng && typeof avEng.renderAvatar === 'function')
+      ? avEng.renderAvatar(vm.avatar, { size: 122, animate: true, showBg: true, fullBody: true })
+      : '<div style="font-size:32px;">🙂</div>';
+
+    // 착용 중인 코디 파츠 이름 추출
+    const equippedChips = [];
+    if (avEng && avEng.CATALOG_MAP && vm.avatar) {
+      ['hat', 'outfit', 'hand', 'bg'].forEach((slot) => {
+        const itemId = vm.avatar[slot];
+        const meta = itemId ? avEng.CATALOG_MAP[itemId] : null;
+        if (meta) {
+          const dotCol = RARITY_COLOR_MAP[meta.rarity] || '#94A3B8';
+          equippedChips.push(
+            `<span class="mv-mp-part-chip"><span class="mv-mp-part-dot" style="background:${dotCol};"></span>${safeEsc(meta.shortName || meta.itemName)}</span>`
+          );
+        }
+      });
+    }
+    const outfitChipsHtml = equippedChips.length > 0
+      ? equippedChips.join('')
+      : '<span class="mv-mp-part-chip">기본 모찌 코디</span>';
+
+    let zoneChipHtml = '';
+    if (vm.rank != null) {
+      const zTxt = vm.zone === 'PROMOTE'
+        ? (vm.leagueTier >= 9 ? ' · 마스터 수성' : ' · 승급권 ▲')
+        : (vm.zone === 'DEMOTE' ? ' · 하락 주의 ▼' : '');
+      zoneChipHtml = `<span class="mv-mp-tier-rank">${vm.rank}위${zTxt}</span>`;
+    }
+
+    const handleChipHtml = vm.publicCode
+      ? `<span id="mvPubProfHandleChip" class="mv-mp-handle-chip" onclick="if(navigator.clipboard){navigator.clipboard.writeText('${safeEsc(vm.publicCode)}'); if(window.showToast) window.showToast('고유 아이디 ${safeEsc(vm.publicCode)} 복사 완료!');}">${safeEsc(vm.publicCode)}</span>`
+      : `<span id="mvPubProfHandleChip" class="mv-mp-handle-chip" style="display:none;"></span>`;
+
+    let actionSlotHtml = '';
+    if (vm.isMe) {
+      actionSlotHtml = `
+        <div class="mv-mp-self-btn-row">
+          <button type="button" class="mv-mp-mini-btn" onclick="window.closeMemberProfileModal(); if(typeof window.openAvatarStudio==='function') window.openAvatarStudio('OUTFIT');">의상실 꾸미기</button>
+          <button type="button" class="mv-mp-mini-btn primary" onclick="window.closeMemberProfileModal(); if(typeof window.openAchievementHall==='function') window.openAchievementHall();">배지 전당</button>
+        </div>
+      `;
+    } else if (window.MadeVocaFriends && typeof window.MadeVocaFriends.renderProfileActionHtml === 'function') {
+      actionSlotHtml = window.MadeVocaFriends.renderProfileActionHtml(vm);
+    }
+
+    const elapsedDays = Math.max(1, vm.weekInfo.todayMonIdx + 1);
+    const avgDailyXp = Math.round(vm.weeklyXp / elapsedDays);
+
+    const wTotal = Math.max(0, vm.wordStats.total);
+    const bPct = wTotal > 0 ? Math.round((vm.wordStats.bronze / wTotal) * 100) : 0;
+    const sPct = wTotal > 0 ? Math.round((vm.wordStats.silver / wTotal) * 100) : 0;
+    const gPct = wTotal > 0 ? Math.max(0, 100 - bPct - sPct) : 0;
+
+    // 달성한 업적 렌더링
+    const totalBadgeTypes = (achApi && Array.isArray(achApi.BADGES)) ? achApi.BADGES.length : 10;
+    let achBodyHtml = '';
+    if (vm.achievements.length === 0 || !achApi || typeof achApi.renderBadgeMedalHtml !== 'function') {
+      achBodyHtml = `<div class="mv-mp-empty-ach">아직 첫 성취 업적 배지에 도전하고 있어요</div>`;
+    } else {
+      achBodyHtml = `<div class="mv-mp-ach-grid">` + vm.achievements.map((item) => {
+        const bMeta = achApi.BADGE_MAP[item.id];
+        const tMeta = (Array.isArray(achApi.TIER_META) && achApi.TIER_META[item.tier]) || { name: `${item.tier}단계`, short: `${item.tier}단계`, pillBg: '#EEF5F9', text: '#2C6786' };
+        if (!bMeta) return '';
+        return `
+          <div class="mv-mp-ach-item ${item.isRep ? 'is-rep' : ''}">
+            ${achApi.renderBadgeMedalHtml(item.id, item.tier, 46, { showSeal: true })}
+            <div class="mv-mp-ach-texts">
+              <div class="mv-mp-ach-name-row">
+                <span class="mv-mp-ach-name">${safeEsc(bMeta.name)}</span>
+                ${item.isRep ? '<span class="mv-mp-ach-rep-dot">대표</span>' : ''}
+              </div>
+              <span class="mv-mp-ach-tier-pill" style="background:${tMeta.pillBg};color:${tMeta.text};">
+                ${item.tier}단계 · ${safeEsc(tMeta.short || tMeta.name)}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('') + `</div>`;
+    }
+
+    sheet.innerHTML = `
+      <div class="mv-mp-topbar">
+        <div class="mv-mp-tier-pill" style="background:${vm.tierMeta.bg}; color:${vm.tierMeta.accent};">
+          ${getLeagueTierLogoSvg(vm.leagueTier, 22)}
+          <span>${safeEsc(vm.tierMeta.name)}</span>
+          ${zoneChipHtml}
+        </div>
+        <button type="button" class="mv-mp-close-btn" aria-label="닫기" onclick="window.closeMemberProfileModal()">✕</button>
+      </div>
+
+      <!-- 1. 이번 주 꾸며놓은 캐릭터 & 프로필 요약 -->
+      <div class="mv-mp-card mv-mp-hero-card">
+        <div class="mv-mp-char-stage">
+          ${fullAvatarHtml}
+        </div>
+        <div class="mv-mp-identity-col">
+          <div class="mv-mp-name-row">
+            <span class="mv-mp-name">${safeEsc(vm.userName)}</span>
+            ${vm.isMe ? '<span class="mv-mp-me-tag">나</span>' : ''}
+            ${handleChipHtml}
+          </div>
+          <div class="mv-mp-kpi-chips">
+            <span class="mv-mp-kpi-chip blue">Lv.${vm.level}</span>
+            <span class="mv-mp-kpi-chip flame">🔥 ${vm.streak}일 연속</span>
+          </div>
+          <div class="mv-mp-outfit-label">이번 주 코디</div>
+          <div class="mv-mp-outfit-tags">${outfitChipsHtml}</div>
+          <div id="mvPubProfActionSlot">${actionSlotHtml}</div>
+        </div>
+      </div>
+
+      <!-- 2. 이번 주 진도 · 경험치 그래프 & 요약 표 -->
+      <div class="mv-mp-card mv-mp-chart-card">
+        <div class="mv-mp-sec-head">
+          <span class="mv-mp-sec-title">이번 주 진도 · 경험치</span>
+          <span class="mv-mp-sec-accent">이번 주 ${vm.weeklyXp.toLocaleString('ko-KR')} XP</span>
+        </div>
+
+        <div class="mv-mp-graph-wrap">
+          ${renderWeeklyXpSvgGraphHtml(vm)}
+        </div>
+
+        <div class="mv-mp-stats-table">
+          <div class="mv-mp-stat-cell">
+            <span class="mv-mp-stat-lbl">누적 경험치</span>
+            <strong class="mv-mp-stat-val">${vm.totalXp.toLocaleString('ko-KR')} XP</strong>
+          </div>
+          <div class="mv-mp-stat-cell">
+            <span class="mv-mp-stat-lbl">주간 일평균</span>
+            <strong class="mv-mp-stat-val">${avgDailyXp.toLocaleString('ko-KR')} XP/일</strong>
+          </div>
+          <div class="mv-mp-stat-cell">
+            <span class="mv-mp-stat-lbl">이번 주 마스터</span>
+            <strong class="mv-mp-stat-val gold">★ ${vm.weeklyGold}개</strong>
+          </div>
+          <div class="mv-mp-stat-cell">
+            <span class="mv-mp-stat-lbl">최고 연속 기록</span>
+            <strong class="mv-mp-stat-val">${vm.bestStreak}일 연속</strong>
+          </div>
+        </div>
+
+        <div class="mv-mp-word-progress-box">
+          <div class="mv-mp-wp-head">
+            <span>단어 학습 단계 진도</span>
+            <strong>총 ${wTotal.toLocaleString('ko-KR')}단어</strong>
+          </div>
+          <div class="mv-mp-wp-bar">
+            <span class="mv-mp-wp-seg gold" style="width:${gPct}%;"></span>
+            <span class="mv-mp-wp-seg silver" style="width:${sPct}%;"></span>
+            <span class="mv-mp-wp-seg bronze" style="width:${bPct}%;"></span>
+          </div>
+          <div class="mv-mp-wp-legend">
+            <span><i class="dot gold"></i>4단계 마스터 <strong>${vm.wordStats.gold}</strong></span>
+            <span><i class="dot silver"></i>3단계 <strong>${vm.wordStats.silver}</strong></span>
+            <span><i class="dot bronze"></i>1·2단계 <strong>${vm.wordStats.bronze}</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 지금까지 달성한 업적 컬렉션 -->
+      <div class="mv-mp-card mv-mp-ach-card">
+        <div class="mv-mp-sec-head">
+          <span class="mv-mp-sec-title">달성한 업적</span>
+          <span class="mv-mp-sec-sub">${vm.achievements.length} / ${totalBadgeTypes}종 달성</span>
+        </div>
+        ${achBodyHtml}
+      </div>
+    `;
+  }
+
+  window.openMemberProfileModal = async function (memberInput) {
+    if (!memberInput) return;
+    injectLeagueAssetsOnce();
+    if (typeof window.triggerHaptic === 'function') window.triggerHaptic(10);
+
+    const reqId = ++activeProfileReqSeq;
+    const initialVm = buildMemberProfileViewModel(memberInput, null);
+    renderMemberProfileModalContent(initialVm);
+
+    const modal = document.getElementById('mvMemberProfileModal');
+    if (modal) {
+      modal.classList.add('open');
+      const sh = document.getElementById('mvMemberProfileSheetBody');
+      if (sh) sh.scrollTop = 0;
+    }
+
+    // 타인 프로필인 경우 수파베이스 실시간 프로필 RPC(get_public_member_profile)가 배포되어 있으면 백그라운드에서 정밀 데이터 보강
+    if (!initialVm.isMe && typeof sb !== 'undefined' && sb) {
+      try {
+        const { data: srvRes, error } = await sb.rpc('get_public_member_profile', {
+          p_user_name: initialVm.userName,
+          p_league_tier: initialVm.leagueTier,
+          p_public_code: initialVm.publicCode || ''
+        });
+        if (reqId !== activeProfileReqSeq) return;
+        if (!error && srvRes && srvRes.ok && modal && modal.classList.contains('open')) {
+          const enrichedVm = buildMemberProfileViewModel(memberInput, srvRes);
+          renderMemberProfileModalContent(enrichedVm);
+        }
+      } catch (e) {
+        // SQL 실행 전에도 초기 뷰모델로 오류 없이 100% 동작
+      }
+    }
+  };
+
+  window.closeMemberProfileModal = function () {
+    activeProfileReqSeq++;
+    const modal = document.getElementById('mvMemberProfileModal');
+    if (modal) modal.classList.remove('open');
+  };
+
+  window.openLeagueMemberByKey = function (lookupKey) {
+    const target = leagueMemberLookup.get(lookupKey);
+    if (!target) return;
+    window.openMemberProfileModal(target);
+  };
+
+  window.MadeVocaPublicProfile = {
+    open: window.openMemberProfileModal,
+    close: window.closeMemberProfileModal,
+    isOpen: function () {
+      const m = document.getElementById('mvMemberProfileModal');
+      return Boolean(m && m.classList.contains('open'));
+    },
+    refreshActionSlot: function () {
+      const m = document.getElementById('mvMemberProfileModal');
+      const slot = document.getElementById('mvPubProfActionSlot');
+      if (!m || !m.classList.contains('open') || !slot || !lastOpenedProfileVm || lastOpenedProfileVm.isMe) return;
+      if (window.MadeVocaFriends && typeof window.MadeVocaFriends.renderProfileActionHtml === 'function') {
+        slot.innerHTML = window.MadeVocaFriends.renderProfileActionHtml(lastOpenedProfileVm);
+      }
+    }
+  };
 
   hookNativeBackAndEscape();
 

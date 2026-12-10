@@ -74,12 +74,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v53') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v57') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261210_set51', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261210_set55', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -833,8 +833,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261210_set51">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set51">
+  <link rel="stylesheet" href="./theme.css?v=20261210_set55">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set55">
 </head>
 <body>
 
@@ -1684,6 +1684,14 @@
         <span>이름은 가입 후 <strong>내 정보 관리에서 딱 1번만 변경</strong>할 수 있어요.</span>
       </div>
 
+      <div class="mv-signup-referral-box">
+        <div class="mv-srb-head">
+          <label for="regReferralCode" class="mv-srb-label">초대한 친구 아이디 <span class="mv-srb-opt">(선택)</span></label>
+          <span class="mv-srb-pill">서로 소환권 +10장</span>
+        </div>
+        <input type="text" id="regReferralCode" maxlength="7" class="input-field mv-srb-input" placeholder="@영문숫자 6자리 (예: @K7M2P9)" oninput="if(window.formatReferralInputEl) window.formatReferralInputEl(this)">
+      </div>
+
       <div class="consent-box">
         <div class="consent-row">
           <label class="consent-label">
@@ -1852,6 +1860,11 @@
           }
           if (typeof window.isAvatarStudioOpen === 'function' && window.isAvatarStudioOpen()) {
             window.closeAvatarStudio();
+            return;
+          }
+          const pubProfMd = document.getElementById('mvMemberProfileModal');
+          if (pubProfMd && pubProfMd.classList.contains('open') && typeof window.closeMemberProfileModal === 'function') {
+            window.closeMemberProfileModal();
             return;
           }
           const cerOv = document.getElementById('weeklyCeremonyOverlay');
@@ -3232,7 +3245,7 @@
         titleEl.innerText = '개인정보처리방침 (국외 이전 포함)';
         bodyEl.innerHTML = `
           <strong>1. 수집하는 개인정보 항목 및 이용 목적</strong><br>
-          - 필수 항목: 이메일 주소, 이름(또는 닉네임), 계정 인증 식별자(Google · 네이버 · 이메일 로그인 식별, 기기 간 단어장 동기화, 부정 이용 방지 목적)<br>
+          - 필수 항목: 이메일 주소, 이름(또는 닉네임), 계정 인증 식별자 및 자동 발급 7자리 고유 아이디(@영문·숫자 6자리 · 회원 식별, 친구 추가 및 단어장 동기화 목적)<br>
           - 서비스 이용 생성 정보: 등록 어휘·예문·그룹, 오답 노트, 경험치(XP), 연속 학습·주간 리그·마스코트 의상실 기록<br>
           - 카메라 권한: 고전시가 지문 촬영 및 구절 부분 해독 시에만 기기에서 일시 처리되며 원본 이미지는 서버나 DB에 저장되지 않습니다.<br>
           - 광고 식별자(AD_ID): 고전시가 추가 해독 및 퀴즈 충전을 위한 보상형 광고(Google AdMob / Google AdSense) 제공 및 부정 클릭 방지 목적으로 활용될 수 있으며, 기기 설정(Google → 광고)에서 맞춤형 광고를 재설정하거나 해제할 수 있습니다.<br><br>
@@ -3448,9 +3461,21 @@
       await loadUserGroupsAndMap();
       await loadUserWrongNotes();
       await syncDailyQuizUsageFromDb();
+      let pendingRef = '';
+      try { pendingRef = localStorage.getItem('madevoca_pending_referral_v57') || ''; } catch (e) {}
+      let emailRefApplied = null;
+      if (pendingRef && /^@[A-Z0-9]{6}$/.test(pendingRef) && window.MadeVocaFriends && typeof window.MadeVocaFriends.redeemSignupReferral === 'function') {
+        emailRefApplied = await window.MadeVocaFriends.redeemSignupReferral(pendingRef, { fromOnboarding: true });
+      }
+      try { localStorage.removeItem('madevoca_pending_referral_v57'); } catch (e) {}
+
       setupUserView();
       checkAndPlayFirstOpening();
-      showToast(`회원가입이 완료되었습니다. 환영합니다, ${name}님!`);
+      if (emailRefApplied && emailRefApplied.rewarded) {
+        showToast(`🎁 초대 보상 완료! ${emailRefApplied.inviterName || '친구'}님과 서로 소환권 +10장을 받았어요!`);
+      } else {
+        showToast(`회원가입이 완료되었습니다. 환영합니다, ${name}님!`);
+      }
     }
 
     async function loginWithEmailPassword() {
@@ -3640,7 +3665,8 @@
           timeHabitDays: Math.max(0, Number(existing.time_habit_days) || 0),
           repBadge: (existing.rep_badge_id && Number(existing.rep_badge_tier) >= 1)
             ? { id: existing.rep_badge_id, tier: Number(existing.rep_badge_tier) }
-            : null
+            : null,
+          publicCode: existing.public_code ? String(existing.public_code).toUpperCase() : ''
         };
         myWords = await fetchUserWords(email, isAdmin);
         await loadUserGroupsAndMap();
@@ -3659,6 +3685,12 @@
       } else {
         pendingOAuthSession = { email, provider, defaultName, isAdmin };
         document.getElementById('regStudentName').value = defaultName;
+        const regRefEl = document.getElementById('regReferralCode');
+        if (regRefEl) {
+          let savedRef = '';
+          try { savedRef = localStorage.getItem('madevoca_pending_referral_v57') || ''; } catch (e) {}
+          regRefEl.value = savedRef;
+        }
         document.getElementById('chkOAuthAge14').checked = false;
         document.getElementById('chkOAuthPrivacy').checked = false;
         document.getElementById('firstProfileModal').classList.add('open');
@@ -3671,15 +3703,41 @@
     async function completeOAuthOnboarding() {
       if (!pendingOAuthSession) return;
       const sname = document.getElementById('regStudentName').value.trim();
+      const regRefEl = document.getElementById('regReferralCode');
+      const rawRefInput = regRefEl ? regRefEl.value.trim() : '';
+      const normRefCode = (rawRefInput && rawRefInput !== '@')
+        ? ('@' + rawRefInput.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))
+        : '';
       const ageOk = document.getElementById('chkOAuthAge14').checked;
       const privOk = document.getElementById('chkOAuthPrivacy').checked;
 
       if (!sname) { showToast('이름 또는 닉네임을 입력해 주세요.'); return; }
+      if (normRefCode && !/^@[A-Z0-9]{6}$/.test(normRefCode)) {
+        showToast('초대 아이디는 @ 포함 7자리로 입력해 주세요 (없으면 비워두세요).');
+        if (regRefEl) regRefEl.focus();
+        return;
+      }
       if (!ageOk) { showToast('만 14세 이상 확인 항목에 체크해 주세요.'); return; }
       if (!privOk) { showToast('이용약관 및 개인정보 처리 동의에 체크해 주세요.'); return; }
 
       const btn = document.getElementById('btnCompleteJoin');
       btn.disabled = true; btn.innerText = '저장 중...';
+
+      // 초대 아이디를 입력한 경우 가입 확정 전에 유효한 아이디인지 먼저 검증 (오타로 인한 혜택 누락 방지)
+      if (normRefCode) {
+        try {
+          const { data: vRes, error: vErr } = await sb.rpc('validate_referral_code', { p_code: normRefCode });
+          if (!vErr && vRes && vRes.ok && vRes.valid === false) {
+            btn.disabled = false; btn.innerText = '시작하기';
+            showToast(vRes.reason === 'SELF'
+              ? '본인의 고유 아이디는 입력할 수 없어요.'
+              : '존재하지 않는 초대 아이디예요. 다시 확인하거나 비워두세요.');
+            if (regRefEl) regRefEl.focus();
+            return;
+          }
+        } catch (eVal) {}
+      }
+
       const kst = getNowKST();
       const { email, provider } = pendingOAuthSession;
       const isAdmin = (email === ADMIN_EMAIL);
@@ -3694,11 +3752,24 @@
       await loadUserWrongNotes();
       await syncDailyQuizUsageFromDb();
 
+      let referralApplied = null;
+      if (normRefCode && window.MadeVocaFriends && typeof window.MadeVocaFriends.redeemSignupReferral === 'function') {
+        referralApplied = await window.MadeVocaFriends.redeemSignupReferral(normRefCode, { fromOnboarding: true });
+      }
+      try { localStorage.removeItem('madevoca_pending_referral_v57'); } catch (e) {}
+
       btn.disabled = false; btn.innerText = '시작하기';
       document.getElementById('firstProfileModal').classList.remove('open');
       setupUserView();
       checkAndPlayFirstOpening();
-      showToast(`환영합니다, ${myUser.name}님!`);
+
+      if (referralApplied && referralApplied.rewarded) {
+        setTimeout(() => {
+          showToast(`🎁 초대 보상 완료! ${referralApplied.inviterName || '친구'}님과 서로 소환권 +10장을 받았어요!`);
+        }, 500);
+      } else {
+        showToast(`환영합니다, ${myUser.name}님!`);
+      }
     }
 
     function getMyNameChangeCount() {
@@ -4760,6 +4831,7 @@
     }
 
     async function claimDailyQuestBonus(silentAuto = false) {
+      if (silentAuto) return; // 자동 수령 완전 차단 (오직 버튼 클릭 시에만 지급)
       if (!myUser || dailyQuizCache.questClaimed) return;
       const todayGold = getTodayDirectGoldCount();
       if (todayGold < DAILY_QUEST_TARGET) {
@@ -6038,7 +6110,10 @@
       }).eq('id', curItem.id);
 
       if (evalResult.isPassed && !dailyQuizCache.questClaimed && getTodayDirectGoldCount() >= DAILY_QUEST_TARGET) {
-        await claimDailyQuestBonus(true);
+        renderMyList();
+        setTimeout(() => {
+          showToast('🔥 연속학습 보너스가 준비되었어요! [활동·기록] 탭에서 버튼을 눌러 받으세요!');
+        }, 650);
       }
     }
 
@@ -8010,6 +8085,7 @@
           return;
         }
 
+        window.__publicRankFallbackList = list;
         box.innerHTML = list.map((item, idx) => {
           const isMe = Boolean(item.is_me);
           const xp = Number(item.xp) || 0;
@@ -8018,7 +8094,7 @@
           const lv = getLevelInfo(xp);
           const schoolTag = '';
           return `
-            <div class="rank-card ${isMe ? 'me' : ''}">
+            <div class="rank-card ${isMe ? 'me' : ''}" style="cursor:pointer;" onclick="if(window.openMemberProfileModal && window.__publicRankFallbackList[${idx}]){ var it=window.__publicRankFallbackList[${idx}]; window.openMemberProfileModal({ userName: it.user_name, totalXp: it.xp, weeklyXp: it.xp, weeklyGold: it.gold, streak: it.streak, isMe: Boolean(it.is_me), rank: ${idx + 1} }); }">
               <div style="display:flex; align-items:center; gap:10px;">
                 <div class="rank-num">${idx + 1}</div>
                 <div>
@@ -8313,14 +8389,15 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261210_set51"></script>
-  <script src="./avatar-25d-studio.js?v=20261210_set51"></script>
-  <script src="./avatar-gacha.js?v=20261210_set51"></script>
-  <script src="./league.js?v=20261210_set51"></script>
-  <script src="./ui-minimal.js?v=20261210_set51"></script>
-  <script src="./avatar-ui.js?v=20261210_set51"></script>
-  <script src="./achievements.js?v=20261210_set51"></script>
-  <script src="./tutorial.js?v=20261210_set51"></script>
+  <script src="./avatar-parts.js?v=20261210_set55"></script>
+  <script src="./avatar-25d-studio.js?v=20261210_set55"></script>
+  <script src="./avatar-gacha.js?v=20261210_set55"></script>
+  <script src="./league.js?v=20261210_set55"></script>
+  <script src="./ui-minimal.js?v=20261210_set55"></script>
+  <script src="./avatar-ui.js?v=20261210_set55"></script>
+  <script src="./achievements.js?v=20261210_set55"></script>
+  <script src="./friends.js?v=20261210_set55"></script>
+  <script src="./tutorial.js?v=20261210_set55"></script>
 
   <script>
     // =========================================================================
@@ -8589,6 +8666,11 @@
           }
           if (typeof window.isAvatarStudioOpen === 'function' && window.isAvatarStudioOpen()) {
             window.closeAvatarStudio();
+            return;
+          }
+          const pubProfMd = document.getElementById('mvMemberProfileModal');
+          if (pubProfMd && pubProfMd.classList.contains('open') && typeof window.closeMemberProfileModal === 'function') {
+            window.closeMemberProfileModal();
             return;
           }
           const cerOv = document.getElementById('weeklyCeremonyOverlay');
@@ -9692,6 +9774,6 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261210_set51"></script>
+  <script src="./xp-sync-v38.js?v=20261210_set55"></script>
 </body>
 </html>

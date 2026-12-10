@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const ASSET_VER = '?v=20261210_set51';
+  const ASSET_VER = '?v=20261210_set55';
   const LEAGUE_EMBLEM_BASE = './assets/league/';
 
   // 추후 전용 캐릭터 배지 원화(assets/badges/ach_*.webp)를 업로드했을 때 enabled: true로 바꾸면 즉시 전환됩니다.
@@ -778,7 +778,7 @@
     `;
   }
 
-  // 주간리그 랭킹 행 & Top 3 포디움 인라인 대표 배지 렌더러
+  // 주간리그 랭킹 행 & Top 3 포디움 대표 배지 렌더러 (글씨 없이 배지만 프로필과 동일한 크기로 캐릭터 왼쪽에 배치)
   function renderLeagueInlineBadge(repBadge, opts) {
     if (!repBadge || typeof repBadge !== 'object') return '';
     const bid = String(repBadge.id || '').trim();
@@ -788,25 +788,28 @@
     const bMeta = BADGE_MAP[bid];
     const tMeta = getTierMeta(tier);
     const o = opts || {};
+    const titleTip = `${esc(bMeta.name)} · ${tier}단계 (${esc(tMeta.name)})`;
+
+    const clickAttr = o.allowParentClick
+      ? ''
+      : (o.isMe
+        ? `onclick="event.stopPropagation(); window.openAchievementHall('${bid}');"`
+        : `onclick="event.stopPropagation(); if(typeof showToast==='function') showToast('🏅 ${esc(bMeta.name)} · ${tier}단계 (${esc(tMeta.name)})');"`);
 
     if (o.podium) {
+      const podSz = Math.max(36, Number(o.size) || 46);
       return `
-        <div class="mv-league-podium-ach" title="${esc(bMeta.name)} · ${tier}단계(${esc(tMeta.name)})">
-          ${renderBadgeMedalHtml(bid, tier, 20, { showSeal: false })}
-          <span>${esc(bMeta.name)}</span>
+        <div class="podium-rep-badge" ${clickAttr} title="${titleTip}">
+          ${renderBadgeMedalHtml(bid, tier, podSz, { showSeal: true })}
         </div>
       `;
     }
 
-    const clickAttr = o.isMe
-      ? `onclick="event.stopPropagation(); window.openAchievementHall('${bid}');"`
-      : `onclick="event.stopPropagation(); if(typeof showToast==='function') showToast('${esc(bMeta.name)} · ${tier}단계 (${esc(tMeta.name)}) 대표 배지');"`;
-
+    const rowSz = Math.max(32, Number(o.size) || 38);
     return `
-      <span class="mv-league-rep-chip" style="--chip-bg:${tMeta.pillBg};--chip-txt:${tMeta.text};" ${clickAttr} title="${esc(bMeta.name)} · ${tier}단계 (${esc(tMeta.name)})">
-        ${renderBadgeMedalHtml(bid, tier, 20, { showSeal: false })}
-        <span class="mv-league-rep-chip-txt">${esc(bMeta.name)} · ${esc(tMeta.short)}</span>
-      </span>
+      <div class="league-member-rep-badge" ${clickAttr} title="${titleTip}">
+        ${renderBadgeMedalHtml(bid, tier, rowSz, { showSeal: true })}
+      </div>
     `;
   }
 
@@ -2436,6 +2439,19 @@
     return null;
   }
 
+  function getMyUnlockedBadges() {
+    recomputeEffectiveState(null, false);
+    const out = [];
+    ACHIEVEMENT_BADGES.forEach((b) => {
+      const info = getBadgeStepInfo(b.id);
+      const t = info ? info.tier : 0;
+      if (t >= 1) {
+        out.push({ id: b.id, tier: t });
+      }
+    });
+    return out;
+  }
+
   // 기존 renderBadges() 전역 호출을 모두 단일 대표 성취 배지 렌더러로 대체 연결
   function installAchievementHooks() {
     injectAchievementStylesAndDomOnce();
@@ -2481,6 +2497,7 @@
     calcBadgeTier,
     getBadgeStepInfo,
     getMyRepBadge,
+    getMyUnlockedBadges,
     renderBadgeMedalHtml,
     renderLeagueInlineBadge,
     syncFromServer,
