@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const ASSET_VER = '?v=20261210_set49';
+  const ASSET_VER = '?v=20261210_set50';
   const LEAGUE_EMBLEM_BASE = './assets/league/';
 
   // 추후 전용 캐릭터 배지 원화(assets/badges/ach_*.webp)를 업로드했을 때 enabled: true로 바꾸면 즉시 전환됩니다.
@@ -190,7 +190,25 @@
     'quest_champion', 'classical_poet', 'mistake_crusher', 'miracle_owl', 'atelier_collector'
   ];
 
-  const XP_PER_BADGE_TIER = 10; // 단계 달성마다 +10 XP (10단계 마스터 달성 시 배지당 최대 100 XP)
+  // 계단식 단계 달성 보상: 1단계(루키) +10 XP, 2단계(브론즈2) +20 XP, 3단계(브론즈1) +30 XP ... 10단계(마스터) +100 XP
+  function getBadgeTierStepXp(tierNum) {
+    const t = Math.max(0, Math.min(10, Number(tierNum) || 0));
+    return t * 10;
+  }
+
+  // 특정 배지에서 tierNum 단계까지 달성 시 누적 획득 XP: 10 + 20 + ... + 10*t = 5*t*(t+1) (마스터 완주 시 배지당 총 550 XP)
+  function getBadgeCumulativeXp(tierNum) {
+    const t = Math.max(0, Math.min(10, Number(tierNum) || 0));
+    return 5 * t * (t + 1);
+  }
+
+  // prevTier -> curTier 상승 시 지급되는 보상 XP (여러 단계 동시 상승 시 각 단계 보상 합산)
+  function getBadgeDeltaXp(prevTier, curTier) {
+    const p = Math.max(0, Math.min(10, Number(prevTier) || 0));
+    const c = Math.max(0, Math.min(10, Number(curTier) || 0));
+    if (c <= p) return 0;
+    return getBadgeCumulativeXp(c) - getBadgeCumulativeXp(p);
+  }
 
   const achState = {
     userId: '',
@@ -251,7 +269,7 @@
 
   function getLocalClaimedTiersKey() {
     const uid = (typeof myUser !== 'undefined' && myUser && myUser.userId) ? String(myUser.userId).toLowerCase().trim() : 'guest';
-    return 'madevoca_ach_claimed_tiers_v51_' + uid;
+    return 'madevoca_ach_claimed_tiers_v52_' + uid;
   }
 
   function loadLocalClaimedTiers() {
@@ -270,23 +288,21 @@
     } catch (e) {}
   }
 
-  // SQL 실행 전에도 배지 달성 XP(+10 XP/단계)가 즉시 총 XP에 합산되고, SQL 실행 후에는 서버 bonus_xp로 영구 정산되어 이중 합산 0%!
+  // SQL 실행 전에도 계단식 배지 XP(10 -> 20 -> 30 ... -> 100 XP)가 즉시 합산되고, SQL 실행 후에는 서버 bonus_xp로 영구 정산되어 이중 합산 0%!
   window.getUnpersistedAchievementXp = function () {
     if (achState.sqlXpLedgerReady) return 0;
     return Math.max(0, Number(achState.localUnpersistedXp) || 0);
   };
 
-  async function settleAchievementTierXpRewards(nextTiers, allowToast) {
+  async function settleAchievementTierXpRewards(nextTiers) {
     if (typeof myUser === 'undefined' || !myUser || !myUser.userId) return 0;
     const localClaims = loadLocalClaimedTiers();
     let hasUnclaimed = false;
-    let totalStarsNow = 0;
 
     const cleanTiersPayload = {};
     ACHIEVEMENT_BADGES.forEach((b) => {
       const t = Math.max(0, Math.min(10, Number(nextTiers[b.id]) || 0));
       cleanTiersPayload[b.id] = t;
-      totalStarsNow += t;
       const prevClaimed = Math.max(
         Number(achState.claimedTiers[b.id]) || 0,
         achState.sqlXpLedgerReady ? 0 : (Number(localClaims[b.id]) || 0)
@@ -294,11 +310,11 @@
       if (t > prevClaimed) hasUnclaimed = true;
     });
 
-    // 1) 수파베이스 영구 원장 RPC 우선 정산 (claim_achievement_tier_xp)
+    // 1) 수파베이스 영구 원장 RPC 우선 정산 (claim_achievement_progressive_xp)
     if (typeof sb !== 'undefined' && sb && (hasUnclaimed || !achState.sqlXpLedgerReady) && !achState.xpSettleInFlight) {
       achState.xpSettleInFlight = true;
       try {
-        const { data, error } = await sb.rpc('claim_achievement_tier_xp', { p_tiers: cleanTiersPayload });
+        const { data, error } = await sb.rpc('claim_achievement_progressive_xp', { p_tiers: cleanTiersPayload });
         if (!error && data && data.ok) {
           achState.sqlXpLedgerReady = true;
           achState.localUnpersistedXp = 0;
@@ -330,32 +346,32 @@
       }
     }
 
-    // 2) SQL 패치 전 로컬 즉시 폴백 (이중 합산 없이 단계당 +10 XP 즉시 반영)
+    // 2) SQL 패치 전 로컬 즉시 폴백 (1단계 +10, 2단계 +20, 3단계 +30 ... 10단계 +100 XP 계단식 정산)
     if (!achState.sqlXpLedgerReady) {
-      let localDeltaTiers = 0;
+      let localAwardedXp = 0;
       const mergedLocal = { ...localClaims };
       ACHIEVEMENT_BADGES.forEach((b) => {
         const curT = cleanTiersPayload[b.id] || 0;
         const prevT = Math.max(0, Number(mergedLocal[b.id]) || 0);
         if (curT > prevT) {
-          localDeltaTiers += (curT - prevT);
+          localAwardedXp += getBadgeDeltaXp(prevT, curT);
           mergedLocal[b.id] = curT;
         }
       });
       achState.claimedTiers = mergedLocal;
       saveLocalClaimedTiers(mergedLocal);
 
-      let sumLocalTiers = 0;
+      let sumLocalXp = 0;
       Object.keys(mergedLocal).forEach((k) => {
-        sumLocalTiers += Math.max(0, Math.min(10, Number(mergedLocal[k]) || 0));
+        sumLocalXp += getBadgeCumulativeXp(mergedLocal[k]);
       });
-      achState.localUnpersistedXp = sumLocalTiers * XP_PER_BADGE_TIER;
+      achState.localUnpersistedXp = sumLocalXp;
 
-      if (localDeltaTiers > 0) {
+      if (localAwardedXp > 0) {
         if (typeof window.renderMyList === 'function') window.renderMyList();
         if (typeof window.refreshAllAvatarWidgets === 'function') window.refreshAllAvatarWidgets();
       }
-      return localDeltaTiers * XP_PER_BADGE_TIER;
+      return localAwardedXp;
     }
     return 0;
   }
@@ -460,16 +476,16 @@
       nextTiers[b.id] = calcBadgeTier(b.id, mergedVal);
     });
 
-    // 학습 중 배지 달성 및 단계 업그레이드 감지 시 단계당 +10 XP 보상 & 축하 알림 발동
+    // 학습 중 배지 달성 및 단계 업그레이드 감지 시 계단식 XP(10 -> 20 -> 30 ... -> 100 XP) 보상 & 축하 알림 발동
     if (allowUpgradeToast && achState.knownTiersForToast) {
       let upgradedBadge = null;
       let upgradedTier = 0;
-      let gainedTiersTotal = 0;
+      let gainedXpTotal = 0;
       ACHIEVEMENT_BADGES.forEach((b) => {
         const prevT = Number(achState.knownTiersForToast[b.id]) || 0;
         const curT = nextTiers[b.id];
         if (curT > prevT) {
-          gainedTiersTotal += (curT - prevT);
+          gainedXpTotal += getBadgeDeltaXp(prevT, curT);
           if (curT >= upgradedTier) {
             upgradedBadge = b;
             upgradedTier = curT;
@@ -478,11 +494,10 @@
       });
       if (upgradedBadge && upgradedTier >= 1) {
         const tm = getTierMeta(upgradedTier);
-        const gainedXp = gainedTiersTotal * XP_PER_BADGE_TIER;
         if (typeof window.playRewardSound === 'function') window.playRewardSound('GOLD');
         if (typeof window.fireConfetti === 'function') window.fireConfetti(upgradedTier >= 6);
         if (typeof window.showToast === 'function') {
-          window.showToast(`🏅 [${upgradedBadge.name}] ${upgradedTier}단계(${tm.name}) 달성! (+${gainedXp} XP)`);
+          window.showToast(`🏅 [${upgradedBadge.name}] ${upgradedTier}단계(${tm.name}) 달성! (+${fmtNum(gainedXpTotal)} XP)`);
         }
       }
     }
@@ -490,7 +505,7 @@
     achState.metrics = nextMetrics;
     achState.tiers = nextTiers;
     achState.knownTiersForToast = { ...nextTiers };
-    settleAchievementTierXpRewards(nextTiers, Boolean(allowUpgradeToast));
+    settleAchievementTierXpRewards(nextTiers);
 
     // 대표 성취 배지 결정: 서버 저장값 > 로컬 저장값 > 달성 최고 등급 자동 선택
     let chosenId = '';
@@ -531,18 +546,22 @@
   function getProgressSummary() {
     let unlockedBadges = 0;
     let totalStars = 0;
+    let totalEarnedXp = 0;
     ACHIEVEMENT_BADGES.forEach((b) => {
       const t = achState.tiers[b.id] || 0;
       if (t >= 1) {
         unlockedBadges += 1;
         totalStars += t;
+        totalEarnedXp += getBadgeCumulativeXp(t);
       }
     });
     return {
       unlockedBadges,
       totalBadges: ACHIEVEMENT_BADGES.length,
       totalStars,
-      maxStars: ACHIEVEMENT_BADGES.length * 10
+      maxStars: ACHIEVEMENT_BADGES.length * 10,
+      totalEarnedXp,
+      maxPossibleXp: ACHIEVEMENT_BADGES.length * getBadgeCumulativeXp(10)
     };
   }
 
@@ -1251,8 +1270,8 @@
 
     if (hasRep) {
       const nextHint = info.isMax
-        ? '10단계 마스터 최고 등급 달성!'
-        : `다음 ${info.tier + 1}단계(${getTierMeta(info.tier + 1).name})까지 ${fmtNum(info.remain)}${info.meta.unit}`;
+        ? '10단계 마스터 최고 등급 달성! (+100 XP 획득)'
+        : `다음 ${info.tier + 1}단계(${getTierMeta(info.tier + 1).name} · +${getBadgeTierStepXp(info.tier + 1)} XP)까지 ${fmtNum(info.remain)}${info.meta.unit}`;
 
       host.innerHTML = `
         <button type="button" class="mv-rep-badge-card" onclick="openAchievementHall()">
@@ -1291,7 +1310,7 @@
               <span class="mv-rep-chevron">›</span>
             </div>
             <div class="mv-rep-prog-meta">
-              <span>1단계(루키) 달성까지 ${fmtNum(info.remain)}${esc(info.meta.unit)} 남음</span>
+              <span>1단계(루키 · +10 XP)까지 ${fmtNum(info.remain)}${esc(info.meta.unit)} 남음</span>
               <strong>${fmtNum(info.val)} / ${fmtNum(info.nextTarget)}${esc(info.meta.unit)}</strong>
             </div>
             <div class="mv-rep-prog-bar">
@@ -1311,9 +1330,8 @@
     if (!heroHost || !gridHost) return;
 
     const summary = getProgressSummary();
-    const totalEarnedBadgeXp = summary.totalStars * XP_PER_BADGE_TIER;
     if (starPill) {
-      starPill.innerText = `★ ${summary.totalStars}/${summary.maxStars} · +${fmtNum(totalEarnedBadgeXp)} XP`;
+      starPill.innerText = `★ ${summary.totalStars}/${summary.maxStars} · +${fmtNum(summary.totalEarnedXp)} XP`;
     }
 
     ['ALL', 'UNLOCKED', 'LOCKED'].forEach((k) => {
@@ -1324,10 +1342,11 @@
     const hasRep = Boolean(achState.repBadgeId && achState.repBadgeTier >= 1 && BADGE_MAP[achState.repBadgeId]);
     if (hasRep) {
       const repInfo = getBadgeStepInfo(achState.repBadgeId);
-      const badgeEarnedXp = repInfo.tier * XP_PER_BADGE_TIER;
+      const badgeEarnedXp = getBadgeCumulativeXp(repInfo.tier);
+      const nextStepXp = getBadgeTierStepXp(repInfo.tier + 1);
       const nextLabel = repInfo.isMax
-        ? '10단계 마스터 완성 (+100 XP 획득 ✓)'
-        : `${fmtNum(repInfo.val)} / ${fmtNum(repInfo.nextTarget)}${repInfo.meta.unit} · 다음 달성 시 +10 XP`;
+        ? '10단계 마스터 완성 (+100 XP · 누적 +550 XP ✓)'
+        : `${fmtNum(repInfo.val)} / ${fmtNum(repInfo.nextTarget)}${repInfo.meta.unit} · 다음 달성 시 +${nextStepXp} XP`;
       heroHost.innerHTML = `
         <div class="mv-ach-hero-spotlight" onclick="openAchievementBadgeDetail('${repInfo.meta.id}')" style="cursor:pointer;">
           ${renderBadgeMedalHtml(repInfo.meta.id, repInfo.tier, 82)}
@@ -1335,7 +1354,7 @@
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
               <span class="mv-rep-tag-primary">대표 배지</span>
               <span class="mv-rep-tag-tier" style="background:${repInfo.tierMeta.pillBg};color:${repInfo.tierMeta.text};">
-                ${repInfo.tier}단계 · +${badgeEarnedXp} XP
+                ${repInfo.tier}단계 · 누적 +${fmtNum(badgeEarnedXp)} XP
               </span>
             </div>
             <div style="font-size:17px; font-weight:800; color:var(--text-main);">${esc(repInfo.meta.name)}</div>
@@ -1351,9 +1370,9 @@
         <div class="mv-ach-hero-spotlight">
           ${renderBadgeMedalHtml('vocab_scholar', 0, 74)}
           <div style="flex:1; min-width:0;">
-            <div style="font-size:15.5px; font-weight:800; color:var(--text-main);">배지 단계마다 +10 XP 보너스!</div>
+            <div style="font-size:15.5px; font-weight:800; color:var(--text-main);">단계가 오를수록 커지는 XP 보너스!</div>
             <div style="font-size:12px; color:var(--text-sub); line-height:1.45; margin-top:3px;">
-              1단계 달성 시 대표 배지 장착 · 마스터 달성 시 배지당 <strong>최대 +100 XP</strong> 획득
+              1단계 <strong>+10 XP</strong> → 2단계 <strong>+20 XP</strong> … 마스터 <strong>+100 XP</strong> 지급
             </div>
           </div>
         </div>
@@ -1413,13 +1432,14 @@
 
     const ladderHtml = info.meta.thresholds.map((goal, idx) => {
       const stepNum = idx + 1;
+      const stepXp = getBadgeTierStepXp(stepNum);
       const tm = getTierMeta(stepNum);
       const isDone = (info.tier >= stepNum);
       const isNext = (info.tier + 1 === stepNum);
       const rowCls = isDone ? 'done' : (isNext ? 'next' : '');
       const statusTxt = isDone
-        ? '+10 XP 획득 ✓'
-        : (isNext ? `${fmtNum(info.val)}/${fmtNum(goal)}${info.meta.unit} · +10 XP` : `${fmtNum(goal)}${info.meta.unit} · +10 XP`);
+        ? `+${stepXp} XP 획득 ✓`
+        : (isNext ? `${fmtNum(info.val)}/${fmtNum(goal)}${info.meta.unit} · +${stepXp} XP` : `${fmtNum(goal)}${info.meta.unit} · +${stepXp} XP`);
 
       return `
         <div class="mv-ach-ladder-row ${rowCls}">
@@ -1467,7 +1487,7 @@
               ${info.tier >= 1 ? `${info.tier}단계 · ${esc(info.tierMeta.name)}` : `미달성 (${fmtNum(info.val)}${esc(info.meta.unit)})`}
             </span>
             <span style="font-size:11px; font-weight:800; padding:2px 7px; border-radius:99px; background:var(--primary-soft, #EEF5F9); color:var(--primary-dark, #2C6786);">
-              누적 +${info.tier * XP_PER_BADGE_TIER} / 100 XP
+              누적 +${fmtNum(getBadgeCumulativeXp(info.tier))} / 550 XP
             </span>
           </div>
           <div style="font-size:12px; color:var(--text-sub); line-height:1.45; margin-top:5px;">${esc(info.meta.howTo)}</div>
@@ -1476,7 +1496,7 @@
 
       <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:800; color:var(--text-sub); margin-top:12px;">
         <span>단계별 달성 조건</span>
-        <span style="color:var(--primary-dark);">단계마다 +10 XP (최대 100 XP)</span>
+        <span style="color:var(--primary-dark);">1단계 +10 XP ~ 10단계 +100 XP</span>
       </div>
       <div class="mv-ach-ladder-list">${ladderHtml}</div>
       ${ctaBtnHtml}
