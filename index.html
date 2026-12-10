@@ -86,12 +86,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v61') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v64') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261210_set59', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261210_set62', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -845,8 +845,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261210_set59">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set59">
+  <link rel="stylesheet" href="./theme.css?v=20261210_set62">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set62">
 </head>
 <body>
 
@@ -1262,7 +1262,10 @@
 
         <div class="quiz-box" id="quizContainer">
           <div id="quizPlayArea">
-            <div><span id="quizTypeBadge" class="quiz-type-badge">문맥 뜻 퀴즈</span></div>
+            <div class="mv-quiz-badge-row">
+              <span id="quizTypeBadge" class="quiz-type-badge">문맥 뜻 퀴즈</span>
+              <span id="quizSourceBadge" class="mv-quiz-source-badge" style="display:none;"></span>
+            </div>
             <div id="quizQuestion" style="font-size:19px; font-weight:800; color:var(--primary); margin-bottom:5px; word-break:keep-all;">단어 퀴즈</div>
             <div id="quizClozeSentence" class="quiz-cloze-sentence" style="display:none;"></div>
             <div id="quizSub" style="font-size:12px; color:var(--text-sub); margin-bottom:13px; line-height:1.45;">알맞은 답을 골라 경험치와 콤보 보너스를 획득하세요.</div>
@@ -1494,6 +1497,13 @@
           </div>
 
           <div id="sum4" style="display:none;"></div>
+        </div>
+
+        <div id="builderBottomSaveBar" class="mv-builder-save-bar">
+          <button type="button" id="btnBuilderSaveExit" class="action-btn mv-btn-save-exit" onclick="saveAndExitWordBuilder()">
+            <span id="btnBuilderSaveExitLabel">저장하고 목록으로</span>
+          </button>
+          <div id="builderSaveHintText" class="mv-builder-save-hint">진행한 단계까지 자동 저장되고 단어장 목록으로 이동합니다</div>
         </div>
       </div>
     </section>
@@ -1849,6 +1859,7 @@
 
   <div id="toast">알림</div>
 
+  <script src="./quiz-pool-100.js?v=20261210_set62"></script>
   <script>
     // =========================================================================
     // 1. 보안 설정 및 전역 상태 (프론트엔드 API 키 완전 제거 · 서버 프록시 연동)
@@ -5327,7 +5338,7 @@
       '부합': { def: '사물이나 현상이 서로 꼭 들어맞음.', syn: '일치, 합치', ant: '괴리, 모순' }
     };
 
-    const FALLBACK_VOCAB = [
+    const LEGACY_FALLBACK_VOCAB_12 = [
       { word: '배양', meaning: '실력이나 품성 따위를 기르고 발전시킴.', sourceSentence: '독서는 비판적 사고력을 배양하는 가장 좋은 방법이다.', synonyms: '함양, 양성', antonyms: '소멸, 파괴' },
       { word: '고찰', meaning: '사물이나 현상을 깊이 생각하여 살핌.', sourceSentence: '역사적 배경에 대한 면밀한 고찰이 선행되어야 한다.', synonyms: '탐구, 성찰', antonyms: '간과, 무시' },
       { word: '역설', meaning: '겉으로는 모순되나 그 속에 진리가 담긴 표현.', sourceSentence: '결별이 축복이라는 시구는 대표적인 역설 표현이다.', synonyms: '모순어법, 패러독스', antonyms: '직설, 정설' },
@@ -5341,6 +5352,9 @@
       { word: '수렴', meaning: '여럿으로 나뉜 의견을 하나로 모아 정리함.', sourceSentence: '학생회는 학급별 건의 사항을 폭넓게 수렴하여 학교에 전달했다.', synonyms: '집약, 통합', antonyms: '발산, 확산' },
       { word: '괴리', meaning: '서로 어그러져 동떨어짐.', sourceSentence: '이상과 현실 사이의 괴리를 극복하려는 노력이 필요하다.', synonyms: '이질, 단절', antonyms: '일치, 부합' }
     ];
+    const FALLBACK_VOCAB = (Array.isArray(window.MADEVOCA_CSAT_QUIZ_100) && window.MADEVOCA_CSAT_QUIZ_100.length >= 100)
+      ? window.MADEVOCA_CSAT_QUIZ_100
+      : LEGACY_FALLBACK_VOCAB_12;
 
     function cleanSenseMarkers(str) {
       if (!str) return '';
@@ -5671,8 +5685,41 @@
     }
 
     // [핵심 개선] 문장 맥락·조사 결합·동음이의어를 정밀 판별하는 문맥 의미 추출 엔진
+    function isTutorialSimMode() {
+      return Boolean(
+        window.MadeVocaTutorial &&
+        typeof window.MadeVocaTutorial.isActive === 'function' &&
+        window.MadeVocaTutorial.isActive() &&
+        typeof window.MadeVocaTutorial.getSimulatedAiBundle === 'function'
+      );
+    }
+
+    function waitTutorialAiDelay(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
     async function findContextualMeaningFromDbAndAi(rawWord, sourceSentence) {
       const cleanWord = rawWord.trim();
+
+      // [v62 튜토리얼 무API 모드] 고정 예시 데이터 + 리얼 AI 분석 단계 연출 (API 호출 0회 · 쿼터 미차감)
+      if (isTutorialSimMode()) {
+        const btn12 = document.getElementById('btnS12');
+        if (btn12 && btn12.disabled) btn12.innerText = 'AI가 문장 속 문맥을 읽는 중...';
+        await waitTutorialAiDelay(440);
+        if (btn12 && btn12.disabled) btn12.innerText = '문맥에 맞는 정확한 뜻 추출 중...';
+        await waitTutorialAiDelay(460);
+
+        const sim = window.MadeVocaTutorial.getSimulatedAiBundle(cleanWord);
+        storePreloadedSynAnt(cleanWord, sourceSentence, sim.synonyms || '유사 어휘 없음', sim.antonyms || '없음');
+        return {
+          baseWord: cleanWord,
+          pureMeaning: sim.meaning,
+          displayMeaning: sim.meaning,
+          preSynonyms: sim.synonyms || '유사 어휘 없음',
+          preAntonyms: sim.antonyms || '없음',
+          aiSucceeded: true
+        };
+      }
       const nounUsed = isUsedAsNounInSentence(cleanWord, sourceSentence);
       const candidates = getKoreanGrammarBaseCandidates(cleanWord, sourceSentence);
       const { data: dictRows } = await sb.from('std_dict').select('*').in('word', candidates);
@@ -6149,6 +6196,7 @@
         document.getElementById('form4').style.display = 'block';
         document.getElementById('sum4').style.display = 'none';
         document.getElementById('inpMy').value = '';
+        syncBuilderSaveBarUI();
         return;
       }
 
@@ -6215,6 +6263,105 @@
             </div>
           `;
         }
+      }
+      syncBuilderSaveBarUI();
+    }
+
+    function syncBuilderSaveBarUI() {
+      const saveBtn = document.getElementById('btnBuilderSaveExit');
+      const lblEl = document.getElementById('btnBuilderSaveExitLabel');
+      const hintEl = document.getElementById('builderSaveHintText');
+      if (!saveBtn || !lblEl) return;
+
+      saveBtn.disabled = false;
+      if (!curItem) {
+        saveBtn.classList.remove('is-master-done');
+        lblEl.innerText = '저장하고 목록으로';
+        if (hintEl) hintEl.innerText = '단어와 출처 문장을 입력한 뒤 누르면 저장 후 목록으로 이동합니다';
+      } else if (curItem.star === 'GOLD') {
+        saveBtn.classList.add('is-master-done');
+        lblEl.innerText = '✓ 저장하고 목록으로';
+        if (hintEl) hintEl.innerText = '4단계 마스터 학습이 모두 저장되었습니다';
+      } else if (curItem.star === 'SILVER') {
+        saveBtn.classList.remove('is-master-done');
+        lblEl.innerText = '저장하고 목록으로';
+        if (hintEl) hintEl.innerText = '3단계(은별)까지 저장하고 나가거나, 작성한 4단계 문장을 저장 후 이동합니다';
+      } else {
+        saveBtn.classList.remove('is-master-done');
+        lblEl.innerText = '저장하고 목록으로';
+        if (hintEl) hintEl.innerText = '1·2단계(동별)까지 저장된 상태로 단어장 목록으로 이동합니다';
+      }
+    }
+
+    let builderSaveExitBusy = false;
+    async function saveAndExitWordBuilder() {
+      if (builderSaveExitBusy) return;
+      const b12 = document.getElementById('btnS12');
+      const b3 = document.getElementById('btnS3');
+      const b4 = document.getElementById('btnS4');
+      if ((b12 && b12.disabled) || (b3 && b3.disabled) || (b4 && b4.disabled)) {
+        showToast('현재 단계 분석을 마무리하는 중입니다. 잠시만 기다려 주세요.');
+        return;
+      }
+
+      const saveBtn = document.getElementById('btnBuilderSaveExit');
+      const lblEl = document.getElementById('btnBuilderSaveExitLabel');
+
+      // 1) 아직 1·2단계를 저장하기 전인 새 단어 화면에서 바로 누른 경우
+      if (!curItem) {
+        const inpW = document.getElementById('inpW');
+        const inpSrc = document.getElementById('inpSrc');
+        const wVal = (inpW ? inpW.value : '').trim();
+        const sVal = (inpSrc ? inpSrc.value : '').trim();
+        if (!wVal && !sVal) {
+          showToast('먼저 저장할 단어와 출처 문장을 입력해 주세요.');
+          if (inpW) inpW.focus();
+          return;
+        }
+        builderSaveExitBusy = true;
+        if (saveBtn) saveBtn.disabled = true;
+        if (lblEl) lblEl.innerText = '단어 저장 중...';
+        try {
+          await window.doSaveMandatoryStep12();
+          if (curItem && curItem.id) {
+            goToList();
+          }
+        } finally {
+          builderSaveExitBusy = false;
+          syncBuilderSaveBarUI();
+        }
+        return;
+      }
+
+      // 2) 3단계 완료(은별) 상태에서 4단계 입력칸에 새 문장을 적어두고 바로 누른 경우 -> 자동 제출·저장 시도
+      if (curItem.star === 'SILVER') {
+        const inpMy = document.getElementById('inpMy');
+        const typedMy = (inpMy ? inpMy.value : '').trim();
+        const prevMy = (curItem.mySentence || '').trim();
+        if (typedMy.length > 0 && typedMy !== prevMy) {
+          builderSaveExitBusy = true;
+          if (saveBtn) saveBtn.disabled = true;
+          if (lblEl) lblEl.innerText = '문장 저장 확인 중...';
+          try {
+            await window.doStep4MySentence();
+            if (curItem && curItem.star === 'GOLD') {
+              setTimeout(() => { goToList(); }, 340);
+            }
+          } finally {
+            builderSaveExitBusy = false;
+            syncBuilderSaveBarUI();
+          }
+          return;
+        }
+      }
+
+      // 3) 이미 동별·은별·금별로 저장된 상태 -> 즉시 목록으로 복귀
+      if (typeof triggerHaptic === 'function') triggerHaptic(10);
+      const savedWordName = curItem.word || '단어';
+      const isMaster = (curItem.star === 'GOLD');
+      goToList();
+      if (!(window.MadeVocaTutorial && typeof window.MadeVocaTutorial.isActive === 'function' && window.MadeVocaTutorial.isActive())) {
+        showToast(isMaster ? `'${savedWordName}' 마스터 단어가 저장되었습니다!` : `'${savedWordName}' 단어가 저장되었습니다.`);
       }
     }
 
@@ -6294,6 +6441,35 @@
       if (!curItem) return;
 
       const btn = document.getElementById('btnS3');
+
+      // [v62 튜토리얼 무API 모드] API 호출 없이 실제 AI가 유의어·반의어를 탐색하는 0.78초 연출
+      if (isTutorialSimMode()) {
+        const sim = window.MadeVocaTutorial.getSimulatedAiBundle(curItem.word);
+        if (btn) {
+          btn.disabled = true;
+          btn.innerText = '표준국어대사전 어휘망 대조 중...';
+        }
+        await waitTutorialAiDelay(380);
+        if (btn) btn.innerText = 'AI가 문맥 유의어·반의어 선별 중...';
+        await waitTutorialAiDelay(400);
+
+        const kst = getNowKST();
+        curItem.synonyms = sim.synonyms || '유사 어휘 없음';
+        curItem.antonyms = sim.antonyms || '없음';
+        curItem.star = 'SILVER';
+        curItem.earnedXp = (isCsvImportedWord(curItem) ? 0 : XP_STEP12_DIRECT) + XP_STEP3_DIRECT;
+        curItem.updatedAt = kst.full;
+
+        if (btn) { btn.disabled = false; btn.innerText = '유의어 · 반의어 보기'; }
+        playRewardSound('SILVER'); fireConfetti(false); syncBuilder();
+        showToast(`3단계 유의어·반의어 확인 완료 (+${XP_STEP3_DIRECT} XP)`);
+
+        await sb.from('words').update({
+          synonyms: curItem.synonyms, antonyms: curItem.antonyms, star: 'SILVER', updated_at: kst.full
+        }).eq('id', curItem.id);
+        return;
+      }
+
       const cachedSynAnt = getPreloadedSynAnt(curItem.word, curItem.sourceSentence);
       const hasCsvPreSyn = Boolean(cleanSynAntText(curItem.synonyms, curItem.word));
 
@@ -6378,8 +6554,44 @@
     }
 
     async function doStep4MySentence() {
+      if (!curItem) return;
       const my = document.getElementById('inpMy').value.trim();
-      if (!my) { alert('직접 만든 문장을 입력해 주세요.'); return; }
+      if (!my) {
+        showToast('직접 만든 문장을 입력해 주세요.');
+        const inpMyEl = document.getElementById('inpMy');
+        if (inpMyEl) inpMyEl.focus();
+        return;
+      }
+
+      // [v62 튜토리얼 무API 모드] API 호출 없이 실제 AI 선생님이 문장을 읽고 첨삭하는 1.0초 연출
+      if (isTutorialSimMode()) {
+        const sim = window.MadeVocaTutorial.getSimulatedAiBundle(curItem.word);
+        const btn = document.getElementById('btnS4');
+        if (btn) {
+          btn.disabled = true;
+          btn.innerText = 'AI 선생님이 문장 호응을 읽는 중...';
+        }
+        await waitTutorialAiDelay(480);
+        if (btn) btn.innerText = '단어의 문맥 적합성 최종 심사 중...';
+        await waitTutorialAiDelay(520);
+
+        const kst = getNowKST();
+        curItem.mySentence = my;
+        curItem.aiFeedback = sim.aiFeedback;
+        curItem.star = 'GOLD';
+        curItem.earnedXp = (isCsvImportedWord(curItem) ? 0 : XP_STEP12_DIRECT) + XP_STEP3_DIRECT + XP_STEP4_DIRECT;
+        curItem.updatedAt = kst.full;
+
+        if (btn) { btn.disabled = false; btn.innerText = '문장 제출'; }
+        syncBuilder();
+        playRewardSound('GOLD'); fireConfetti(true);
+        showToast(`4단계 마스터 완성 (+${XP_STEP4_DIRECT} XP)! 축하합니다.`);
+
+        await sb.from('words').update({
+          my_sentence: my, ai_feedback: curItem.aiFeedback, star: 'GOLD', updated_at: kst.full
+        }).eq('id', curItem.id);
+        return;
+      }
 
       const meaningClean = getCleanSingleDisplayMeaning(curItem);
       const localCheck = validateSentenceStrictLocal(curItem.word, meaningClean, curItem.sourceSentence, my);
@@ -8019,13 +8231,16 @@
         if (!src || src.endsWith('의 뜻을 기억해 봅시다.')) src = fbMatch.sourceSentence || src;
       }
 
+      const rawId = String(rawObj.id || rawObj.wordId || '');
       return {
-        id: rawObj.id || rawObj.wordId || '',
+        id: rawId,
         word: cleanW,
         meaning: cleanM || (fbMatch ? fbMatch.meaning : ''),
         sourceSentence: src,
         synonyms: syn,
-        antonyms: ant
+        antonyms: ant,
+        category: rawObj.category || (fbMatch && fbMatch.category ? fbMatch.category : ''),
+        isCsatPool: Boolean(rawObj.isCsatPool || rawId.startsWith('CSAT_'))
       };
     }
 
@@ -8063,6 +8278,35 @@
         .split(/[,/|;·]+/)
         .map(t => t.trim())
         .filter(t => t && t !== '없음' && t !== '유사 어휘 없음');
+    }
+
+    let recentQuizWordsMem = [];
+    function getRecentQuizStorageKey() {
+      const uid = (myUser && myUser.userId) ? myUser.userId : 'guest';
+      return `madevoca_recent_quiz_v64_${uid}_${getNowKST().date}`;
+    }
+    function getRecentQuizWordsQueue() {
+      try {
+        const raw = sessionStorage.getItem(getRecentQuizStorageKey());
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            recentQuizWordsMem = parsed.slice(0, 25);
+            return recentQuizWordsMem;
+          }
+        }
+      } catch (e) {}
+      return recentQuizWordsMem.slice(0, 25);
+    }
+    function pushRecentQuizWord(wordStr) {
+      const w = String(wordStr || '').trim();
+      if (!w) return;
+      const prev = getRecentQuizWordsQueue().filter(item => item !== w);
+      prev.unshift(w);
+      recentQuizWordsMem = prev.slice(0, 25);
+      try {
+        sessionStorage.setItem(getRecentQuizStorageKey(), JSON.stringify(recentQuizWordsMem));
+      } catch (e) {}
     }
 
     function generateQuiz() {
@@ -8110,21 +8354,53 @@
       limitArea.style.display = 'none';
       document.getElementById('btnNextQuiz').style.display = 'none';
 
-      // 전체 어휘 풀 구성 (내 단어 + 오답 방지용 기본 어휘 풀)
-      const fullPool = myWords.map(w => normalizeQuizPoolItem(w)).filter(p => p.word && p.meaning);
-      FALLBACK_VOCAB.forEach(fb => {
-        if (!fullPool.some(p => p.word === fb.word)) {
-          fullPool.push(normalizeQuizPoolItem(fb));
-        }
-      });
+      // [v64] 내 단어 30개 미만 하이브리드 출제 엔진 (내 단어 + 수능 비문학 100선 랜덤 혼합 & 25문제 중복 방지 큐)
+      const HYBRID_QUIZ_WORD_THRESHOLD = 30;
+      const validMyPool = myWords
+        .map(w => ({ ...normalizeQuizPoolItem(w), isMyWord: true, isCsatPool: false }))
+        .filter(p => p.word && p.meaning);
+      const myWordNormSet = new Set(validMyPool.map(p => p.word.replace(/\s+/g, '')));
+
+      const csatOnlyPool = FALLBACK_VOCAB
+        .filter(fb => !myWordNormSet.has(String((fb && fb.word) || '').replace(/\s+/g, '')))
+        .map(fb => ({ ...normalizeQuizPoolItem(fb), isMyWord: false, isCsatPool: true }))
+        .filter(p => p.word && p.meaning);
+
+      const fullPool = [...validMyPool, ...csatOnlyPool];
 
       let targetPool = [];
       if (quizPlayMode === 'REVIEW') {
-        targetPool = myWrongNotes.map(n => normalizeQuizPoolItem(n)).filter(p => p.word && p.meaning);
+        targetPool = myWrongNotes
+          .map(n => {
+            const normW = String((n && n.word) || '').replace(/\s+/g, '');
+            const owned = myWordNormSet.has(normW);
+            return { ...normalizeQuizPoolItem(n), isMyWord: owned, isCsatPool: !owned };
+          })
+          .filter(p => p.word && p.meaning);
       } else {
-        targetPool = myWords.length > 0
-          ? myWords.map(w => normalizeQuizPoolItem(w)).filter(p => p.word && p.meaning)
-          : fullPool;
+        const recentWords = getRecentQuizWordsQueue();
+        if (validMyPool.length < HYBRID_QUIZ_WORD_THRESHOLD) {
+          // 초창기(내 단어 0~29개): 이미 출제된 단어를 25문제 동안 제외하면서 내 단어와 수능 100선을 균형 혼합
+          const recentSet = new Set(recentWords);
+          const unseenMy = validMyPool.filter(p => !recentSet.has(p.word));
+          let unseenCsat = csatOnlyPool.filter(p => !recentSet.has(p.word));
+          if (unseenCsat.length === 0) unseenCsat = csatOnlyPool;
+
+          if (unseenMy.length > 0 && unseenCsat.length > 0) {
+            const myPickProb = Math.min(0.65, Math.max(0.38, validMyPool.length / HYBRID_QUIZ_WORD_THRESHOLD));
+            targetPool = (Math.random() < myPickProb) ? unseenMy : unseenCsat;
+          } else if (unseenMy.length > 0) {
+            targetPool = unseenMy;
+          } else {
+            targetPool = unseenCsat;
+          }
+        } else {
+          // 내 단어 30개 이상 달성 시: 100% 내 단어장 실전 출제 (25문제 순환 중복 방지 유지)
+          const windowCap = Math.min(25, Math.max(0, validMyPool.length - 1));
+          const recentSet = new Set(recentWords.slice(0, windowCap));
+          const unseenMy = validMyPool.filter(p => !recentSet.has(p.word));
+          targetPool = unseenMy.length > 0 ? unseenMy : validMyPool;
+        }
       }
       if (targetPool.length === 0) targetPool = fullPool;
 
@@ -8144,14 +8420,30 @@
       else if (chosenType === 'SYNONYM') typePool = synCandidates;
       else if (chosenType === 'ANTONYM') typePool = antCandidates;
 
-      // 직전 문제와 동일한 단어·유형 연속 출제 최소화
+      // 직전 문제와 동일한 단어 연속 출제 이중 차단
       if (typePool.length > 1 && lastQuizSignature) {
-        const nonRepeat = typePool.filter(p => `${chosenType}:${p.word}` !== lastQuizSignature);
+        const lastWordOnly = lastQuizSignature.split(':')[1] || '';
+        const nonRepeat = typePool.filter(p => p.word !== lastWordOnly && `${chosenType}:${p.word}` !== lastQuizSignature);
         if (nonRepeat.length > 0) typePool = nonRepeat;
       }
 
       const answerItem = typePool[Math.floor(Math.random() * typePool.length)];
       lastQuizSignature = `${chosenType}:${answerItem.word}`;
+      if (quizPlayMode === 'NORMAL' && answerItem && answerItem.word) {
+        pushRecentQuizWord(answerItem.word);
+      }
+
+      const srcBadgeEl = document.getElementById('quizSourceBadge');
+      if (srcBadgeEl && answerItem) {
+        srcBadgeEl.style.display = 'inline-flex';
+        if (answerItem.isMyWord) {
+          srcBadgeEl.className = 'mv-quiz-source-badge my-word';
+          srcBadgeEl.innerText = '내 단어';
+        } else {
+          srcBadgeEl.className = 'mv-quiz-source-badge csat-word';
+          srcBadgeEl.innerText = answerItem.category ? `수능 필수 · ${answerItem.category}` : '수능 필수';
+        }
+      }
 
       const badgeEl = document.getElementById('quizTypeBadge');
       const qTitleEl = document.getElementById('quizQuestion');
@@ -8267,12 +8559,27 @@
         btnEl.classList.add('wrong');
       }
 
-      // 1줄 핵심 해설 피드백 표시
+      // 핵심 해설 피드백 + 수능 비문학 어휘 [내 단어장 담기] 원탭 버튼 표시
       const fbBox = document.getElementById('quizFeedbackBox');
       if (fbBox && ansItem) {
-        const synInfo = ansItem.synonyms ? `<div style="margin-top:3px; color:var(--text-sub);">유의어: ${escapeHtml(ansItem.synonyms)}${ansItem.antonyms ? ` · 반의어: ${escapeHtml(ansItem.antonyms)}` : ''}</div>` : '';
+        const normAnsW = String(ansItem.word || '').replace(/\s+/g, '');
+        const alreadyOwned = myWords.some(w => String((w && w.word) || '').replace(/\s+/g, '') === normAnsW);
+        const addBtnHtml = !alreadyOwned
+          ? `<button type="button" id="btnQuizAddMyVocab" class="mv-btn-quiz-add-voca" onclick="addCurrentQuizWordToMyVocab()">+ 내 단어장 담기</button>`
+          : (ansItem.isCsatPool ? `<span class="mv-quiz-owned-tag">내 단어장 보유 ✓</span>` : '');
+        const synInfo = ansItem.synonyms ? `<div style="margin-top:4px; color:var(--text-sub); font-size:12px;">유의어: ${escapeHtml(ansItem.synonyms)}${ansItem.antonyms ? ` · 반의어: ${escapeHtml(ansItem.antonyms)}` : ''}</div>` : '';
+        const srcEx = (ansItem.isCsatPool && ansItem.sourceSentence && currentQuizData.type !== 'CLOZE')
+          ? `<div style="margin-top:4px; color:var(--text-muted); font-size:11.5px; line-height:1.45;">예문: "${escapeHtml(ansItem.sourceSentence)}"</div>`
+          : '';
         fbBox.style.display = 'block';
-        fbBox.innerHTML = `<strong style="color:var(--primary-dark);">[${escapeHtml(ansItem.word)}]</strong> ${escapeHtml(ansItem.meaning)}${synInfo}`;
+        fbBox.innerHTML = `
+          <div class="mv-quiz-fb-head">
+            <strong style="color:var(--primary-dark); font-size:13.5px;">[${escapeHtml(ansItem.word)}]</strong>
+            ${addBtnHtml}
+          </div>
+          <div style="margin-top:3px; line-height:1.48;">${escapeHtml(ansItem.meaning)}</div>
+          ${synInfo}${srcEx}
+        `;
       }
 
       // A. 오답 복습 모드 (일일 횟수 미차감 · 0 XP · 맞히면 오답 노트 졸업!)
@@ -8375,6 +8682,108 @@
       const nextBtn = document.getElementById('btnNextQuiz');
       nextBtn.style.display = 'block';
       nextBtn.innerText = remaining > 0 ? `다음 문제 풀기 (남은 문제 ${remaining}개)` : '결과 확인 및 추가 충전하기';
+    }
+
+    async function addCurrentQuizWordToMyVocab() {
+      if (!myUser || !currentQuizData || !currentQuizData.item) return false;
+      const item = currentQuizData.item;
+      const cleanW = String(item.word || '').trim();
+      if (!cleanW) return false;
+
+      const normW = cleanW.replace(/\s+/g, '');
+      if (myWords.some(w => String((w && w.word) || '').replace(/\s+/g, '') === normW)) {
+        showToast('이미 내 단어장에 등록된 어휘입니다.');
+        return false;
+      }
+
+      const btnEl = document.getElementById('btnQuizAddMyVocab');
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerText = '저장 중...';
+      }
+
+      const kst = getNowKST();
+      const newId = 'W_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+      const formattedMeaning = item.meaning && item.meaning.endsWith('.') ? item.meaning : ((item.meaning || '') + '.');
+      const srcLine = (item.sourceSentence || `${cleanW}의 문맥적 의미를 학습합니다.`).slice(0, 250);
+      const synStr = cleanSynAntText(item.synonyms || '', cleanW);
+      const antStr = cleanSynAntText(item.antonyms || '', cleanW);
+      const groupLabel = '수능비문학';
+
+      if (!myGroups.includes(groupLabel)) myGroups.push(groupLabel);
+      wordGroupMap[newId] = groupLabel;
+      await saveUserGroupsAndMap();
+
+      const alreadySettled = (typeof window.wasWordXpPreviouslySettled === 'function') && window.wasWordXpPreviouslySettled(cleanW);
+      const initXp = alreadySettled ? 0 : XP_STEP12_DIRECT;
+
+      const newWordObj = {
+        id: newId,
+        userId: myUser.userId,
+        userName: myUser.name,
+        word: cleanW,
+        meaning: formattedMeaning,
+        sourceSentence: srcLine,
+        aiMeaning: formattedMeaning,
+        synonyms: synStr,
+        antonyms: antStr,
+        mySentence: '',
+        aiFeedback: '',
+        star: 'BRONZE',
+        isCsv: false,
+        earnedXp: initXp,
+        reRegistered: alreadySettled,
+        groupName: groupLabel,
+        updatedAt: kst.full
+      };
+
+      myWords.unshift(newWordObj);
+      item.isMyWord = true;
+      item.isCsatPool = false;
+
+      if (btnEl) {
+        btnEl.classList.add('added');
+        btnEl.innerText = '단어장 추가됨 ✓';
+      }
+      const srcBadgeEl = document.getElementById('quizSourceBadge');
+      if (srcBadgeEl) {
+        srcBadgeEl.className = 'mv-quiz-source-badge my-word';
+        srcBadgeEl.innerText = '내 단어';
+      }
+
+      try {
+        const { data: insRow } = await sb.from('words').insert({
+          id: newId,
+          user_id: myUser.userId,
+          user_name: myUser.name,
+          word: cleanW,
+          meaning: formattedMeaning,
+          source_sentence: srcLine,
+          ai_meaning: formattedMeaning,
+          synonyms: synStr,
+          antonyms: antStr,
+          star: 'BRONZE',
+          updated_at: kst.full
+        }).select('earned_xp').maybeSingle();
+
+        if (insRow && insRow.earned_xp != null) {
+          newWordObj.earnedXp = Math.max(0, Number(insRow.earned_xp) || 0);
+          if (newWordObj.earnedXp === 0) newWordObj.reRegistered = true;
+        }
+      } catch (e) {
+        console.warn('[MadeVoca] 퀴즈 어휘 단어장 저장 오류:', e);
+      }
+
+      playRewardSound('BRONZE');
+      if (typeof renderGroupFilterBar === 'function') renderGroupFilterBar();
+      renderMyList();
+      updateQuizStatusHeader();
+      showToast(
+        newWordObj.earnedXp > 0
+          ? `'${cleanW}' 단어를 [수능비문학] 그룹에 담았습니다! (+${newWordObj.earnedXp} XP)`
+          : `'${cleanW}' 단어를 [수능비문학] 그룹에 담았습니다!`
+      );
+      return true;
     }
 
     async function triggerRealGoogleRewardedAd() {
@@ -8741,15 +9150,15 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261210_set59"></script>
-  <script src="./avatar-25d-studio.js?v=20261210_set59"></script>
-  <script src="./avatar-gacha.js?v=20261210_set59"></script>
-  <script src="./league.js?v=20261210_set59"></script>
-  <script src="./ui-minimal.js?v=20261210_set59"></script>
-  <script src="./avatar-ui.js?v=20261210_set59"></script>
-  <script src="./achievements.js?v=20261210_set59"></script>
-  <script src="./friends.js?v=20261210_set59"></script>
-  <script src="./tutorial.js?v=20261210_set59"></script>
+  <script src="./avatar-parts.js?v=20261210_set62"></script>
+  <script src="./avatar-25d-studio.js?v=20261210_set62"></script>
+  <script src="./avatar-gacha.js?v=20261210_set62"></script>
+  <script src="./league.js?v=20261210_set62"></script>
+  <script src="./ui-minimal.js?v=20261210_set62"></script>
+  <script src="./avatar-ui.js?v=20261210_set62"></script>
+  <script src="./achievements.js?v=20261210_set62"></script>
+  <script src="./friends.js?v=20261210_set62"></script>
+  <script src="./tutorial.js?v=20261210_set62"></script>
 
   <script>
     // =========================================================================
@@ -10127,6 +10536,6 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261210_set59"></script>
+  <script src="./xp-sync-v38.js?v=20261210_set62"></script>
 </body>
 </html>

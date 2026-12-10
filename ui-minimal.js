@@ -1115,7 +1115,13 @@
           const ads = Number(res.qState && res.qState.adWatched) || 0;
           const pct = Math.min(100, Math.round((used / maxA) * 100));
           fillEl.style.width = `${pct}%`;
-          metaEl.innerText = ads > 0 ? `남은 ${rem}문제 · 충전 ${ads}/3` : `남은 ${rem}문제`;
+          const myCnt = (typeof myWords !== 'undefined' && Array.isArray(myWords))
+            ? myWords.filter((w) => w && w.word && (w.meaning || w.aiMeaning)).length
+            : 0;
+          const mixPrefix = myCnt < 30 ? `혼합 출제(${myCnt}/30) · ` : '';
+          metaEl.innerText = ads > 0
+            ? `${mixPrefix}남은 ${rem}문제 · 충전 ${ads}/3`
+            : `${mixPrefix}남은 ${rem}문제`;
         }
         return res;
       };

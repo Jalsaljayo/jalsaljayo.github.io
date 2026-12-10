@@ -3538,3 +3538,126 @@ html, body {
   color: var(--primary-dark, #2C6786) !important;
   line-height: 1.38 !important;
 }
+
+/* --------------------------------------------------------------------------
+   [v62 Step 1] 단어 만들기 하단 [저장하고 목록으로] 원탭 액션 바 (웜 미니멀)
+   -------------------------------------------------------------------------- */
+.mv-builder-save-bar {
+  margin-top: 14px;
+  padding: 4px 0 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+.mv-btn-save-exit {
+  width: 100%;
+  background: var(--surface, #FFFFFF) !important;
+  color: var(--primary-dark, #2C6786) !important;
+  border: 1.5px solid rgba(59, 130, 166, 0.28) !important;
+  box-shadow: var(--shadow-card, 0 4px 20px rgba(25, 31, 40, 0.035)) !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  padding: 15px 18px !important;
+  border-radius: 16px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease, box-shadow 0.18s ease;
+}
+.mv-btn-save-exit.is-master-done {
+  background: var(--primary, #3B82A6) !important;
+  color: #FFFFFF !important;
+  border-color: transparent !important;
+  box-shadow: 0 8px 22px rgba(59, 130, 166, 0.26) !important;
+}
+.mv-btn-save-exit:active:not(:disabled) {
+  transform: scale(0.985);
+}
+.mv-btn-save-exit:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.mv-builder-save-hint {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted, #8B95A1);
+  text-align: center;
+  line-height: 1.4;
+}
+input[data-mv-tut-locked="1"] {
+  background: #EEF5F9 !important;
+  color: #191F28 !important;
+  border-color: rgba(59, 130, 166, 0.25) !important;
+  cursor: default;
+}
+
+/* --------------------------------------------------------------------------
+   [v64 Step 3] 30개 미만 하이브리드 실전 퀴즈 배지 & [+ 내 단어장 담기] 버튼 (웜 미니멀)
+   -------------------------------------------------------------------------- */
+.mv-quiz-badge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.mv-quiz-badge-row .quiz-type-badge {
+  margin-bottom: 0 !important;
+}
+.mv-quiz-source-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 9.5px;
+  border-radius: 99px;
+  letter-spacing: -0.01em;
+}
+.mv-quiz-source-badge.my-word {
+  background: var(--primary-soft, #EEF5F9);
+  color: var(--primary-dark, #2C6786);
+}
+.mv-quiz-source-badge.csat-word {
+  background: #FEF3C7;
+  color: #92400E;
+}
+.mv-quiz-fb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mv-btn-quiz-add-voca {
+  border: none;
+  background: var(--primary-soft, #EEF5F9);
+  color: var(--primary-dark, #2C6786);
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 5px 10.5px;
+  border-radius: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+.mv-btn-quiz-add-voca:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.mv-btn-quiz-add-voca.added,
+.mv-btn-quiz-add-voca:disabled {
+  background: #ECFDF5;
+  color: #065F46;
+  cursor: default;
+}
+.mv-quiz-owned-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #065F46;
+  background: #ECFDF5;
+  padding: 3.5px 8.5px;
+  border-radius: 8px;
+}

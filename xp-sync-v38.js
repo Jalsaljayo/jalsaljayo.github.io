@@ -551,6 +551,19 @@
       window.addAllPoemWordsToVocab.__v38Patched = true;
     }
 
+    if (typeof window.addCurrentQuizWordToMyVocab === 'function' && !window.addCurrentQuizWordToMyVocab.__v38Patched) {
+      const origAddQuizW = window.addCurrentQuizWordToMyVocab;
+      window.addCurrentQuizWordToMyVocab = async function () {
+        const ok = await origAddQuizW.apply(this, arguments);
+        if (ok && Array.isArray(myWords) && myWords[0]) {
+          await syncSingleWordRowFromDb(myWords[0].id, myWords[0]);
+          await window.notifyGlobalXpChanged('quiz_word_add');
+        }
+        return ok;
+      };
+      window.addCurrentQuizWordToMyVocab.__v38Patched = true;
+    }
+
     // 단어 편집 저장
     if (typeof window.saveWordEditModal === 'function' && !window.saveWordEditModal.__v38Patched) {
       const origEditSave = window.saveWordEditModal;
