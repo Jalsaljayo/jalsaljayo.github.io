@@ -62,7 +62,7 @@
       const res = orig.apply(this, arguments);
       const firstChip = document.querySelector('#groupFilterBar .group-chip');
       if (firstChip && firstChip.innerText.trim() === '전체 그룹') {
-        firstChip.innerText = '전체';
+        firstChip.innerText = '전체 그룹';
       }
       return res;
     };
@@ -94,10 +94,11 @@
         const isSearching = Boolean(
           (typeof searchQuery !== 'undefined' && searchQuery) ||
           (typeof groupFilter !== 'undefined' && groupFilter !== 'ALL') ||
-          (typeof starFilter !== 'undefined' && starFilter !== 'ALL')
+          (typeof starFilter !== 'undefined' && starFilter !== 'ALL') ||
+          (typeof smartWordFilter !== 'undefined' && smartWordFilter !== 'ALL')
         );
         container.innerHTML = isSearching
-          ? `<div class="mv-empty-state"><div class="mv-empty-title">일치하는 단어가 없어요</div><div class="mv-empty-sub">다른 검색어나 필터를 선택해 보세요</div></div>`
+          ? `<div class="mv-empty-state"><div class="mv-empty-title">조건에 맞는 단어가 없어요</div><div class="mv-empty-sub">다른 필터를 선택하거나 필터를 초기화해 보세요</div><button type="button" class="mv-empty-reset-btn" onclick="resetAllWordFilters()">필터 · 검색 초기화</button></div>`
           : `<div class="mv-empty-state"><div class="mv-empty-title">첫 단어를 추가해 보세요</div><div class="mv-empty-sub">우측 상단 ＋ 버튼 또는 고전시가 탭</div></div>`;
         return res;
       }
@@ -113,7 +114,7 @@
             const rawTxt = meanEl.innerText || '';
             meanEl.className = 'mv-word-meaning';
             meanEl.removeAttribute('style');
-            meanEl.innerHTML = formatMinimalMeaningHtml(rawTxt);
+            meanEl.innerHTML = `<span class="mv-word-meaning-body">${formatMinimalMeaningHtml(rawTxt)}</span><span class="mv-word-meaning-mask-pill">터치하여 뜻 확인</span>`;
             meanEl.dataset.mvFormatted = '1';
           }
         }
@@ -449,7 +450,11 @@
               <span style="font-size:12.5px; color:var(--text-sub);">지문 전체 대신 해석이 막히는 시어나 구절만 손가락으로 문질러 밝히면 더 정확하게 분석합니다.</span>
             </div>
             <div style="background:var(--surface-muted); padding:12px 14px; border-radius:14px;">
-              <strong>2. 선명하게 촬영하기</strong><br>
+              <strong>2. 사진 위를 꾹 눌러 화면 이동</strong><br>
+              <span style="font-size:12.5px; color:var(--text-sub);">긴 사진에서 아래로 내려가고 싶을 땐 사진 위를 약 0.3초 꾹 누른 채 위아래로 움직이면 칠해지지 않고 화면이 스크롤됩니다.</span>
+            </div>
+            <div style="background:var(--surface-muted); padding:12px 14px; border-radius:14px;">
+              <strong>3. 선명하게 촬영하기</strong><br>
               <span style="font-size:12.5px; color:var(--text-sub);">밝은 곳에서 지문과 수평을 맞춰 초점이 잡힌 뒤 촬영하면 작은 고어 표기도 정확히 인식합니다.</span>
             </div>
           </div>
@@ -504,21 +509,8 @@
       }
     }
 
-    const wsTopBtns = document.querySelectorAll('#poemWorkspace > div:first-child button');
-    wsTopBtns.forEach((b) => { b.className = 'mv-Workspace-btn-pill'; b.removeAttribute('style'); });
-
     const guideOverlay = document.getElementById('poemGuideOverlay');
-    if (guideOverlay) guideOverlay.innerText = '해석할 구절을 문질러 주세요';
-
-    const btnPan = document.getElementById('btnPoemModePan');
-    if (btnPan) btnPan.innerText = '이동';
-    const btnUndo = document.getElementById('btnPoemUndo');
-    if (btnUndo) btnUndo.innerText = '↩ 취소';
-    const subActionBtns = document.querySelectorAll('.poem-sub-action-row .poem-sub-btn');
-    if (subActionBtns[2]) subActionBtns[2].innerText = '전체 선택';
-
-    const btnAnalyze = document.getElementById('btnAnalyzePoem');
-    if (btnAnalyze) btnAnalyze.innerText = '선택 구절 해독하기';
+    if (guideOverlay) guideOverlay.innerText = '문질러 구절 선택 · 꾹 누르면 화면 이동';
 
     const manualLink = document.querySelector('#poemWorkspace .btn-link-sm');
     if (manualLink) {
@@ -553,33 +545,14 @@
   }
 
   function wrapPoemDynamicFunctions() {
-    if (typeof window.updatePoemToolbarState === 'function' && !window.updatePoemToolbarState.__mvWrapped) {
-      const origToolbar = window.updatePoemToolbarState;
-      const wrappedToolbar = function () {
-        const r = origToolbar.apply(this, arguments);
-        const hintEl = document.getElementById('poemSelectionHint');
-        if (hintEl) {
-          if (typeof poemSelectAllActive !== 'undefined' && poemSelectAllActive) {
-            hintEl.innerText = '전체 지문 선택됨';
-          } else if (typeof poemStrokeHistory !== 'undefined' && poemStrokeHistory.length > 0) {
-            hintEl.innerText = '구절 선택됨';
-          } else {
-            hintEl.innerText = '구절을 문질러 밝혀주세요';
-          }
-        }
-        return r;
-      };
-      wrappedToolbar.__mvWrapped = true;
-      window.updatePoemToolbarState = wrappedToolbar;
-    }
-
     ['analyzeSelectedPoemRegion', 'openManualPoemInput'].forEach((fnName) => {
       if (typeof window[fnName] === 'function' && !window[fnName].__mvWrapped) {
         const origFn = window[fnName];
         const wrappedFn = async function () {
           const r = await origFn.apply(this, arguments);
-          const btn = document.getElementById('btnAnalyzePoem');
-          if (btn && !btn.disabled) btn.innerText = '선택 구절 해독하기';
+          if (typeof window.updatePoemToolbarState === 'function') {
+            window.updatePoemToolbarState();
+          }
           return r;
         };
         wrappedFn.__mvWrapped = true;

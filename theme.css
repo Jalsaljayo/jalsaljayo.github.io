@@ -1328,3 +1328,533 @@ html, body {
   display: block;
   overflow: visible;
 }
+
+/* --------------------------------------------------------------------------
+   [v47 Step 1] 내 단어장 스마트 학습 필터 · 정렬 바텀시트 · 뜻 가리기(암기 모드)
+   -------------------------------------------------------------------------- */
+.mv-smart-filter-bar {
+  padding: 0 20px 8px;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.mv-smart-filter-bar::-webkit-scrollbar {
+  display: none;
+}
+.mv-sf-chip {
+  border: none;
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgba(25, 31, 40, 0.035);
+  color: var(--text-sub);
+  padding: 6.5px 12px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease;
+}
+.mv-sf-chip:active {
+  transform: scale(0.96);
+}
+.mv-sf-chip.active {
+  background: var(--primary);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(59, 130, 166, 0.24);
+}
+.mv-sf-count {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 5.5px;
+  border-radius: 99px;
+  background: #FEE2E2;
+  color: #B91C1C;
+  line-height: 1.35;
+}
+.mv-sf-count.muted {
+  background: var(--surface-muted);
+  color: var(--text-sub);
+}
+.mv-sf-chip.active .mv-sf-count {
+  background: rgba(255, 255, 255, 0.24);
+  color: #FFFFFF;
+}
+
+.mv-word-list-toolbar {
+  padding: 2px 20px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.mv-wlt-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.mv-wlt-count {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-sub);
+  white-space: nowrap;
+}
+.mv-wlt-reset-btn {
+  border: none;
+  background: var(--surface-muted);
+  color: var(--text-sub);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 99px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.mv-wlt-reset-btn:active {
+  background: var(--surface-hover);
+}
+.mv-wlt-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.mv-wlt-chip {
+  border: none;
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgba(25, 31, 40, 0.035);
+  color: var(--text-sub);
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4.5px;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.12s ease;
+}
+.mv-wlt-chip:active {
+  transform: scale(0.96);
+}
+.mv-wlt-chip.active {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  box-shadow: inset 0 0 0 1.4px rgba(59, 130, 166, 0.34);
+}
+.mv-wlt-icon {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+.mv-wlt-icon-btn {
+  width: 29px;
+  height: 29px;
+  border: none;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgba(25, 31, 40, 0.035);
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.mv-wlt-icon-btn:active {
+  transform: scale(0.93);
+  background: var(--primary-soft);
+}
+.mv-wlt-sort-btn {
+  border: none;
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgba(25, 31, 40, 0.035);
+  color: var(--text-main);
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.mv-wlt-sort-btn:active {
+  transform: scale(0.96);
+}
+
+/* 단어 카드 오답 배지 */
+.word-wrong-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #DC2626;
+  margin-left: 2px;
+}
+.word-wrong-tag::before {
+  content: "· ";
+  color: #CBD5E1;
+  font-weight: 500;
+}
+
+/* 뜻 가리기 (셀프 암기 테스트) 인터랙션 */
+.mv-word-meaning-mask-pill {
+  display: none;
+}
+.word-item-card.is-meaning-masked:not(.is-meaning-revealed) .mv-word-meaning-body {
+  display: none;
+}
+.word-item-card.is-meaning-masked:not(.is-meaning-revealed) .mv-word-meaning-mask-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 9px;
+  user-select: none;
+}
+.word-item-card.is-meaning-masked.is-meaning-revealed .mv-word-meaning-body {
+  display: inline;
+  animation: fadeIn 0.16s ease-out;
+}
+.word-item-card.is-meaning-masked.is-meaning-revealed .mv-word-meaning::after {
+  content: "다시 가리기";
+  display: inline-block;
+  margin-left: 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--primary-soft);
+  padding: 1px 6px;
+  border-radius: 6px;
+  vertical-align: 1px;
+}
+
+/* 빈 검색/필터 상태 초기화 버튼 */
+.mv-empty-reset-btn {
+  margin-top: 14px;
+  border: none;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 9px 16px;
+  border-radius: 99px;
+  cursor: pointer;
+}
+.mv-empty-reset-btn:active {
+  transform: scale(0.97);
+}
+
+/* 정렬 선택 바텀시트 옵션 리스트 */
+.mv-sort-option-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mv-sort-opt-btn {
+  width: 100%;
+  border: none;
+  background: var(--bg-app);
+  border-radius: 14px;
+  padding: 12px 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.14s ease, transform 0.1s ease;
+}
+.mv-sort-opt-btn:active {
+  transform: scale(0.985);
+}
+.mv-sort-opt-btn.active {
+  background: var(--primary-soft);
+  box-shadow: inset 0 0 0 1.4px rgba(59, 130, 166, 0.34);
+}
+.mv-sort-opt-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mv-sort-opt-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+.mv-sort-opt-btn.active .mv-sort-opt-title {
+  color: var(--primary-dark);
+}
+.mv-sort-opt-desc {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-sub);
+}
+.mv-sort-opt-check {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   [v48 Step 2 & 3] 고전시가 꾹 눌러 화면 이동 HUD & 편집 컨트롤 덱 리디자인
+   -------------------------------------------------------------------------- */
+.mv-poem-ws-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+.mv-poem-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  padding: 6px 12px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-sub);
+  min-width: 0;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.mv-poem-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #94A3B8;
+  flex-shrink: 0;
+  transition: background 0.18s ease, box-shadow 0.18s ease;
+}
+.mv-poem-status-chip.has-selection {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+.mv-poem-status-chip.has-selection .mv-poem-status-dot {
+  background: #0284C7;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.24);
+}
+#poemSelectionHint {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mv-poem-ws-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.mv-Workspace-btn-pill.subtle {
+  color: var(--text-sub) !important;
+}
+
+/* 롱프레스 화면 이동(스크롤) 활성 시 캔버스 피드백 & 상단 플로팅 HUD */
+.poem-canvas-wrap {
+  transition: box-shadow 0.18s ease, transform 0.18s ease;
+}
+.poem-canvas-wrap.is-scroll-panning {
+  box-shadow: 0 0 0 2.5px #38BDF8, 0 12px 32px rgba(15, 23, 42, 0.18) !important;
+}
+.poem-canvas-wrap.is-scroll-panning #poemStageCanvas {
+  cursor: grab !important;
+}
+.poem-scroll-mode-hud {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(2, 132, 199, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #FFFFFF;
+  padding: 7px 13px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 800;
+  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.34);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-6px) scale(0.96);
+  transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.poem-scroll-mode-hud.show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* 편집 컨트롤 덱 (형광펜 / 지우개 2단 스위치 + 시각적 굵기 도트 + 보조 액션) */
+.poem-papago-toolbar {
+  padding: 13px 14px 11px !important;
+  gap: 10px !important;
+  border-radius: 20px !important;
+}
+.mv-poem-deck-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.mv-poem-mode-switch {
+  display: inline-grid !important;
+  grid-template-columns: 1fr 1fr;
+  background: var(--surface-muted) !important;
+  padding: 3.5px !important;
+  border-radius: 13px !important;
+  gap: 3px !important;
+  flex: 1;
+  max-width: 204px;
+}
+.mv-poem-mode-switch .poem-seg-btn {
+  justify-content: center;
+  padding: 8px 11px !important;
+  border-radius: 10px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  color: var(--text-sub);
+  gap: 5px !important;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.1s ease;
+}
+.mv-poem-mode-switch .poem-seg-btn:active {
+  transform: scale(0.97);
+}
+.mv-poem-mode-switch .poem-seg-btn.active {
+  background: var(--surface) !important;
+  color: var(--primary-dark) !important;
+  font-weight: 800 !important;
+  box-shadow: 0 2px 8px rgba(25, 31, 40, 0.08) !important;
+}
+.mv-poem-mode-switch .poem-seg-btn.mode-erase.active {
+  color: #E11D48 !important;
+}
+
+/* 브러시 굵기 3단계 시각 도트 선택기 */
+.mv-brush-size-dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--surface-muted);
+  padding: 3.5px 6px 3.5px 10px;
+  border-radius: 13px;
+  flex-shrink: 0;
+}
+.mv-brush-size-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-right: 2px;
+  user-select: none;
+}
+.mv-brush-dot-btn {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+}
+.mv-brush-dot-btn:active {
+  transform: scale(0.92);
+}
+.mv-brush-dot {
+  display: block;
+  border-radius: 50%;
+  background: #94A3B8;
+  transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+.mv-brush-dot.sz-thin { width: 6px; height: 6px; }
+.mv-brush-dot.sz-mid { width: 10.5px; height: 10.5px; }
+.mv-brush-dot.sz-thick { width: 15px; height: 15px; }
+
+.mv-brush-dot-btn.active {
+  background: var(--surface);
+  box-shadow: 0 2px 6px rgba(25, 31, 40, 0.08);
+}
+.mv-brush-dot-btn.active .mv-brush-dot {
+  background: var(--primary);
+  box-shadow: 0 0 0 2.5px rgba(56, 189, 248, 0.28);
+}
+.mv-brush-size-dock.is-erase-mode .mv-brush-dot-btn.active .mv-brush-dot {
+  background: #E11D48;
+  box-shadow: 0 0 0 2.5px rgba(225, 29, 72, 0.20);
+}
+
+/* 2열 보조 액션 버튼 (되돌리기 · 초기화 · 전체 선택) */
+.mv-poem-deck-actions {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px !important;
+}
+.mv-poem-deck-actions .poem-sub-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 6px !important;
+  border-radius: 12px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: var(--text-main) !important;
+  background: var(--bg-app) !important;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease, opacity 0.14s ease;
+}
+.mv-poem-deck-actions .poem-sub-btn:disabled {
+  opacity: 0.38 !important;
+  color: var(--text-muted) !important;
+}
+.mv-poem-deck-actions .poem-sub-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.mv-poem-deck-actions .poem-sub-btn.is-active {
+  background: var(--primary-soft) !important;
+  color: var(--primary-dark) !important;
+  font-weight: 800 !important;
+  box-shadow: inset 0 0 0 1.4px rgba(59, 130, 166, 0.34);
+}
+
+/* 하단 롱프레스 제스처 가이드 캡션 */
+.mv-poem-gesture-tip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(25, 31, 40, 0.05);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-sub);
+  text-align: center;
+  line-height: 1.35;
+}
+.mv-poem-gesture-tip svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.mv-poem-gesture-tip strong {
+  color: var(--primary-dark);
+  font-weight: 800;
+}

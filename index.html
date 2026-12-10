@@ -74,12 +74,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v46') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v48') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261210_set44', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261210_set46', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -833,8 +833,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261210_set44">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set44">
+  <link rel="stylesheet" href="./theme.css?v=20261210_set46">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set46">
 </head>
 <body>
 
@@ -947,7 +947,27 @@
           <button id="btnClearSearch" class="search-clear-btn" onclick="clearWordSearch()">✕</button>
         </div>
 
+        <div id="smartFilterBar" class="mv-smart-filter-bar"></div>
+
         <div id="groupFilterBar" class="group-chip-bar" style="display:none;"></div>
+
+        <div id="wordListToolbar" class="mv-word-list-toolbar">
+          <div class="mv-wlt-left">
+            <span id="wordCountLabel" class="mv-wlt-count">총 0개</span>
+            <button type="button" id="btnResetWordFilters" class="mv-wlt-reset-btn" style="display:none;" onclick="resetAllWordFilters()">초기화 ✕</button>
+          </div>
+          <div class="mv-wlt-right">
+            <button type="button" id="btnToggleMeaningMask" class="mv-wlt-chip" onclick="toggleHideWordMeaningMode()" title="단어 뜻 가리기 (암기 테스트)">
+              <span id="iconMeaningMask" class="mv-wlt-icon"></span>
+              <span id="labelMeaningMask">뜻 가리기</span>
+            </button>
+            <button type="button" id="btnReshuffleWords" class="mv-wlt-icon-btn" style="display:none;" onclick="reshuffleWordSort()" title="순서 다시 섞기">↻</button>
+            <button type="button" id="btnOpenWordSort" class="mv-wlt-sort-btn" onclick="openWordSortSheet()">
+              <span id="labelCurrentWordSort">최신 등록순</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+          </div>
+        </div>
 
         <div class="list-body">
           <div id="wordListContainer"></div>
@@ -981,13 +1001,14 @@
         </div>
 
         <div id="poemWorkspace" style="display:none;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
-            <div id="poemSelectionHint" style="font-size:12px; font-weight:700; color:var(--primary); flex:1; min-width:0;">
-              해석할 구절 위를 손가락으로 문질러 밝혀주세요
+          <div class="mv-poem-ws-header">
+            <div id="poemSelectionStatusChip" class="mv-poem-status-chip">
+              <span class="mv-poem-status-dot"></span>
+              <span id="poemSelectionHint">구절을 문질러 선택해 주세요</span>
             </div>
-            <div style="display:flex; gap:5px; flex-shrink:0;">
-              <button type="button" onclick="triggerPoemNativeCamera()" style="background:var(--surface); border:1px solid var(--border); color:var(--text-main); padding:5px 9px; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer;">다시 찍기</button>
-              <button type="button" onclick="document.getElementById('inpPoemGallery').click()" style="background:var(--surface); border:1px solid var(--border); color:var(--text-sub); padding:5px 9px; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer;">앨범</button>
+            <div class="mv-poem-ws-top-actions">
+              <button type="button" class="mv-Workspace-btn-pill" onclick="triggerPoemNativeCamera()">다시 찍기</button>
+              <button type="button" class="mv-Workspace-btn-pill subtle" onclick="document.getElementById('inpPoemGallery').click()">앨범</button>
             </div>
           </div>
 
@@ -998,31 +1019,63 @@
               <button type="button" id="poemZoomPctBtn" class="poem-zoom-mini-btn" onclick="resetPoemStageZoomPan()" title="배율 초기화" style="font-size:11px; min-width:40px;">100%</button>
               <button type="button" class="poem-zoom-mini-btn" onclick="stepPoemStageZoom(0.4)" title="확대">＋</button>
             </div>
-            <div id="poemGuideOverlay" class="poem-guide-toast">해석할 구절을 문질러 주세요</div>
+            <div id="poemScrollModeHud" class="poem-scroll-mode-hud" aria-live="polite">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 8 12 3 17 8"/><polyline points="7 16 12 21 17 16"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+              <span>화면 이동 중 · 위아래로 스크롤하세요</span>
+            </div>
+            <div id="poemGuideOverlay" class="poem-guide-toast">문질러 구절 선택 · 꾹 누르면 화면 이동</div>
           </div>
 
-          <div class="poem-papago-toolbar">
-            <div class="poem-tool-row">
-              <div class="poem-seg-group">
-                <button type="button" id="btnPoemModeBrush" class="poem-seg-btn active" onclick="setPoemToolMode('BRUSH')">형광펜</button>
-                <button type="button" id="btnPoemModeErase" class="poem-seg-btn" onclick="setPoemToolMode('ERASE')">지우개</button>
-                <button type="button" id="btnPoemModePan" class="poem-seg-btn" onclick="setPoemToolMode('PAN')">화면 이동</button>
+          <div class="poem-papago-toolbar" id="poemEditDeck">
+            <div class="mv-poem-deck-top">
+              <div class="poem-seg-group mv-poem-mode-switch" role="group" aria-label="편집 도구 선택">
+                <button type="button" id="btnPoemModeBrush" class="poem-seg-btn active" onclick="setPoemToolMode('BRUSH')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+                  <span>형광펜</span>
+                </button>
+                <button type="button" id="btnPoemModeErase" class="poem-seg-btn mode-erase" onclick="setPoemToolMode('ERASE')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+                  <span>지우개</span>
+                </button>
               </div>
-              <div class="poem-seg-group" id="poemBrushSizeGroup">
-                <button type="button" id="btnBrushThin" class="poem-seg-btn" onclick="setPoemBrushSize('THIN')">얇게</button>
-                <button type="button" id="btnBrushMid" class="poem-seg-btn active" onclick="setPoemBrushSize('MID')">보통</button>
-                <button type="button" id="btnBrushThick" class="poem-seg-btn" onclick="setPoemBrushSize('THICK')">굵게</button>
+
+              <div class="mv-brush-size-dock" id="poemBrushSizeGroup" role="group" aria-label="펜 굵기">
+                <span class="mv-brush-size-label">굵기</span>
+                <button type="button" id="btnBrushThin" class="mv-brush-dot-btn" onclick="setPoemBrushSize('THIN')" title="얇게" aria-label="얇게">
+                  <span class="mv-brush-dot sz-thin"></span>
+                </button>
+                <button type="button" id="btnBrushMid" class="mv-brush-dot-btn active" onclick="setPoemBrushSize('MID')" title="보통" aria-label="보통">
+                  <span class="mv-brush-dot sz-mid"></span>
+                </button>
+                <button type="button" id="btnBrushThick" class="mv-brush-dot-btn" onclick="setPoemBrushSize('THICK')" title="굵게" aria-label="굵게">
+                  <span class="mv-brush-dot sz-thick"></span>
+                </button>
               </div>
             </div>
-            <div class="poem-sub-action-row">
-              <button type="button" id="btnPoemUndo" class="poem-sub-btn" disabled onclick="undoPoemStroke()">↩ 실행취소</button>
-              <button type="button" class="poem-sub-btn" onclick="resetPoemSelection()">초기화</button>
-              <button type="button" class="poem-sub-btn" onclick="selectAllPoemRegion()">전체 지문 선택</button>
+
+            <div class="poem-sub-action-row mv-poem-deck-actions">
+              <button type="button" id="btnPoemUndo" class="poem-sub-btn" disabled onclick="undoPoemStroke()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+                <span>되돌리기</span>
+              </button>
+              <button type="button" id="btnPoemReset" class="poem-sub-btn" disabled onclick="resetPoemSelection()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
+                <span>초기화</span>
+              </button>
+              <button type="button" id="btnPoemSelectAll" class="poem-sub-btn" onclick="selectAllPoemRegion()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m9 12 2 2 4-4"/></svg>
+                <span id="labelPoemSelectAll">전체 선택</span>
+              </button>
+            </div>
+
+            <div class="mv-poem-gesture-tip">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 7 12 3 16 7"/><polyline points="8 17 12 21 16 17"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+              <span>사진 위를 <strong>꾹 누른 채 움직이면</strong> 칠해지지 않고 화면이 내려갑니다</span>
             </div>
           </div>
 
           <button type="button" id="btnAnalyzePoem" class="action-btn btn-primary" onclick="analyzeSelectedPoemRegion()">
-            문질러 선택한 구절 AI 해석 · 어휘 분석하기
+            선택 구절 해독하기
           </button>
           <div style="text-align:center; margin-top:8px;">
             <button type="button" class="btn-link-sm" onclick="openManualPoemInput()">사진 글씨가 잘 안 보이나요? 구절 직접 입력해 분석하기</button>
@@ -1464,6 +1517,17 @@
           </button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- 내 단어장 정렬 기준 선택 바텀시트 -->
+  <div class="modal-overlay" id="wordSortSheetModal" onclick="if(event.target===this) closeWordSortSheet()">
+    <div class="bottom-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div style="font-size:17px; font-weight:800; color:var(--text-main);">단어장 정렬 기준</div>
+        <button type="button" onclick="closeWordSortSheet()" style="background:none; border:none; font-size:20px; color:var(--text-sub); cursor:pointer; padding:2px 6px;">✕</button>
+      </div>
+      <div id="wordSortOptionList" class="mv-sort-option-list"></div>
     </div>
   </div>
 
@@ -1945,6 +2009,13 @@
     let curItem = null;
     let starFilter = 'ALL';
     let groupFilter = 'ALL';
+    let smartWordFilter = 'ALL';
+    let wordSortOrder = (function() {
+      try { return localStorage.getItem('madevoca_word_sort_v1') || 'NEWEST'; } catch (e) { return 'NEWEST'; }
+    })();
+    let wordRandomSeed = Date.now() % 100000;
+    let hideWordMeaningMode = false;
+    let revealedWordIds = new Set();
     let searchQuery = '';
     let soundEnabled = true;
     let pendingOAuthSession = null;
@@ -3895,6 +3966,238 @@
       renderMyList();
     }
 
+    const WORD_SORT_META = [
+      { key: 'NEWEST',       label: '최신 등록순',       desc: '최근에 추가한 단어부터 보기' },
+      { key: 'OLDEST',       label: '오래된 등록순',     desc: '처음 추가한 단어부터 순서대로 복습' },
+      { key: 'ALPHA_ASC',    label: '가나다순 (ㄱ→ㅎ)',  desc: '사전 순서대로 어휘 정렬' },
+      { key: 'ALPHA_DESC',   label: '가나다 역순 (ㅎ→ㄱ)', desc: '사전 역순으로 어휘 정렬' },
+      { key: 'NEED_STUDY',   label: '미완성 우선순',     desc: '동별 → 은별 → 금별 (3·4단계 XP 획득)' },
+      { key: 'MASTER_FIRST', label: '마스터 우선순',     desc: '금별 → 은별 → 동별 (완주한 단어부터)' },
+      { key: 'RECENT_STUDY', label: '최근 학습순',       desc: '최근 학습하거나 수정한 단어부터 보기' },
+      { key: 'RANDOM',       label: '랜덤 섞기',         desc: '순서를 무작위로 섞어 암기 상태 점검' }
+    ];
+
+    const SMART_FILTER_META = [
+      { key: 'ALL',        label: '전체' },
+      { key: 'INCOMPLETE', label: '미완성' },
+      { key: 'WRONG_NOTE', label: '오답노트' },
+      { key: 'TODAY',      label: '오늘 학습' },
+      { key: 'POEM',       label: '고전시가' },
+      { key: 'DIRECT',     label: '직접 등록' },
+      { key: 'CSV',        label: 'CSV' }
+    ];
+
+    function isPoemWordItem(w) {
+      if (!w) return false;
+      const g = (wordGroupMap && wordGroupMap[w.id]) || w.groupName || '';
+      return g === '고전시가' || /^\[고전시가/.test(w.aiMeaning || '');
+    }
+
+    function getWrongNoteWordSet() {
+      const s = new Set();
+      if (Array.isArray(myWrongNotes)) {
+        myWrongNotes.forEach(n => {
+          const kw = String((n && n.word) || '').trim();
+          if (kw) s.add(kw);
+        });
+      }
+      return s;
+    }
+
+    function setSmartWordFilter(filterKey) {
+      if (filterKey === 'ALL') {
+        smartWordFilter = 'ALL';
+      } else {
+        smartWordFilter = (smartWordFilter === filterKey) ? 'ALL' : filterKey;
+      }
+      triggerHaptic(8);
+      renderMyList();
+    }
+
+    function renderSmartFilterBar() {
+      const bar = document.getElementById('smartFilterBar');
+      if (!bar) return;
+      const wrongSet = getWrongNoteWordSet();
+      const todayPrefix = getNowKST().date;
+
+      let wrongMatchCnt = 0;
+      let incompleteCnt = 0;
+      let todayCnt = 0;
+      let poemCnt = 0;
+      let csvCnt = 0;
+      myWords.forEach(w => {
+        if (w.star !== 'GOLD') incompleteCnt++;
+        if (wrongSet.has(String(w.word || '').trim())) wrongMatchCnt++;
+        if (w.updatedAt && w.updatedAt.indexOf(todayPrefix) === 0) todayCnt++;
+        if (isPoemWordItem(w)) poemCnt++;
+        if (isCsvImportedWord(w)) csvCnt++;
+      });
+
+      bar.innerHTML = SMART_FILTER_META.map(f => {
+        if (f.key === 'CSV' && csvCnt === 0 && smartWordFilter !== 'CSV') return '';
+        if (f.key === 'POEM' && poemCnt === 0 && smartWordFilter !== 'POEM') return '';
+        let badgeHtml = '';
+        if (f.key === 'WRONG_NOTE' && wrongMatchCnt > 0) {
+          badgeHtml = `<span class="mv-sf-count">${wrongMatchCnt}</span>`;
+        } else if (f.key === 'INCOMPLETE' && incompleteCnt > 0) {
+          badgeHtml = `<span class="mv-sf-count muted">${incompleteCnt}</span>`;
+        } else if (f.key === 'TODAY' && todayCnt > 0) {
+          badgeHtml = `<span class="mv-sf-count muted">${todayCnt}</span>`;
+        }
+        const isActive = (smartWordFilter === f.key);
+        return `<button type="button" class="mv-sf-chip ${isActive ? 'active' : ''}" onclick="setSmartWordFilter('${f.key}')"><span>${f.label}</span>${badgeHtml}</button>`;
+      }).join('');
+    }
+
+    function getSeededWordScore(idStr, seed) {
+      let h = (Number(seed) || 12345) ^ 0x811c9dc5;
+      const s = String(idStr || '');
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 0x01000193);
+      }
+      return (h >>> 0);
+    }
+
+    function openWordSortSheet() {
+      const listEl = document.getElementById('wordSortOptionList');
+      const modal = document.getElementById('wordSortSheetModal');
+      if (!listEl || !modal) return;
+      if (!WORD_SORT_META.some(o => o.key === wordSortOrder)) wordSortOrder = 'NEWEST';
+
+      listEl.innerHTML = WORD_SORT_META.map(opt => {
+        const active = (opt.key === wordSortOrder);
+        return `
+          <button type="button" class="mv-sort-opt-btn ${active ? 'active' : ''}" onclick="selectWordSortOrder('${opt.key}')">
+            <div class="mv-sort-opt-texts">
+              <span class="mv-sort-opt-title">${opt.label}</span>
+              <span class="mv-sort-opt-desc">${opt.desc}</span>
+            </div>
+            <span class="mv-sort-opt-check">${active ? '✓' : ''}</span>
+          </button>
+        `;
+      }).join('');
+      modal.classList.add('open');
+    }
+
+    function closeWordSortSheet() {
+      const modal = document.getElementById('wordSortSheetModal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    function selectWordSortOrder(sortKey) {
+      if (!WORD_SORT_META.some(o => o.key === sortKey)) return;
+      wordSortOrder = sortKey;
+      if (sortKey === 'RANDOM') {
+        wordRandomSeed = (Date.now() + Math.floor(Math.random() * 99999)) % 1000000;
+      }
+      try { localStorage.setItem('madevoca_word_sort_v1', sortKey); } catch (e) {}
+      closeWordSortSheet();
+      triggerHaptic(10);
+      renderMyList();
+    }
+
+    function reshuffleWordSort() {
+      wordSortOrder = 'RANDOM';
+      wordRandomSeed = (Date.now() + Math.floor(Math.random() * 99999)) % 1000000;
+      triggerHaptic(12);
+      renderMyList();
+      showToast('단어 순서를 새로 섞었습니다!');
+    }
+
+    function toggleHideWordMeaningMode() {
+      hideWordMeaningMode = !hideWordMeaningMode;
+      revealedWordIds.clear();
+      triggerHaptic(10);
+      renderMyList();
+      if (hideWordMeaningMode) {
+        showToast('뜻 가리기 ON · 카드를 터치하면 뜻을 확인할 수 있어요');
+      }
+    }
+
+    function resetAllWordFilters() {
+      starFilter = 'ALL';
+      groupFilter = 'ALL';
+      smartWordFilter = 'ALL';
+      searchQuery = '';
+      const inp = document.getElementById('inpWordSearch');
+      if (inp) inp.value = '';
+      const clr = document.getElementById('btnClearSearch');
+      if (clr) clr.style.display = 'none';
+      ['filterB', 'filterS', 'filterG'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.className = 'reward-pill';
+      });
+      triggerHaptic(10);
+      renderMyList();
+    }
+
+    function onWordCardClick(e, wordId) {
+      if (!wordId) return;
+      if (hideWordMeaningMode && !revealedWordIds.has(wordId)) {
+        if (e) e.stopPropagation();
+        revealedWordIds.add(wordId);
+        const cardEl = e && e.currentTarget ? e.currentTarget : null;
+        if (cardEl) cardEl.classList.add('is-meaning-revealed');
+        triggerHaptic(8);
+        return;
+      }
+      openBuilder(wordId);
+    }
+
+    function onWordMeaningClick(e, wordId) {
+      if (!hideWordMeaningMode || !wordId) return;
+      if (revealedWordIds.has(wordId)) {
+        if (e) e.stopPropagation();
+        revealedWordIds.delete(wordId);
+        const cardEl = (e && e.currentTarget) ? e.currentTarget.closest('.word-item-card') : null;
+        if (cardEl) cardEl.classList.remove('is-meaning-revealed');
+        triggerHaptic(6);
+      }
+    }
+
+    function updateWordListToolbarUI(filteredCount, totalCount) {
+      const cntEl = document.getElementById('wordCountLabel');
+      const resetBtn = document.getElementById('btnResetWordFilters');
+      const maskBtn = document.getElementById('btnToggleMeaningMask');
+      const maskIcon = document.getElementById('iconMeaningMask');
+      const maskLbl = document.getElementById('labelMeaningMask');
+      const shuffleBtn = document.getElementById('btnReshuffleWords');
+      const sortLbl = document.getElementById('labelCurrentWordSort');
+
+      const hasActiveFilter = Boolean(
+        starFilter !== 'ALL' ||
+        groupFilter !== 'ALL' ||
+        smartWordFilter !== 'ALL' ||
+        searchQuery !== ''
+      );
+
+      if (cntEl) {
+        cntEl.innerText = hasActiveFilter ? `${filteredCount} / ${totalCount}개` : `총 ${totalCount}개`;
+      }
+      if (resetBtn) {
+        resetBtn.style.display = hasActiveFilter ? 'inline-flex' : 'none';
+      }
+      if (maskBtn) {
+        maskBtn.classList.toggle('active', hideWordMeaningMode);
+      }
+      if (maskIcon) {
+        maskIcon.innerHTML = hideWordMeaningMode
+          ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+          : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.8"/></svg>';
+      }
+      if (maskLbl) {
+        maskLbl.innerText = hideWordMeaningMode ? '뜻 가림 ON' : '뜻 가리기';
+      }
+      if (shuffleBtn) {
+        shuffleBtn.style.display = (wordSortOrder === 'RANDOM' && filteredCount > 1) ? 'inline-flex' : 'none';
+      }
+      if (sortLbl) {
+        const found = WORD_SORT_META.find(o => o.key === wordSortOrder) || WORD_SORT_META[0];
+        sortLbl.innerText = found.label;
+      }
+    }
+
     function setGroupFilterByIndex(idx) {
       if (idx === -1) {
         groupFilter = 'ALL';
@@ -4855,20 +5158,81 @@
       }
       renderStreakFreezeCard();
 
+      renderSmartFilterBar();
       renderGroupFilterBar();
 
-      const filtered = myWords.filter(w => {
-        if (starFilter !== 'ALL' && w.star !== starFilter) return false;
+      const wrongSet = getWrongNoteWordSet();
+      const filteredIndexed = [];
+      for (let i = 0; i < myWords.length; i++) {
+        const w = myWords[i];
+        if (starFilter !== 'ALL' && w.star !== starFilter) continue;
         const wGroup = wordGroupMap[w.id] || '';
-        if (groupFilter !== 'ALL' && wGroup !== groupFilter) return false;
-        if (!searchQuery) return true;
-        const cleanMean = getCleanSingleDisplayMeaning(w).toLowerCase();
-        return (w.word || '').toLowerCase().includes(searchQuery) || cleanMean.includes(searchQuery) || wGroup.toLowerCase().includes(searchQuery);
+        if (groupFilter !== 'ALL' && wGroup !== groupFilter) continue;
+
+        if (smartWordFilter === 'INCOMPLETE' && w.star === 'GOLD') continue;
+        if (smartWordFilter === 'WRONG_NOTE' && !wrongSet.has(String(w.word || '').trim())) continue;
+        if (smartWordFilter === 'TODAY' && !(w.updatedAt && w.updatedAt.indexOf(todayPrefix) === 0)) continue;
+        if (smartWordFilter === 'POEM' && !isPoemWordItem(w)) continue;
+        if (smartWordFilter === 'DIRECT' && isCsvImportedWord(w)) continue;
+        if (smartWordFilter === 'CSV' && !isCsvImportedWord(w)) continue;
+
+        if (searchQuery) {
+          const cleanMean = getCleanSingleDisplayMeaning(w).toLowerCase();
+          const hit = (w.word || '').toLowerCase().includes(searchQuery) ||
+            cleanMean.includes(searchQuery) ||
+            wGroup.toLowerCase().includes(searchQuery);
+          if (!hit) continue;
+        }
+        filteredIndexed.push({ w, origIdx: i });
+      }
+
+      const starRankMap = { BRONZE: 1, SILVER: 2, GOLD: 3 };
+      filteredIndexed.sort((a, b) => {
+        switch (wordSortOrder) {
+          case 'OLDEST':
+            return b.origIdx - a.origIdx;
+          case 'ALPHA_ASC': {
+            const cmp = String(a.w.word || '').localeCompare(String(b.w.word || ''), 'ko-KR');
+            return cmp !== 0 ? cmp : (a.origIdx - b.origIdx);
+          }
+          case 'ALPHA_DESC': {
+            const cmp = String(b.w.word || '').localeCompare(String(a.w.word || ''), 'ko-KR');
+            return cmp !== 0 ? cmp : (a.origIdx - b.origIdx);
+          }
+          case 'NEED_STUDY': {
+            const rA = starRankMap[a.w.star] || 1;
+            const rB = starRankMap[b.w.star] || 1;
+            return rA !== rB ? (rA - rB) : (a.origIdx - b.origIdx);
+          }
+          case 'MASTER_FIRST': {
+            const rA = starRankMap[a.w.star] || 1;
+            const rB = starRankMap[b.w.star] || 1;
+            return rA !== rB ? (rB - rA) : (a.origIdx - b.origIdx);
+          }
+          case 'RECENT_STUDY': {
+            const tA = String(a.w.updatedAt || '');
+            const tB = String(b.w.updatedAt || '');
+            if (tA !== tB) return tB.localeCompare(tA);
+            return a.origIdx - b.origIdx;
+          }
+          case 'RANDOM': {
+            const sA = getSeededWordScore(a.w.id, wordRandomSeed);
+            const sB = getSeededWordScore(b.w.id, wordRandomSeed);
+            return sA !== sB ? (sA - sB) : (a.origIdx - b.origIdx);
+          }
+          case 'NEWEST':
+          default:
+            return a.origIdx - b.origIdx;
+        }
       });
+
+      const filtered = filteredIndexed.map(entry => entry.w);
+      updateWordListToolbarUI(filtered.length, myWords.length);
 
       const c = document.getElementById('wordListContainer');
       if (filtered.length === 0) {
-        c.innerHTML = (searchQuery || groupFilter !== 'ALL')
+        const hasAnyCond = Boolean(searchQuery || groupFilter !== 'ALL' || starFilter !== 'ALL' || smartWordFilter !== 'ALL');
+        c.innerHTML = hasAnyCond
           ? `<div style="text-align:center; padding:40px 0; color:var(--text-sub); font-size:13px;">해당 조건에 맞는 단어가 없습니다.</div>`
           : `<div style="text-align:center; padding:45px 0; color:var(--text-sub); font-size:13px;">등록된 단어가 없습니다.<br>우측 상단 <strong>＋</strong> 버튼이나 <strong>고전시가</strong> 탭에서 단어를 추가해 보세요.</div>`;
         return;
@@ -4878,12 +5242,16 @@
         const gName = wordGroupMap[w.id] || '';
         const groupBadgeHtml = gName ? `<span class="word-group-tag">${escapeHtml(gName)}</span>` : '';
         const csvBadgeHtml = isCsvImportedWord(w) ? `<span class="word-csv-tag">CSV · ${getWordEarnedXp(w)} XP</span>` : '';
+        const wrongBadgeHtml = wrongSet.has(String(w.word || '').trim()) ? `<span class="word-wrong-tag">오답</span>` : '';
         const safeId = escapeHtml(w.id);
+        const maskCls = hideWordMeaningMode
+          ? (' is-meaning-masked' + (revealedWordIds.has(w.id) ? ' is-meaning-revealed' : ''))
+          : '';
         return `
-          <div class="word-item-card" data-id="${safeId}" onclick="openBuilder(this.dataset.id)">
+          <div class="word-item-card${maskCls}" data-id="${safeId}" onclick="onWordCardClick(event, this.dataset.id)">
             <div style="flex:1; min-width:0; padding-right:8px;">
-              <div class="word-title-row"><span>${escapeHtml(w.word)}</span>${groupBadgeHtml}${csvBadgeHtml}</div>
-              <div style="font-size:13px; color:var(--text-sub); margin-top:5px; line-height:1.45; word-break:keep-all;">${escapeHtml(getCleanSingleDisplayMeaning(w))}</div>
+              <div class="word-title-row"><span>${escapeHtml(w.word)}</span>${groupBadgeHtml}${wrongBadgeHtml}${csvBadgeHtml}</div>
+              <div onclick="onWordMeaningClick(event, '${safeId}')" style="font-size:13px; color:var(--text-sub); margin-top:5px; line-height:1.45; word-break:keep-all;">${escapeHtml(getCleanSingleDisplayMeaning(w))}</div>
             </div>
             <div class="word-card-right">
               <button type="button" class="btn-word-more" title="단어 메뉴" data-id="${safeId}" onclick="openWordDotMenu(event, this.dataset.id)">${getLineIcon('dots', 18)}</button>
@@ -5594,15 +5962,19 @@
     }
 
     function setPoemToolMode(mode) {
-      poemToolMode = mode;
-      ['Brush', 'Erase', 'Pan'].forEach(k => {
-        const btn = document.getElementById('btnPoemMode' + k);
-        if (btn) btn.classList.toggle('active', k.toUpperCase() === mode);
-      });
+      const nextMode = (mode === 'ERASE') ? 'ERASE' : 'BRUSH';
+      poemToolMode = nextMode;
+      const brushBtn = document.getElementById('btnPoemModeBrush');
+      const eraseBtn = document.getElementById('btnPoemModeErase');
+      if (brushBtn) brushBtn.classList.toggle('active', nextMode === 'BRUSH');
+      if (eraseBtn) eraseBtn.classList.toggle('active', nextMode === 'ERASE');
       const sizeGrp = document.getElementById('poemBrushSizeGroup');
-      if (sizeGrp) sizeGrp.style.opacity = (mode === 'PAN') ? '0.42' : '1';
+      if (sizeGrp) sizeGrp.classList.toggle('is-erase-mode', nextMode === 'ERASE');
+      const deck = document.getElementById('poemEditDeck');
+      if (deck) deck.classList.toggle('is-erase-mode', nextMode === 'ERASE');
       const canvas = document.getElementById('poemStageCanvas');
-      if (canvas) canvas.style.cursor = (mode === 'PAN') ? 'grab' : 'crosshair';
+      if (canvas) canvas.style.cursor = 'crosshair';
+      triggerHaptic(8);
     }
 
     function setPoemBrushSize(preset) {
@@ -5612,7 +5984,7 @@
         const btn = document.getElementById(map[k]);
         if (btn) btn.classList.toggle('active', k === preset);
       });
-      if (poemToolMode === 'PAN') setPoemToolMode('BRUSH');
+      triggerHaptic(8);
     }
 
     function applyPoemStageTransform() {
@@ -5754,17 +6126,36 @@
     }
 
     function updatePoemToolbarState() {
+      const hasHistory = (poemStrokeHistory.length > 0);
       const undoBtn = document.getElementById('btnPoemUndo');
-      if (undoBtn) undoBtn.disabled = (poemStrokeHistory.length === 0);
+      if (undoBtn) undoBtn.disabled = !hasHistory;
+
+      const resetBtn = document.getElementById('btnPoemReset');
+      if (resetBtn) resetBtn.disabled = (!hasHistory && !poemSelectAllActive);
+
+      const selAllBtn = document.getElementById('btnPoemSelectAll');
+      const selAllLbl = document.getElementById('labelPoemSelectAll');
+      if (selAllBtn) selAllBtn.classList.toggle('is-active', Boolean(poemSelectAllActive));
+      if (selAllLbl) selAllLbl.innerText = poemSelectAllActive ? '전체 선택됨' : '전체 선택';
+
+      const chipEl = document.getElementById('poemSelectionStatusChip');
+      if (chipEl) chipEl.classList.toggle('has-selection', Boolean(hasHistory || poemSelectAllActive));
+
+      const analyzeBtn = document.getElementById('btnAnalyzePoem');
+      if (analyzeBtn && !analyzeBtn.disabled) {
+        analyzeBtn.innerText = poemSelectAllActive
+          ? '전체 지문 해독하기'
+          : (hasHistory ? '선택 구절 해독하기' : '구절을 문질러 선택해 주세요');
+      }
 
       const hintEl = document.getElementById('poemSelectionHint');
       if (!hintEl) return;
       if (poemSelectAllActive) {
-        hintEl.innerText = '전체 지문 선택됨 · 아래 분석하기 버튼을 눌러주세요';
-      } else if (poemStrokeHistory.length > 0) {
-        hintEl.innerText = '구절 선택됨 · 추가로 더 문지르거나 아래 분석 버튼을 눌러주세요';
+        hintEl.innerText = '전체 지문 선택됨';
+      } else if (hasHistory) {
+        hintEl.innerText = '구절 선택됨';
       } else {
-        hintEl.innerText = '해석할 구절 위를 손가락으로 문질러 밝혀주세요';
+        hintEl.innerText = '구절을 문질러 선택해 주세요';
       }
     }
 
@@ -5775,6 +6166,7 @@
       rebuildPoemMaskFromHistory();
       drawPoemStageCanvas();
       updatePoemToolbarState();
+      triggerHaptic(10);
     }
 
     function resetPoemSelection() {
@@ -5784,12 +6176,18 @@
       rebuildPoemMaskFromHistory();
       drawPoemStageCanvas();
       updatePoemToolbarState();
+      triggerHaptic(10);
     }
 
     function selectAllPoemRegion() {
       if (!poemLoadedImg) return;
+      if (poemSelectAllActive) {
+        resetPoemSelection();
+        return;
+      }
       poemStrokeHistory.push({ type: 'SELECT_ALL' });
       poemSelectAllActive = true;
+      if (poemToolMode === 'ERASE') setPoemToolMode('BRUSH');
       const guideEl = document.getElementById('poemGuideOverlay');
       if (guideEl) guideEl.style.display = 'none';
       rebuildPoemMaskFromHistory();
@@ -5853,11 +6251,14 @@
       ctx.drawImage(poemEdgeCanvas, 0, 0);
     }
 
-    // 1손가락 형광펜/지우개 문지르기 + 2손가락 핀치 줌·화면 이동 완벽 동시 지원
+    // 1손가락 문지르기 + 꾹 눌러(롱프레스) 화면 스크롤/이동 + 2손가락 핀치 줌 완벽 동시 지원
     function initPoemCanvasDragEvents() {
       const wrap = document.getElementById('poemCanvasWrap');
       const canvas = document.getElementById('poemStageCanvas');
       if (!wrap || !canvas) return;
+
+      const LONG_PRESS_MS = 260;
+      const LONG_PRESS_MOVE_TOLERANCE_PX = 10;
 
       const activePointers = new Map();
       let isPinching = false;
@@ -5865,7 +6266,101 @@
       let pinchStartZoom = 1;
       let pinchStartMid = { x: 0, y: 0 };
       let pinchStartPan = { x: 0, y: 0 };
-      let panDragStart = null;
+
+      // 롱프레스 화면 이동(스크롤) 상태
+      let longPressTimer = null;
+      let isLongPressScrolling = false;
+      let downStartClient = { x: 0, y: 0 };
+      let scrollLastClient = { x: 0, y: 0 };
+      let scrollLastTime = 0;
+      let scrollVelocityY = 0;
+      let inertiaRafId = null;
+      let preTouchHistoryBackup = null;
+      let preTouchSelectAllBackup = false;
+
+      const clearLongPressTimer = () => {
+        if (longPressTimer) {
+          clearTimeout(longPressTimer);
+          longPressTimer = null;
+        }
+      };
+
+      const stopScrollInertia = () => {
+        if (inertiaRafId) {
+          cancelAnimationFrame(inertiaRafId);
+          inertiaRafId = null;
+        }
+        scrollVelocityY = 0;
+      };
+
+      const setScrollHudVisible = (visible) => {
+        wrap.classList.toggle('is-scroll-panning', Boolean(visible));
+        const hud = document.getElementById('poemScrollModeHud');
+        if (hud) hud.classList.toggle('show', Boolean(visible));
+      };
+
+      const rollbackPendingStroke = () => {
+        poemCurrentStroke = null;
+        if (preTouchHistoryBackup !== null) {
+          poemStrokeHistory = preTouchHistoryBackup;
+          poemSelectAllActive = preTouchSelectAllBackup;
+          preTouchHistoryBackup = null;
+        }
+        rebuildPoemMaskFromHistory();
+        drawPoemStageCanvas();
+        updatePoemToolbarState();
+      };
+
+      const applyScrollAndStagePanDelta = (dxScreen, dyScreen) => {
+        const docZoom = parseFloat(document.documentElement.style.zoom) || 1;
+        let remainDy = dyScreen;
+
+        if (poemStageZoom > 1.01) {
+          const wrapW = wrap.clientWidth || 360;
+          const wrapH = wrap.clientHeight || 280;
+          const minX = wrapW - (wrapW * poemStageZoom);
+          const minY = wrapH - (wrapH * poemStageZoom);
+
+          const nextPanX = Math.max(minX, Math.min(0, poemStagePanX + (dxScreen / docZoom)));
+          const desiredPanY = poemStagePanY + (dyScreen / docZoom);
+          const nextPanY = Math.max(minY, Math.min(0, desiredPanY));
+          const usedDyScreen = (nextPanY - poemStagePanY) * docZoom;
+          remainDy = dyScreen - usedDyScreen;
+
+          poemStagePanX = nextPanX;
+          poemStagePanY = nextPanY;
+          applyPoemStageTransform();
+        }
+
+        if (Math.abs(remainDy) > 0.2) {
+          window.scrollBy(0, -remainDy / docZoom);
+        }
+      };
+
+      const startScrollInertia = () => {
+        if (Math.abs(scrollVelocityY) < 0.22) {
+          scrollVelocityY = 0;
+          return;
+        }
+        let lastFrameTs = performance.now();
+        const step = (nowTs) => {
+          const dt = Math.min(34, Math.max(8, nowTs - lastFrameTs));
+          lastFrameTs = nowTs;
+          const dy = scrollVelocityY * dt;
+          if (Math.abs(dy) >= 0.4) {
+            const docZoom = parseFloat(document.documentElement.style.zoom) || 1;
+            window.scrollBy(0, -dy / docZoom);
+          }
+          scrollVelocityY *= Math.pow(0.91, dt / 16);
+          if (Math.abs(scrollVelocityY) >= 0.06) {
+            inertiaRafId = requestAnimationFrame(step);
+          } else {
+            inertiaRafId = null;
+            scrollVelocityY = 0;
+          }
+        };
+        inertiaRafId = requestAnimationFrame(step);
+      };
 
       const toCanvasCoord = (clientX, clientY) => {
         const rect = wrap.getBoundingClientRect();
@@ -5889,10 +6384,16 @@
         };
       };
 
+      wrap.addEventListener('contextmenu', function(e) {
+        if (poemLoadedImg) e.preventDefault();
+      });
+
       wrap.addEventListener('pointerdown', function(e) {
         if (!poemLoadedImg) return;
         if (e.target.closest('.poem-floating-zoom')) return;
         e.preventDefault();
+        stopScrollInertia();
+
         if (wrap.setPointerCapture) {
           try { wrap.setPointerCapture(e.pointerId); } catch (err) {}
         }
@@ -5903,18 +6404,21 @@
         activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
         if (activePointers.size >= 2) {
-          // 두 번째 손가락이 닿으면 방금 시작된 짧은 점 획을 자동 취소하고 핀치 줌으로 부드럽게 전환
+          clearLongPressTimer();
+          if (isLongPressScrolling) {
+            isLongPressScrolling = false;
+            setScrollHudVisible(false);
+          }
+          // 두 번째 손가락이 닿으면 방금 시작된 짧은 점 획을 흔적 없이 취소하고 핀치 줌으로 전환
           if (poemCurrentStroke && poemCurrentStroke.movedDist < 24) {
-            poemCurrentStroke = null;
-            rebuildPoemMaskFromHistory();
-            drawPoemStageCanvas();
+            rollbackPendingStroke();
           } else if (poemCurrentStroke) {
+            preTouchHistoryBackup = null;
             poemStrokeHistory.push(poemCurrentStroke);
             poemCurrentStroke = null;
             updatePoemToolbarState();
           }
           isPinching = true;
-          panDragStart = null;
           const st = getTwoPointerStats();
           pinchStartDist = Math.max(10, st.dist);
           pinchStartZoom = poemStageZoom;
@@ -5924,13 +6428,19 @@
         }
 
         isPinching = false;
-        if (poemToolMode === 'PAN') {
-          panDragStart = { x: e.clientX, y: e.clientY, panX: poemStagePanX, panY: poemStagePanY };
-          return;
-        }
+        isLongPressScrolling = false;
+        setScrollHudVisible(false);
+
+        downStartClient = { x: e.clientX, y: e.clientY };
+        scrollLastClient = { x: e.clientX, y: e.clientY };
+        scrollLastTime = performance.now();
+        scrollVelocityY = 0;
+
+        preTouchHistoryBackup = poemStrokeHistory.slice();
+        preTouchSelectAllBackup = poemSelectAllActive;
 
         if (poemSelectAllActive && poemToolMode === 'BRUSH') {
-          // 전체 선택 상태에서 새로 문지르기 시작하면 부분 선택 모드로 자동 전환
+          // 전체 선택 상태에서 실제로 문지르면 부분 선택 모드로 전환 (롱프레스 시에는 원본 복구)
           poemStrokeHistory = [];
           poemSelectAllActive = false;
         }
@@ -5945,6 +6455,25 @@
         };
         rebuildPoemMaskFromHistory();
         drawPoemStageCanvas();
+
+        clearLongPressTimer();
+        const downPointerId = e.pointerId;
+        longPressTimer = setTimeout(() => {
+          longPressTimer = null;
+          if (!activePointers.has(downPointerId) || activePointers.size !== 1 || isPinching) return;
+          const curPt = activePointers.get(downPointerId);
+          const distFromDown = curPt ? Math.hypot(curPt.x - downStartClient.x, curPt.y - downStartClient.y) : 999;
+          if (distFromDown > LONG_PRESS_MOVE_TOLERANCE_PX) return;
+
+          // 꾹 누르기 성공: 찍혔던 첫 점을 흔적 없이 지우고 화면 스크롤 모드로 전환!
+          rollbackPendingStroke();
+          isLongPressScrolling = true;
+          scrollLastClient = curPt ? { x: curPt.x, y: curPt.y } : { x: downStartClient.x, y: downStartClient.y };
+          scrollLastTime = performance.now();
+          scrollVelocityY = 0;
+          setScrollHudVisible(true);
+          triggerHaptic([16, 26, 16]);
+        }, LONG_PRESS_MS);
       });
 
       wrap.addEventListener('pointermove', function(e) {
@@ -5953,6 +6482,7 @@
         activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
         if (activePointers.size >= 2 && isPinching) {
+          clearLongPressTimer();
           const st = getTwoPointerStats();
           const newZoom = Math.max(1, Math.min(3.5, pinchStartZoom * (st.dist / pinchStartDist)));
           const imgRelX = (pinchStartMid.x - pinchStartPan.x) / pinchStartZoom;
@@ -5964,11 +6494,27 @@
           return;
         }
 
-        if (panDragStart && poemToolMode === 'PAN') {
-          poemStagePanX = panDragStart.panX + (e.clientX - panDragStart.x);
-          poemStagePanY = panDragStart.panY + (e.clientY - panDragStart.y);
-          applyPoemStageTransform();
+        if (isLongPressScrolling) {
+          const nowTs = performance.now();
+          const dx = e.clientX - scrollLastClient.x;
+          const dy = e.clientY - scrollLastClient.y;
+          const dt = Math.max(4, nowTs - scrollLastTime);
+
+          scrollLastClient = { x: e.clientX, y: e.clientY };
+          scrollLastTime = nowTs;
+
+          const instVelY = dy / dt;
+          scrollVelocityY = (scrollVelocityY * 0.45) + (instVelY * 0.55);
+
+          applyScrollAndStagePanDelta(dx, dy);
           return;
+        }
+
+        if (longPressTimer) {
+          const movedScreenDist = Math.hypot(e.clientX - downStartClient.x, e.clientY - downStartClient.y);
+          if (movedScreenDist > LONG_PRESS_MOVE_TOLERANCE_PX) {
+            clearLongPressTimer();
+          }
         }
 
         if (poemCurrentStroke && !isPinching) {
@@ -6004,7 +6550,21 @@
           isPinching = false;
         }
         if (activePointers.size === 0) {
-          panDragStart = null;
+          clearLongPressTimer();
+          preTouchHistoryBackup = null;
+
+          if (isLongPressScrolling) {
+            const idleSinceMove = performance.now() - scrollLastTime;
+            isLongPressScrolling = false;
+            setScrollHudVisible(false);
+            if (idleSinceMove < 90 && poemStageZoom <= 1.01) {
+              startScrollInertia();
+            } else {
+              scrollVelocityY = 0;
+            }
+            return;
+          }
+
           if (poemCurrentStroke) {
             poemStrokeHistory.push(poemCurrentStroke);
             if (poemCurrentStroke.mode === 'ERASE') poemSelectAllActive = false;
@@ -7274,14 +7834,14 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261210_set44"></script>
-  <script src="./avatar-25d-studio.js?v=20261210_set44"></script>
-  <script src="./avatar-gacha.js?v=20261210_set44"></script>
-  <script src="./league.js?v=20261210_set44"></script>
-  <script src="./ui-minimal.js?v=20261210_set44"></script>
-  <script src="./avatar-ui.js?v=20261210_set44"></script>
-  <script src="./achievements.js?v=20261210_set44"></script>
-  <script src="./tutorial.js?v=20261210_set44"></script>
+  <script src="./avatar-parts.js?v=20261210_set46"></script>
+  <script src="./avatar-25d-studio.js?v=20261210_set46"></script>
+  <script src="./avatar-gacha.js?v=20261210_set46"></script>
+  <script src="./league.js?v=20261210_set46"></script>
+  <script src="./ui-minimal.js?v=20261210_set46"></script>
+  <script src="./avatar-ui.js?v=20261210_set46"></script>
+  <script src="./achievements.js?v=20261210_set46"></script>
+  <script src="./tutorial.js?v=20261210_set46"></script>
 
   <script>
     // =========================================================================
@@ -8606,6 +9166,6 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261210_set44"></script>
+  <script src="./xp-sync-v38.js?v=20261210_set46"></script>
 </body>
 </html>
