@@ -624,3 +624,33 @@ body.mv-studio-open .app-container {
   color: var(--text-sub, #6B7684);
   line-height: 1.35;
 }
+
+/* [v74] 커스텀 코스튬 소환진 엠블럼 무대 & 이음새 없는 플로팅 루프 */
+@keyframes mvSummonCircleFloat {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+    filter: drop-shadow(0 6px 14px rgba(56, 189, 248, 0.22));
+  }
+  50% {
+    transform: translateY(-3.5px) scale(1.035);
+    filter: drop-shadow(0 10px 20px rgba(245, 158, 11, 0.26));
+  }
+}
+.mv-summon-emblem-stage {
+  margin: 2px auto 4px;
+  width: 112px;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.mv-summon-emblem-img {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+  animation: mvSummonCircleFloat 3.6s ease-in-out infinite;
+}

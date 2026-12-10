@@ -19,7 +19,7 @@
 
   const SLOT_LABEL = { hat: '모자', outfit: '의상', hand: '소품', bg: '배경' };
   const REMOTE_MEDIA_BASE = 'https://madevoca.com/';
-  const GACHA_VIDEO_VER = '?v=20261211_set71';
+  const GACHA_VIDEO_VER = '?v=20261211_set72';
 
   // 실제 존재하는 유효 MP4 후보만 중복 없이 반환 (BGM 포함 v70 캐시 즉시 갱신)
   function getVideoCandidates(bestRarity, isTen) {
@@ -204,13 +204,23 @@
       .mv-gacha-priming-veil.hide {
         opacity: 0;
       }
-      @keyframes mvPrimeSpin {
-        from { transform: rotate(0deg); }
-        to   { transform: rotate(360deg); }
+      @keyframes mvPrimeEmblemCharge {
+        0%, 100% {
+          transform: scale(0.95) rotate(-4deg);
+          filter: drop-shadow(0 6px 16px rgba(56, 189, 248, 0.30));
+        }
+        50% {
+          transform: scale(1.06) rotate(4deg);
+          filter: drop-shadow(0 8px 22px rgba(245, 158, 11, 0.38));
+        }
       }
       .mv-prime-crest {
-        width: 56px; height: 56px;
-        animation: mvPrimeSpin 2.4s linear infinite;
+        width: 78px; height: 78px;
+        object-fit: contain;
+        display: block;
+        user-select: none;
+        -webkit-user-drag: none;
+        animation: mvPrimeEmblemCharge 1.5s ease-in-out infinite;
       }
       .mv-prime-caption {
         font-size: 13px; font-weight: 800; color: var(--primary-dark, #2C6786);
@@ -365,7 +375,7 @@
 
     const skipArrowSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>';
     const soundSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
-    const crestSvg = '<svg class="mv-prime-crest" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="27" stroke="rgba(59,130,166,0.34)" stroke-width="1.8" stroke-dasharray="4 4"/><polygon points="32,9 52,44 12,44" stroke="rgba(59,130,166,0.26)" stroke-width="1.4"/><polygon points="32,55 52,20 12,20" stroke="rgba(59,130,166,0.26)" stroke-width="1.4"/><circle cx="32" cy="32" r="8" fill="#FFFFFF" stroke="#3B82A6" stroke-width="1.8"/></svg>';
+    const crestSvg = `<img src="./assets/avatar/summon_circle.webp${GACHA_VIDEO_VER}" alt="" class="mv-prime-crest" width="78" height="78" decoding="sync" />`;
 
     const ov = document.createElement('div');
     ov.id = 'mvGachaStageOverlay';
@@ -1025,7 +1035,11 @@
     if (!gachaSession || gachaSession.phase !== 'CARDS') return;
     const res = gachaSession.results[idx];
     if (!res || !res.itemId) return;
-    equipDirectItem(res.itemId, gachaSession.results.length === 1 ? 'mvSingleEquipBtn' : null, idx);
+    if (window.MadeVocaGacha && typeof window.MadeVocaGacha.equipDirectItem === 'function') {
+      window.MadeVocaGacha.equipDirectItem(res.itemId, gachaSession.results.length === 1 ? 'mvSingleEquipBtn' : null, idx);
+    } else {
+      equipDirectItem(res.itemId, gachaSession.results.length === 1 ? 'mvSingleEquipBtn' : null, idx);
+    }
   }
 
   function equipDirectItem(itemId, btnDomId, cardIdx) {
@@ -1133,7 +1147,10 @@
       const ov = document.getElementById('mvGachaStageOverlay');
       if (ov && ov.classList.contains('open')) {
         e.stopPropagation();
-        if (gachaSession && gachaSession.phase === 'CARDS') closeStage();
+        if (gachaSession && gachaSession.phase === 'CARDS') {
+          if (window.MadeVocaGacha && typeof window.MadeVocaGacha.closeStage === 'function') window.MadeVocaGacha.closeStage();
+          else closeStage();
+        }
         else if (gachaSession) skipToCards();
       }
     }, true);

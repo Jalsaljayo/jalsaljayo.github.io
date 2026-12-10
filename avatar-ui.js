@@ -295,7 +295,7 @@
     const link = document.createElement('link');
     link.id = 'mvAvatarUiExternalCss';
     link.rel = 'stylesheet';
-    link.href = './avatar-ui.css?v=20261211_set71';
+    link.href = './avatar-ui.css?v=20261211_set72';
     document.head.appendChild(link);
   }
 
@@ -398,7 +398,10 @@
             <span>일반 (데일리룩 · 하이스쿨)</span><span>50.0%</span>
           </div>
         </div>
-        <button type="button" class="action-btn btn-primary" onclick="document.getElementById('mvGachaRateModal').classList.remove('open')">확인</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="action-btn" style="margin:0; width:44%; background:var(--surface-muted, #F3F1EC); color:var(--text-main);" onclick="document.getElementById('mvGachaRateModal').classList.remove('open'); if(window.MadeVocaSummonTutorial && typeof window.MadeVocaSummonTutorial.startManualReplay === 'function') window.MadeVocaSummonTutorial.startManualReplay();">가이드 보기</button>
+          <button type="button" class="action-btn btn-primary" style="margin:0; flex:1;" onclick="document.getElementById('mvGachaRateModal').classList.remove('open')">확인</button>
+        </div>
       </div>
     `;
     document.body.appendChild(rateModal);
@@ -1301,16 +1304,15 @@
           <button type="button" class="mv-info-icon-btn" onclick="openGachaRateGuide()" title="규칙·확률 안내">?</button>
         </div>
 
-        <div style="margin:6px auto; width:88px; height:88px; display:flex; align-items:center; justify-content:center;">
-          <svg width="88" height="88" viewBox="0 0 88 88">
-            <g class="mv-altar-crest-spin">
-              <circle cx="44" cy="44" r="39" fill="none" stroke="rgba(59,130,166,0.32)" stroke-width="1.5" stroke-dasharray="4 4"/>
-              <polygon points="44,10 73,61 15,61" fill="none" stroke="rgba(59,130,166,0.22)" stroke-width="1.2"/>
-              <polygon points="44,78 73,27 15,27" fill="none" stroke="rgba(59,130,166,0.22)" stroke-width="1.2"/>
-            </g>
-            <circle cx="44" cy="44" r="16" fill="#FFFFFF" stroke="#3B82A6" stroke-width="1.8"/>
-            <polygon points="44,34 50,44 44,54 38,44" fill="#3B82A6"/>
-          </svg>
+        <div class="mv-summon-emblem-stage">
+          <img
+            src="./assets/avatar/summon_circle.webp?v=20261211_set72"
+            alt="코스튬 소환진"
+            class="mv-summon-emblem-img"
+            width="112"
+            height="112"
+            decoding="async"
+          />
         </div>
 
         <div class="mv-summon-cta-grid">
@@ -1625,6 +1627,10 @@
             window.spinGuaranteeRoulette();
           },
           onClose: function () {
+            if (window.MadeVocaSummonTutorial && typeof window.MadeVocaSummonTutorial.isActive === 'function' && window.MadeVocaSummonTutorial.isActive()) {
+              window.switchAvatarStudioMode('ROULETTE');
+              return;
+            }
             const stNow = getCollectionProgressStats();
             if (unlockedBgs.length > 0) {
               window.switchAvatarStudioMode('CODEX');
