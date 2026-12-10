@@ -19,18 +19,19 @@
 
   const SLOT_LABEL = { hat: '모자', outfit: '의상', hand: '소품', bg: '배경' };
   const REMOTE_MEDIA_BASE = 'https://madevoca.com/';
+  const GACHA_VIDEO_VER = '?v=20261210_set68';
 
-  // 실제 존재하는 유효 MP4 후보만 중복 없이 반환 (이중확장자 404 연쇄 스킵 버그 제거)
+  // 실제 존재하는 유효 MP4 후보만 중복 없이 반환 (BGM 포함 v70 캐시 즉시 갱신)
   function getVideoCandidates(bestRarity, isTen) {
     const tierKey = bestRarity === 'LEGEND' ? 'legend' : (bestRarity === 'ELITE' ? 'elite' : 'normal');
     const cnt = isTen ? '10' : '1';
     const altCnt = isTen ? '1' : '10';
     const raw = [
-      `./gacha-${tierKey}-${cnt}.mp4`,
-      `${REMOTE_MEDIA_BASE}gacha-${tierKey}-${cnt}.mp4`,
-      `./gacha-${tierKey}-${altCnt}.mp4`,
-      `./gacha-normal-${cnt}.mp4`,
-      './gacha-intro.mp4'
+      `./gacha-${tierKey}-${cnt}.mp4${GACHA_VIDEO_VER}`,
+      `${REMOTE_MEDIA_BASE}gacha-${tierKey}-${cnt}.mp4${GACHA_VIDEO_VER}`,
+      `./gacha-${tierKey}-${altCnt}.mp4${GACHA_VIDEO_VER}`,
+      `./gacha-normal-${cnt}.mp4${GACHA_VIDEO_VER}`,
+      `./gacha-intro.mp4${GACHA_VIDEO_VER}`
     ];
     return Array.from(new Set(raw));
   }
@@ -129,7 +130,7 @@
     injectGachaStageOnce();
     if (!videosPreloaded) {
       videosPreloaded = true;
-      ['./gacha-normal-1.mp4', './gacha-normal-10.mp4'].forEach((url) => {
+      [`./gacha-normal-1.mp4${GACHA_VIDEO_VER}`, `./gacha-normal-10.mp4${GACHA_VIDEO_VER}`].forEach((url) => {
         try {
           const link = document.createElement('link');
           link.rel = 'preload';
@@ -141,7 +142,7 @@
     }
     if (includeHighTiers && !highTierVideosPreloaded) {
       highTierVideosPreloaded = true;
-      ['./gacha-elite-1.mp4', './gacha-legend-1.mp4'].forEach((url) => {
+      [`./gacha-elite-1.mp4${GACHA_VIDEO_VER}`, `./gacha-legend-1.mp4${GACHA_VIDEO_VER}`].forEach((url) => {
         try {
           const link = document.createElement('link');
           link.rel = 'preload';
@@ -463,8 +464,9 @@
     videoEl.setAttribute('playsinline', '');
     videoEl.setAttribute('webkit-playsinline', '');
     videoEl.muted = !isSoundOn();
-    try { videoEl.volume = 0.05; } catch (e) {}
-    videoEl.src = isTen ? './gacha-normal-10.mp4' : './gacha-normal-1.mp4';
+    // RPC 대기(0.15초) 중에는 볼륨 0으로 오디오 자동재생 권한만 해제하고, 본재생 시 0.00초부터 볼륨 1.0으로 깔끔하게 BGM 시작
+    try { videoEl.volume = 0; } catch (e) {}
+    videoEl.src = (isTen ? './gacha-normal-10.mp4' : './gacha-normal-1.mp4') + GACHA_VIDEO_VER;
     try { videoEl.load(); } catch (e) {}
 
     videoEl.onerror = function () {
@@ -630,14 +632,21 @@
 
     let transitioned = false;
     let playbackWatchdogId = null;
+    let tailEndTimerId = null;
 
-    const finishVideoIntoCards = () => {
+    const finishVideoIntoCards = (fromNaturalEnd) => {
       if (transitioned || !gachaSession) return;
       transitioned = true;
       ++currentPlayToken;
       primedVideoKey = '';
+      if (tailEndTimerId) {
+        clearTimeout(tailEndTimerId);
+        tailEndTimerId = null;
+      }
       detachVideoHandlers(videoEl);
-      try { videoEl.pause(); } catch (e) {}
+      if (!fromNaturalEnd) {
+        try { videoEl.pause(); } catch (e) {}
+      }
       setPrimingVeilVisible(false);
       if (unmuteBtn) unmuteBtn.style.display = 'none';
       transitionWhiteoutToResults();
@@ -651,7 +660,7 @@
         ? Math.max(1.8, videoEl.duration - (videoEl.currentTime || 0) + 1.5)
         : 7.5;
       playbackWatchdogId = scheduleTimer(() => {
-        if (gachaSession && gachaSession.phase === 'VIDEO') finishVideoIntoCards();
+        if (gachaSession && gachaSession.phase === 'VIDEO') finishVideoIntoCards(false);
       }, Math.ceil(remainSec * 1000));
     };
 
@@ -667,14 +676,19 @@
       videoEl.ontimeupdate = function () {
         if (token !== currentPlayToken) return;
         if (videoEl.currentTime > 0.04) setPrimingVeilVisible(false);
-        // 영상 마지막 100% 화이트아웃 구간(종료 0.18초 전)에서 끊김 없이 결과창으로 바통 터치
-        if (Number.isFinite(videoEl.duration) && videoEl.duration > 1.5 && videoEl.currentTime > 1.0 && (videoEl.duration - videoEl.currentTime) <= 0.18) {
-          finishVideoIntoCards();
+        // 5초 BGM 엔딩이 중간에 잘리지 않도록 마지막 화이트아웃(종료 0.12초 전)에는 화면 베일만 먼저 켜고 onended에서 전환
+        if (Number.isFinite(videoEl.duration) && videoEl.duration > 1.5 && videoEl.currentTime > 1.0 && (videoEl.duration - videoEl.currentTime) <= 0.12) {
+          if (flashEl) flashEl.classList.add('hold-white');
+          if (!tailEndTimerId) {
+            tailEndTimerId = scheduleTimer(() => {
+              if (gachaSession && gachaSession.phase === 'VIDEO') finishVideoIntoCards(true);
+            }, 260);
+          }
         }
       };
       videoEl.onended = function () {
         if (token !== currentPlayToken) return;
-        finishVideoIntoCards();
+        finishVideoIntoCards(true);
       };
     };
 
@@ -692,10 +706,10 @@
 
     if (canReusePrimed) {
       const keepToken = currentPlayToken;
-      try { videoEl.volume = 1.0; } catch (e) {}
-      if (videoEl.currentTime > 0.03 && videoEl.readyState >= 1) {
+      if (videoEl.readyState >= 1) {
         try { videoEl.currentTime = 0; } catch (e) {}
       }
+      try { videoEl.volume = 1.0; } catch (e) {}
       bindActiveVideoCompletion(keepToken);
       videoEl.onerror = function () {
         if (keepToken !== currentPlayToken) return;
