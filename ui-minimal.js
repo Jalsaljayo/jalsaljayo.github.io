@@ -416,7 +416,7 @@
   }
 
   // ==========================================================================
-  // [2단계 B] 고전시가 부분 해독 (#tab-poem) — 5줄 설명서 제거 & 파파고 스캔 툴바
+  // [2단계 B] 고전시가 부분 해독 (#tab-poem) — 미니멀 히어로 & 형광펜 스캔 툴바
   // ==========================================================================
   window.openPoemTipModal = function () {
     let modal = document.getElementById('mvPoemTipModal');
@@ -443,6 +443,9 @@
             <div style="background:var(--surface-muted); padding:11px 13px; border-radius:13px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
               <strong>수평 · 초점 맞춰 촬영</strong>
               <span style="font-size:12px; color:var(--text-sub);">작은 옛한글·어미까지 인식</span>
+            </div>
+            <div style="background:var(--primary-soft); color:var(--primary-dark); padding:10px 13px; border-radius:13px; font-size:12px; font-weight:700; line-height:1.45; text-align:center;">
+              (개발자의 말: 그런데 고전시가 말고도 읽을 수 있는 모든 언어라면 다 됩니다!)
             </div>
           </div>
           <button type="button" class="action-btn btn-primary" onclick="document.getElementById('mvPoemTipModal').classList.remove('open')">확인</button>
@@ -481,6 +484,7 @@
         <div class="mv-poem-hero-icon">${poemSvg}</div>
         <div class="mv-poem-hero-title">막히는 구절만 문질러 해석해 보세요</div>
         <div class="mv-poem-hero-sub">현대어 풀이와 고어·어미 뜻을 바로 분석합니다</div>
+        <div class="mv-poem-dev-note">(개발자의 말: 그런데 고전시가 말고도 읽을 수 있는 모든 언어라면 다 됩니다!)</div>
       `;
       introCard.insertBefore(heroHeader, introCard.firstChild);
 
