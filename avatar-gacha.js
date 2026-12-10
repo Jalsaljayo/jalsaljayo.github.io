@@ -18,7 +18,7 @@
   };
 
   const SLOT_LABEL = { hat: '모자', outfit: '의상', hand: '소품', bg: '배경' };
-  const REMOTE_MEDIA_BASE = 'https://jalsaljayo.github.io/';
+  const REMOTE_MEDIA_BASE = 'https://madevoca.com/';
 
   // 실제 존재하는 유효 MP4 후보만 중복 없이 반환 (이중확장자 404 연쇄 스킵 버그 제거)
   function getVideoCandidates(bestRarity, isTen) {

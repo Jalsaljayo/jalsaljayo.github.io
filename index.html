@@ -12,6 +12,18 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="canonical" href="https://madevoca.com/">
+  <meta name="description" content="문맥 속 진짜 의미부터 파파고식 고전시가 AI 부분 해독까지, 수능·내신 국어 문해력 4단계 단어장 메이드보카">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="메이드보카">
+  <meta property="og:title" content="메이드보카 (MadeVoca)">
+  <meta property="og:description" content="문맥 속 진짜 의미부터 파파고식 고전시가 AI 부분 해독까지, 국어 문해력 4단계 단어장">
+  <meta property="og:url" content="https://madevoca.com/">
+  <meta property="og:image" content="https://madevoca.com/icon-512.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="메이드보카 (MadeVoca)">
+  <meta name="twitter:description" content="문맥 속 진짜 의미부터 파파고식 고전시가 AI 부분 해독까지, 국어 문해력 4단계 단어장">
+  <meta name="twitter:image" content="https://madevoca.com/icon-512.png">
   <title>메이드보카 (MadeVoca)</title>
 
   <script>
@@ -74,12 +86,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v57') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v58') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261210_set55', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261210_set56', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -833,8 +845,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261210_set55">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set55">
+  <link rel="stylesheet" href="./theme.css?v=20261210_set56">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set56">
 </head>
 <body>
 
@@ -1453,6 +1465,39 @@
         </div>
 
         <div class="dict-upload-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+            <div style="font-size:14px; font-weight:800; color:var(--text-main);">로그인 창 '메이드보카(madevoca.com)' 브랜딩</div>
+            <span id="googleBrandAuthBadge" style="font-size:11px; font-weight:700; background:#FEF3C7; color:#B45309; padding:3px 8px; border-radius:99px; white-space:nowrap;">확인 중...</span>
+          </div>
+          <p style="font-size:11px; color:var(--text-sub); margin:0 0 8px 0; line-height:1.5;">
+            구글 클라우드 콘솔의 <strong>승인된 리디렉션 URI</strong>에 아래 주소 3개를 추가한 뒤, <strong>웹 클라이언트 ID</strong>(<code>...apps.googleusercontent.com</code>)를 저장하면 구글 로그인 창에서 <code>supabase.co</code> 대신 <strong>메이드보카 (madevoca.com)</strong>가 직접 표시됩니다.
+          </p>
+          <div style="background:var(--bg-app); border-radius:10px; padding:8px 10px; margin-bottom:8px; font-size:11px; color:var(--text-main); display:flex; flex-direction:column; gap:5px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <code style="font-weight:700; color:var(--primary-dark);">https://madevoca.com/</code>
+              <button type="button" onclick="copyAdminText('https://madevoca.com/')" style="border:none; background:var(--primary-soft); color:var(--primary-dark); font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:6px; cursor:pointer;">복사</button>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <code style="font-weight:700; color:var(--primary-dark);">https://www.madevoca.com/</code>
+              <button type="button" onclick="copyAdminText('https://www.madevoca.com/')" style="border:none; background:var(--primary-soft); color:var(--primary-dark); font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:6px; cursor:pointer;">복사</button>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <code style="font-weight:700; color:var(--primary-dark);">https://madevoca.com/delete-account.html</code>
+              <button type="button" onclick="copyAdminText('https://madevoca.com/delete-account.html')" style="border:none; background:var(--primary-soft); color:var(--primary-dark); font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:6px; cursor:pointer;">복사</button>
+            </div>
+          </div>
+          <input type="text" id="inpAdminGoogleClientId" class="input-field" style="background:var(--bg-app); font-size:12.5px; margin-bottom:8px;" placeholder="예: 1234567890-abcdefg.apps.googleusercontent.com">
+          <div style="display:flex; gap:6px;">
+            <button type="button" id="btnSaveGoogleClientId" class="action-btn btn-primary" style="flex:1; padding:9.5px; font-size:12.5px;" onclick="saveAdminGoogleBrandClientId()">
+              클라이언트 ID 저장하기
+            </button>
+            <button type="button" class="action-btn" style="width:auto; padding:9.5px 12px; font-size:12px; background:var(--surface-muted); color:var(--text-sub);" onclick="clearAdminGoogleBrandClientId()">
+              초기화
+            </button>
+          </div>
+        </div>
+
+        <div class="dict-upload-box">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
             <div style="font-size:14px; font-weight:800; color:var(--text-main);">표준국어대사전 엑셀(.xls) 일괄 등록</div>
             <span id="dictCountBadge" style="font-size:11px; font-weight:700; background:var(--primary-soft); color:var(--primary); padding:3px 8px; border-radius:99px;">DB 확인 중...</span>
@@ -1669,12 +1714,15 @@
     </div>
   </div>
 
-  <!-- 최초 1회 회원가입 프로필 및 약관 동의 모달 (학교·학번 제거 & 이름 1회 변경 필수 안내) -->
+  <!-- 최초 1회 회원가입 프로필 및 약관 동의 모달 (메이드보카 브랜드 헤더 & 이름 1회 변경 필수 안내) -->
   <div class="modal-overlay" id="firstProfileModal">
     <div class="bottom-sheet">
-      <h3 style="margin:0 0 4px 0; font-size:18px; font-weight:800;">시작 프로필 설정</h3>
+      <div style="display:inline-flex; align-items:center; gap:6px; background:var(--primary-soft); color:var(--primary-dark); font-size:11px; font-weight:800; padding:3.5px 10px; border-radius:99px; margin-bottom:8px;">
+        <span>메이드보카 · MADEVOCA</span>
+      </div>
+      <h3 style="margin:0 0 4px 0; font-size:18.5px; font-weight:800;">메이드보카에 오신 걸 환영해요!</h3>
       <p style="font-size:12.5px; color:var(--text-sub); margin:0 0 14px 0;">
-        주간 리그와 단어장에 표시될 이름을 설정해 주세요.
+        메이드보카에서 사용할 이름을 설정하고 회원가입을 완료해 주세요.
       </p>
 
       <label for="regStudentName" style="font-size:12.5px; font-weight:800; color:var(--text-main); display:block; margin-bottom:6px;">이름 (닉네임)</label>
@@ -1748,11 +1796,18 @@
     // =========================================================================
     // 1. 보안 설정 및 전역 상태 (프론트엔드 API 키 완전 제거 · 서버 프록시 연동)
     // =========================================================================
+    const OFFICIAL_WEB_ORIGIN = 'https://madevoca.com';
     const SUPABASE_URL = 'https://reerlnjgvhxikcoewpsh.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_twGcUbujfgWFtajD5uDigg_80mLxmvQ';
     const GEMINI_PROXY_URL = `${SUPABASE_URL}/functions/v1/gemini-proxy`;
     const NAVER_AUTH_URL = `${SUPABASE_URL}/functions/v1/naver-auth`;
     const ADMIN_EMAIL = 'joyongayo@gmail.com'.trim().toLowerCase();
+    // 구글 로그인 화면에 supabase.co 대신 '메이드보카 (madevoca.com)'를 직접 띄우는 웹 클라이언트 ID (관리자 모드에서도 노코드로 저장 가능)
+    const DEFAULT_GOOGLE_WEB_CLIENT_ID = '';
+    let dynamicGoogleWebClientId = '';
+    try {
+      dynamicGoogleWebClientId = localStorage.getItem('madevoca_google_cid_v58') || '';
+    } catch (e) {}
     const ICON_COLOR = '#3B82A6';
 
     // [플레이스토어 앱 전용 Google AdMob 전면 참여형(보상형 · 최고 단가) 광고 단위 2종 설정]
@@ -2226,7 +2281,7 @@
       video.onerror = function() {
         if (!video.dataset.triedRemote) {
           video.dataset.triedRemote = '1';
-          video.src = 'https://jalsaljayo.github.io/opening.mp4';
+          video.src = `${OFFICIAL_WEB_ORIGIN}/opening.mp4`;
           video.play().catch(function() { finishOpeningVideo(); });
           return;
         }
@@ -3107,18 +3162,27 @@
       try { initPoemCanvasDragEvents(); } catch (e) {}
       try { initNativeAppBridge(); } catch (e) {}
 
-      // 소셜 로그인 콜백 에러 또는 직접 전달된 해시 토큰 선처리
+      // 로그인 브랜딩용 공개 Google 클라이언트 ID 백그라운드 동기화
+      loadPublicBrandAuthConfig();
+
+      // 소셜 로그인 콜백 에러 또는 직접 전달된 해시 토큰(Google Direct ID Token 포함) 선처리
       const rawHash = window.location.hash ? window.location.hash.substring(1) : '';
       const hashParams = new URLSearchParams(rawHash);
       const queryParams = new URLSearchParams(window.location.search || '');
-      const callbackAuthErr = hashParams.get('auth_error') || queryParams.get('auth_error') || queryParams.get('error_description');
+      const callbackAuthErr = hashParams.get('auth_error') || queryParams.get('auth_error') || hashParams.get('error_description') || queryParams.get('error_description');
       if (callbackAuthErr) {
         try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
-        setTimeout(() => alert(callbackAuthErr), 80);
+        setTimeout(() => alert(decodeURIComponent(callbackAuthErr)), 80);
       }
 
+      const hashIdToken = hashParams.get('id_token');
       const hashAccessToken = hashParams.get('access_token');
       const hashRefreshToken = hashParams.get('refresh_token');
+      if (hashIdToken) {
+        window.__mvOidcExchanging = true;
+        const gTxt = document.getElementById('googleBtnText');
+        if (gTxt) gTxt.innerText = '메이드보카 로그인 연결 중...';
+      }
 
       sb.auth.onAuthStateChange((event, session) => {
         if (session && session.access_token) {
@@ -3135,7 +3199,46 @@
 
       try {
         let activeSession = null;
-        if (hashAccessToken && hashRefreshToken) {
+        if (hashIdToken) {
+          let savedNonce = '';
+          try {
+            savedNonce = sessionStorage.getItem('mv_google_oidc_nonce') || '';
+            if (!savedNonce) {
+              const rawBk = localStorage.getItem('mv_google_oidc_backup');
+              if (rawBk) {
+                const bk = JSON.parse(rawBk);
+                if (bk && bk.nonce && (Date.now() - Number(bk.ts || 0) < 900000)) {
+                  savedNonce = bk.nonce;
+                }
+              }
+            }
+            sessionStorage.removeItem('mv_google_oidc_nonce');
+            sessionStorage.removeItem('mv_google_oidc_state');
+            localStorage.removeItem('mv_google_oidc_backup');
+          } catch (eN) {}
+
+          try { window.history.replaceState({}, document.title, window.location.pathname); } catch (eH) {}
+
+          try {
+            const { data: idRes, error: idErr } = await sb.auth.signInWithIdToken({
+              provider: 'google',
+              token: hashIdToken,
+              nonce: savedNonce || undefined
+            });
+            if (idErr) throw idErr;
+            if (idRes && idRes.session) activeSession = idRes.session;
+          } catch (oidcErr) {
+            console.warn('[MadeVoca] Direct Google ID Token 교환 실패 -> 기본 OAuth 폴백 안내:', oidcErr);
+            const gTxt = document.getElementById('googleBtnText');
+            if (gTxt) gTxt.innerText = 'Google로 시작하기';
+            showToast('Google 인증 설정을 확인 중입니다. 다시 한 번 눌러주세요.');
+            sessionStorage.setItem('mv_force_oauth_fallback_once', '1');
+          } finally {
+            window.__mvOidcExchanging = false;
+            const gTxt = document.getElementById('googleBtnText');
+            if (gTxt && !activeSession) gTxt.innerText = 'Google로 시작하기';
+          }
+        } else if (hashAccessToken && hashRefreshToken) {
           const { data: setRes } = await sb.auth.setSession({
             access_token: hashAccessToken,
             refresh_token: hashRefreshToken
@@ -3313,6 +3416,124 @@
     // =========================================================================
     // 2. 보안 로그인 & 회원가입 & 회원 탈퇴 (닉네임 관리자 사칭 완전 차단)
     // =========================================================================
+    function getNormalizedWebRedirectUri() {
+      const cleanPath = (window.location.pathname || '/').replace(/\/index\.html$/i, '/');
+      return window.location.origin + cleanPath;
+    }
+
+    function getEffectiveGoogleWebClientId() {
+      return String(dynamicGoogleWebClientId || DEFAULT_GOOGLE_WEB_CLIENT_ID || '').trim();
+    }
+
+    async function loadPublicBrandAuthConfig() {
+      try {
+        const { data, error } = await sb.from('std_dict').select('definition').eq('word', '__mv_google_cid').maybeSingle();
+        if (!error) {
+          const val = (data && data.definition) ? String(data.definition).trim() : '';
+          dynamicGoogleWebClientId = val;
+          try {
+            if (val) localStorage.setItem('madevoca_google_cid_v58', val);
+            else localStorage.removeItem('madevoca_google_cid_v58');
+          } catch (e) {}
+          syncAdminGoogleBrandUI();
+        }
+      } catch (e) {}
+    }
+
+    function syncAdminGoogleBrandUI() {
+      const badge = document.getElementById('googleBrandAuthBadge');
+      const inp = document.getElementById('inpAdminGoogleClientId');
+      const cid = getEffectiveGoogleWebClientId();
+      const isValid = Boolean(cid && /\.apps\.googleusercontent\.com$/i.test(cid));
+      if (inp && document.activeElement !== inp) {
+        inp.value = cid;
+      }
+      if (badge) {
+        if (isValid) {
+          badge.style.background = '#ECFDF5';
+          badge.style.color = '#059669';
+          badge.innerText = '메이드보카 직접 브랜딩 활성 ✓';
+        } else {
+          badge.style.background = '#FEF3C7';
+          badge.style.color = '#B45309';
+          badge.innerText = '기본 연동 중 (ID 미등록)';
+        }
+      }
+    }
+
+    async function copyAdminText(txt) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(txt);
+          showToast(`복사 완료: ${txt}`);
+          return;
+        }
+      } catch (e) {}
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.cssText = 'position:fixed;left:-9999px;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(`복사 완료: ${txt}`);
+    }
+
+    async function saveAdminGoogleBrandClientId() {
+      if (!myUser || !myUser.isAdmin) return;
+      const inp = document.getElementById('inpAdminGoogleClientId');
+      const raw = (inp ? inp.value : '').trim();
+      if (!raw || !/\.apps\.googleusercontent\.com$/i.test(raw)) {
+        showToast('올바른 Google 웹 클라이언트 ID(...apps.googleusercontent.com)를 입력해 주세요.');
+        if (inp) inp.focus();
+        return;
+      }
+      const btn = document.getElementById('btnSaveGoogleClientId');
+      if (btn) { btn.disabled = true; btn.innerText = '저장 중...'; }
+      try {
+        const { error } = await sb.from('std_dict').upsert({
+          word: '__mv_google_cid',
+          definition: raw,
+          synonyms: '없음',
+          antonyms: '없음',
+          updated_at: getNowKST().full
+        });
+        if (error) throw error;
+        dynamicGoogleWebClientId = raw;
+        try { localStorage.setItem('madevoca_google_cid_v58', raw); } catch (e) {}
+        syncAdminGoogleBrandUI();
+        showToast('저장 완료! 이제 madevoca.com 구글 로그인 창에 메이드보카가 직접 표시됩니다.');
+      } catch (err) {
+        alert('저장 중 오류가 발생했습니다: ' + (err.message || err));
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerText = '클라이언트 ID 저장하기'; }
+      }
+    }
+
+    async function clearAdminGoogleBrandClientId() {
+      if (!myUser || !myUser.isAdmin) return;
+      try {
+        await sb.from('std_dict').delete().eq('word', '__mv_google_cid');
+      } catch (e) {}
+      dynamicGoogleWebClientId = '';
+      try { localStorage.removeItem('madevoca_google_cid_v58'); } catch (e) {}
+      const inp = document.getElementById('inpAdminGoogleClientId');
+      if (inp) inp.value = '';
+      syncAdminGoogleBrandUI();
+      showToast('기본 수파베이스 중계 로그인 모드로 초기화되었습니다.');
+    }
+
+    function generateCryptoHex(byteLen = 16) {
+      const arr = new Uint8Array(byteLen);
+      crypto.getRandomValues(arr);
+      return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function computeSha256Hex(rawStr) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawStr));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
     async function signInWithRealOAuth(provider) {
       if (isNativeCapacitorApp()) {
         const { data, error } = await sb.auth.signInWithOAuth({
@@ -3337,7 +3558,51 @@
         return;
       }
 
-      const redirectUrl = window.location.origin + window.location.pathname;
+      const redirectUrl = getNormalizedWebRedirectUri();
+
+      // [v58 브랜드 직접 로그인] madevoca.com 도메인 + Google Web Client ID 설정 시 supabase.co 중계를 거치지 않고
+      // 구글 공식 OIDC로 직접 인증해 동의 화면에 '메이드보카 (madevoca.com)'만 깔끔하게 표시합니다.
+      const googleCid = getEffectiveGoogleWebClientId();
+      const forceFallbackOnce = sessionStorage.getItem('mv_force_oauth_fallback_once') === '1';
+      if (forceFallbackOnce) sessionStorage.removeItem('mv_force_oauth_fallback_once');
+
+      const isCustomBrandHost = location.protocol === 'https:' && (location.hostname === 'madevoca.com' || location.hostname === 'www.madevoca.com');
+      if (
+        provider === 'google' &&
+        !forceFallbackOnce &&
+        isCustomBrandHost &&
+        googleCid &&
+        /\.apps\.googleusercontent\.com$/i.test(googleCid) &&
+        window.crypto &&
+        window.crypto.subtle
+      ) {
+        try {
+          const rawNonce = generateCryptoHex(16);
+          const hashedNonce = await computeSha256Hex(rawNonce);
+          const stateToken = 'mvg_' + generateCryptoHex(10);
+          try {
+            sessionStorage.setItem('mv_google_oidc_nonce', rawNonce);
+            sessionStorage.setItem('mv_google_oidc_state', stateToken);
+            localStorage.setItem('mv_google_oidc_backup', JSON.stringify({ nonce: rawNonce, state: stateToken, ts: Date.now() }));
+          } catch (eSt) {}
+
+          const directGoogleUrl =
+            'https://accounts.google.com/o/oauth2/v2/auth' +
+            `?client_id=${encodeURIComponent(googleCid)}` +
+            `&redirect_uri=${encodeURIComponent(redirectUrl)}` +
+            `&response_type=id_token` +
+            `&scope=${encodeURIComponent('openid email profile')}` +
+            `&nonce=${encodeURIComponent(hashedNonce)}` +
+            `&state=${encodeURIComponent(stateToken)}` +
+            `&prompt=select_account`;
+
+          window.location.href = directGoogleUrl;
+          return;
+        } catch (directErr) {
+          console.warn('[MadeVoca] 직접 OIDC 준비 실패 -> 기본 OAuth 사용:', directErr);
+        }
+      }
+
       const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: redirectUrl } });
       if (error) {
         alert(`Google 로그인 연동 중 오류가 발생했습니다: ${error.message}`);
@@ -3352,7 +3617,7 @@
 
       const returnTo = isNativeCapacitorApp()
         ? APP_OAUTH_REDIRECT_URI
-        : (window.location.origin + window.location.pathname);
+        : getNormalizedWebRedirectUri();
 
       try {
         const res = await fetch(NAVER_AUTH_URL, {
@@ -3430,7 +3695,10 @@
       try {
         const { data, error } = await sb.auth.signUp({
           email, password: pw,
-          options: { data: { full_name: name, name_change_count: 0, consent_at: getNowKST().full } }
+          options: {
+            emailRedirectTo: (location.protocol === 'https:' && !location.hostname.endsWith('github.io')) ? getNormalizedWebRedirectUri() : `${OFFICIAL_WEB_ORIGIN}/`,
+            data: { full_name: name, name_change_count: 0, consent_at: getNowKST().full }
+          }
         });
         if (error) throw error;
         if (btn) { btn.disabled = false; btn.innerText = '시작하기'; }
@@ -8168,6 +8436,8 @@
         showToast('교사용 관리자 권한이 없습니다.');
         return;
       }
+      syncAdminGoogleBrandUI();
+      loadPublicBrandAuthConfig();
       loadAdminData();
       refreshStdDictCount();
       showScreen('screen-admin');
@@ -8389,15 +8659,15 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261210_set55"></script>
-  <script src="./avatar-25d-studio.js?v=20261210_set55"></script>
-  <script src="./avatar-gacha.js?v=20261210_set55"></script>
-  <script src="./league.js?v=20261210_set55"></script>
-  <script src="./ui-minimal.js?v=20261210_set55"></script>
-  <script src="./avatar-ui.js?v=20261210_set55"></script>
-  <script src="./achievements.js?v=20261210_set55"></script>
-  <script src="./friends.js?v=20261210_set55"></script>
-  <script src="./tutorial.js?v=20261210_set55"></script>
+  <script src="./avatar-parts.js?v=20261210_set56"></script>
+  <script src="./avatar-25d-studio.js?v=20261210_set56"></script>
+  <script src="./avatar-gacha.js?v=20261210_set56"></script>
+  <script src="./league.js?v=20261210_set56"></script>
+  <script src="./ui-minimal.js?v=20261210_set56"></script>
+  <script src="./avatar-ui.js?v=20261210_set56"></script>
+  <script src="./achievements.js?v=20261210_set56"></script>
+  <script src="./friends.js?v=20261210_set56"></script>
+  <script src="./tutorial.js?v=20261210_set56"></script>
 
   <script>
     // =========================================================================
@@ -8571,6 +8841,7 @@
           // 세션 검증 폴백: 실제 세션이 있으면 DB·그룹 동기화, 세션이 없으면 부트 잠금 해제 후 로그인 화면 표시
           [250, 1200].forEach((ms) => {
             setTimeout(async () => {
+              if (window.__mvOidcExchanging) return;
               try {
                 const { data } = await sb.auth.getSession();
                 if (data && data.session && data.session.user) {
@@ -9774,6 +10045,6 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261210_set55"></script>
+  <script src="./xp-sync-v38.js?v=20261210_set56"></script>
 </body>
 </html>

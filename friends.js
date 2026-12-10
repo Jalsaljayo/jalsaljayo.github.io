@@ -176,9 +176,9 @@
     if (!myCode) return;
     if (typeof window.triggerHaptic === 'function') window.triggerHaptic(12);
 
-    const baseOrigin = (location.protocol === 'http:' || location.protocol === 'https:') && location.hostname !== 'localhost'
+    const baseOrigin = (location.protocol === 'http:' || location.protocol === 'https:') && location.hostname !== 'localhost' && !location.hostname.endsWith('github.io')
       ? (location.origin + location.pathname)
-      : 'https://jalsaljayo.github.io/';
+      : 'https://madevoca.com/';
     const cleanBase = baseOrigin.replace(/index\.html$/i, '');
     const shareUrl = `${cleanBase}?ref=${encodeURIComponent(myCode.slice(1))}`;
     const shareText = `[메이드보카] 회원가입할 때 내 고유 아이디 ${myCode} 를 입력하면 우리 둘 다 캐릭터 소환권 +10장을 바로 받아요!`;

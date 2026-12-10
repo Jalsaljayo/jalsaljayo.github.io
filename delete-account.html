@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>계정 및 데이터 영구 삭제 - 메이드보카 (MadeVoca)</title>
+  <link rel="canonical" href="https://madevoca.com/delete-account.html">
+  <meta property="og:site_name" content="메이드보카">
+  <meta property="og:title" content="계정 및 데이터 영구 삭제 - 메이드보카">
+  <meta property="og:url" content="https://madevoca.com/delete-account.html">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
@@ -83,16 +87,68 @@
       box.innerText = msg;
     }
 
+    const DEFAULT_GOOGLE_WEB_CLIENT_ID = '';
+    let dynamicGoogleClientId = '';
+
+    async function loadBrandGoogleClientId() {
+      try {
+        const cached = localStorage.getItem('madevoca_google_cid_v58') || '';
+        if (cached) dynamicGoogleClientId = cached;
+        const { data } = await sb.from('std_dict').select('definition').eq('word', '__mv_google_cid').maybeSingle();
+        const dbVal = (data && data.definition) ? String(data.definition).trim() : '';
+        dynamicGoogleClientId = dbVal;
+        if (dbVal) localStorage.setItem('madevoca_google_cid_v58', dbVal);
+        else localStorage.removeItem('madevoca_google_cid_v58');
+      } catch (e) {}
+    }
+
+    function makeRandomHex(byteLen) {
+      const arr = new Uint8Array(byteLen || 16);
+      crypto.getRandomValues(arr);
+      return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function sha256HexString(str) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
     async function handleOAuthReturnTokens() {
+      await loadBrandGoogleClientId();
       const rawHash = window.location.hash ? window.location.hash.substring(1) : '';
       const hashParams = new URLSearchParams(rawHash);
       const queryParams = new URLSearchParams(window.location.search || '');
-      const authErr = hashParams.get('auth_error') || queryParams.get('auth_error') || queryParams.get('error_description');
+      const authErr = hashParams.get('auth_error') || queryParams.get('auth_error') || hashParams.get('error_description') || queryParams.get('error_description');
       if (authErr) {
         try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
         showMsg('소셜 인증 실패: ' + decodeURIComponent(authErr), true);
         return;
       }
+
+      const hashIdToken = hashParams.get('id_token');
+      if (hashIdToken) {
+        let savedNonce = '';
+        try {
+          savedNonce = sessionStorage.getItem('mv_del_oidc_nonce') || localStorage.getItem('mv_del_oidc_nonce') || '';
+          sessionStorage.removeItem('mv_del_oidc_nonce');
+          localStorage.removeItem('mv_del_oidc_nonce');
+        } catch (e) {}
+        try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
+        try {
+          const { error: idErr } = await sb.auth.signInWithIdToken({
+            provider: 'google',
+            token: hashIdToken,
+            nonce: savedNonce || undefined
+          });
+          if (idErr) throw idErr;
+          showMsg('본인 확인이 완료되었습니다. 아래 빨간색 버튼을 누르면 즉시 영구 삭제됩니다.', false);
+          return;
+        } catch (err) {
+          showMsg('Google 인증 확인 실패: ' + (err.message || err), true);
+          return;
+        }
+      }
+
       const accessToken = hashParams.get('access_token');
       const refreshToken = hashParams.get('refresh_token');
       if (accessToken && refreshToken) {
@@ -125,6 +181,27 @@
 
     async function signInGoogleForDelete() {
       const redirectTo = window.location.origin + window.location.pathname;
+      const cid = (dynamicGoogleClientId || DEFAULT_GOOGLE_WEB_CLIENT_ID || '').trim();
+      const isCustomDomain = location.protocol === 'https:' && (location.hostname === 'madevoca.com' || location.hostname === 'www.madevoca.com');
+      if (cid && /\.apps\.googleusercontent\.com$/i.test(cid) && isCustomDomain && window.crypto && window.crypto.subtle) {
+        try {
+          const rawNonce = makeRandomHex(16);
+          const hashedNonce = await sha256HexString(rawNonce);
+          try {
+            sessionStorage.setItem('mv_del_oidc_nonce', rawNonce);
+            localStorage.setItem('mv_del_oidc_nonce', rawNonce);
+          } catch (e) {}
+          const authUrl = 'https://accounts.google.com/o/oauth2/v2/auth'
+            + '?client_id=' + encodeURIComponent(cid)
+            + '&redirect_uri=' + encodeURIComponent(redirectTo)
+            + '&response_type=id_token'
+            + '&scope=' + encodeURIComponent('openid email profile')
+            + '&nonce=' + encodeURIComponent(hashedNonce)
+            + '&prompt=select_account';
+          window.location.href = authUrl;
+          return;
+        } catch (e) {}
+      }
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
       if (error) showMsg('Google 인증 실패: ' + error.message, true);
     }
