@@ -207,54 +207,13 @@
           <span>·</span>
           <button type="button" onclick="openLegalModal('PRIVACY')">개인정보처리방침</button>
         </div>
-        <div>국립국어원 『표준국어대사전』(공공누리 제1유형) 활용 · AI 분석 결과는 오차가 있을 수 있습니다.</div>
+        <div>국립국어원 『표준국어대사전』(공공누리 제1유형) 활용 · 문맥 뜻·고전시가 풀이·피드백은 생성형 AI(Gemini) 자동 생성 결과로 오차가 있을 수 있습니다.</div>
       `;
 
-      const passCard = document.createElement('div');
-      passCard.id = 'mvAnnualPassProfileCard';
-      passCard.className = 'mv-annual-pass-card';
-      passCard.onclick = function () {
-        if (typeof window.openAnnualPassModal === 'function') window.openAnnualPassModal();
-      };
-
-      profPane.appendChild(passCard);
       profPane.appendChild(settingsGroup);
       profPane.appendChild(legalFooter);
-      renderAnnualPassProfileCard();
     }
   }
-
-  function renderAnnualPassProfileCard() {
-    const card = document.getElementById('mvAnnualPassProfileCard');
-    if (!card) return;
-    const subApi = window.MadeVocaSubscription;
-    const isSub = Boolean(subApi && typeof subApi.isActive === 'function' && subApi.isActive());
-    const isPreview = Boolean(subApi && typeof subApi.isAdminPreview === 'function' && subApi.isAdminPreview());
-    const exp = (subApi && typeof subApi.getExpiryDate === 'function') ? subApi.getExpiryDate() : '';
-    const remDays = (subApi && typeof subApi.getRemainingDays === 'function') ? subApi.getRemainingDays() : 0;
-
-    card.classList.toggle('is-active', isSub);
-    if (isSub) {
-      card.innerHTML = `
-        <div class="mv-apc-left">
-          <div class="mv-apc-badge active">${isPreview ? '👑 관리자 미리보기 ON' : '👑 ANNUAL PASS 이용 중'}</div>
-          <div class="mv-apc-title">모든 광고 제거 혜택 적용 중</div>
-          <div class="mv-apc-sub">${exp ? `${exp.replace(/-/g, '.')}까지 (${remDays}일 남음)` : '고전시가 · 유의어 · 퀴즈 무광고'}</div>
-        </div>
-        <span class="mv-apc-action">관리 ›</span>
-      `;
-    } else {
-      card.innerHTML = `
-        <div class="mv-apc-left">
-          <div class="mv-apc-badge">AD-FREE · 1년 구독권</div>
-          <div class="mv-apc-title">메이드보카 연간 패스</div>
-          <div class="mv-apc-sub">고전시가 · 유의어 · 퀴즈의 모든 광고 없이 학습하기</div>
-        </div>
-        <span class="mv-apc-action">혜택 보기 ›</span>
-      `;
-    }
-  }
-  window.renderAnnualPassProfileCard = renderAnnualPassProfileCard;
 
   function simplifyCommonModals() {
     const saveEditBtn = document.getElementById('btnSaveWordEdit');
@@ -359,14 +318,8 @@
       const origQuota = window.updateStep3QuotaUI;
       const wrappedQuota = function () {
         const r = origQuota.apply(this, arguments);
-        const isSub = (typeof window.isAdFreeSubscriber === 'function' && window.isAdFreeSubscriber());
         const lbl = document.getElementById('synFreeRemainLabel');
         const sub = document.getElementById('synQuotaSubLabel');
-        if (isSub) {
-          if (lbl) lbl.innerText = '👑 연간 패스 · 무광고 이용 중';
-          if (sub) sub.innerText = '광고 제거 적용';
-          return r;
-        }
         if (lbl && typeof window.getSynAntRemainingCount === 'function') {
           lbl.innerText = `오늘 남은 횟수 ${window.getSynAntRemainingCount()}회`;
         }
@@ -574,7 +527,7 @@
         headWrap.className = 'mv-sum-head';
         headWrap.style.marginBottom = '6px';
         headWrap.innerHTML = `
-          <span class="dict-badge" style="margin-bottom:0;">원문 · 현대어 풀이</span>
+          <span class="dict-badge" style="margin-bottom:0;">원문 · AI 현대어 풀이</span>
           <button type="button" class="mv-mini-action-btn" title="AI 오류 신고" onclick="openAiReportModal('POEM')">ⓘ</button>
         `;
         resCard.replaceChild(headWrap, badge);
@@ -1039,12 +992,7 @@
           const lTitle = document.getElementById('limitTitle');
           const lDesc = document.getElementById('limitDesc');
           const adBtn = document.getElementById('btnWatchAdUnlock');
-          const isSub = (typeof window.isAdFreeSubscriber === 'function' && window.isAdFreeSubscriber());
-          if (adsLeft > 0 && isSub) {
-            if (lTitle) lTitle.innerText = '오늘 기본 문제를 다 풀었어요';
-            if (lDesc) lDesc.innerHTML = `연간 패스 혜택으로 <strong>광고 없이 +5문제</strong>를 바로 엽니다 (${adsLeft}/3회 남음)`;
-            if (adBtn) adBtn.innerText = '👑 광고 없이 +5문제 바로 열기';
-          } else if (adsLeft > 0) {
+          if (adsLeft > 0) {
             if (lTitle) lTitle.innerText = '오늘 기본 문제를 다 풀었어요';
             if (lDesc) lDesc.innerHTML = `광고 시청 시 <strong>+5문제</strong> 충전 (${adsLeft}/3회 남음)`;
             if (adBtn) adBtn.innerText = '광고 보고 +5문제 충전';

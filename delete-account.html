@@ -8,7 +8,7 @@
   <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
   <style>
-    :root { --bg: #FAF9F6; --surface: #FFFFFF; --primary: #3B82A6; --danger: #B91C1C; --text: #1E293B; --sub: #64748B; --border: #E6E4DD; }
+    :root { --bg: #FAF9F6; --surface: #FFFFFF; --primary: #3B82A6; --danger: #B91C1C; --naver: #03C75A; --text: #1E293B; --sub: #64748B; --border: #E6E4DD; }
     * { box-sizing: border-box; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.65; padding: 28px 16px 60px; }
     .wrap { max-width: 560px; margin: 0 auto; }
@@ -21,6 +21,7 @@
     .btn { width: 100%; padding: 13px; border-radius: 11px; border: none; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 4px; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-outline { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+    .btn-naver { background: var(--naver); color: #fff; }
     .status { margin-top: 12px; padding: 11px 13px; border-radius: 10px; font-size: 13px; display: none; }
   </style>
 </head>
@@ -43,16 +44,18 @@
     <div class="card">
       <h2>방법 2. 현재 웹페이지에서 직접 로그인 후 즉시 탈퇴하기</h2>
       <div id="loggedOutBox">
-        <p style="color:var(--sub); margin-top:0;">이메일 계정으로 로그인하거나 Google 계정으로 인증한 뒤 아래 삭제 버튼을 눌러주세요.</p>
+        <p style="color:var(--sub); margin-top:0;">가입하신 방식(이메일 · Google · 네이버)으로 본인 확인 로그인을 완료한 뒤 삭제 버튼을 눌러주세요.</p>
         <input type="email" id="delEmail" class="inp" placeholder="가입한 이메일 주소 입력">
         <input type="password" id="delPw" class="inp" placeholder="비밀번호 입력">
         <button type="button" class="btn btn-outline" onclick="signInEmailForDelete()">이메일로 본인 확인 로그인</button>
         <button type="button" class="btn btn-outline" style="margin-top:8px;" onclick="signInGoogleForDelete()">Google 계정으로 본인 확인 로그인</button>
+        <button type="button" id="btnNaverDeleteLogin" class="btn btn-naver" style="margin-top:8px;" onclick="signInNaverForDelete()">네이버 계정으로 본인 확인 로그인</button>
       </div>
 
       <div id="loggedInBox" style="display:none;">
-        <p>현재 확인된 계정: <strong id="curEmailLabel" style="color:var(--primary);"></strong></p>
+        <p>현재 본인 확인된 계정: <strong id="curEmailLabel" style="color:var(--primary);"></strong></p>
         <button type="button" id="btnExecDelete" class="btn btn-danger" onclick="executePermanentDelete()">내 계정 및 모든 단어 데이터 영구 삭제하기</button>
+        <button type="button" class="btn btn-outline" style="margin-top:8px;" onclick="signOutFromDeletePage()">다른 계정으로 전환 (로그아웃)</button>
       </div>
 
       <div id="statusBox" class="status"></div>
@@ -66,10 +69,10 @@
   </div>
 
   <script>
-    const sb = window.supabase.createClient(
-      'https://reerlnjgvhxikcoewpsh.supabase.co',
-      'sb_publishable_twGcUbujfgWFtajD5uDigg_80mLxmvQ'
-    );
+    const SUPABASE_URL = 'https://reerlnjgvhxikcoewpsh.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_twGcUbujfgWFtajD5uDigg_80mLxmvQ';
+    const NAVER_AUTH_URL = SUPABASE_URL + '/functions/v1/naver-auth';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     function showMsg(msg, isError) {
       const box = document.getElementById('statusBox');
@@ -80,7 +83,29 @@
       box.innerText = msg;
     }
 
+    async function handleOAuthReturnTokens() {
+      const rawHash = window.location.hash ? window.location.hash.substring(1) : '';
+      const hashParams = new URLSearchParams(rawHash);
+      const queryParams = new URLSearchParams(window.location.search || '');
+      const authErr = hashParams.get('auth_error') || queryParams.get('auth_error') || queryParams.get('error_description');
+      if (authErr) {
+        try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
+        showMsg('소셜 인증 실패: ' + decodeURIComponent(authErr), true);
+        return;
+      }
+      const accessToken = hashParams.get('access_token');
+      const refreshToken = hashParams.get('refresh_token');
+      if (accessToken && refreshToken) {
+        try {
+          await sb.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+          window.history.replaceState({}, document.title, window.location.pathname);
+          showMsg('본인 확인이 완료되었습니다. 아래 빨간색 버튼을 누르면 즉시 영구 삭제됩니다.', false);
+        } catch (e) {}
+      }
+    }
+
     async function refreshSessionUI() {
+      await handleOAuthReturnTokens();
       const { data: { session } } = await sb.auth.getSession();
       const user = session && session.user;
       document.getElementById('loggedOutBox').style.display = user ? 'none' : 'block';
@@ -104,6 +129,37 @@
       if (error) showMsg('Google 인증 실패: ' + error.message, true);
     }
 
+    async function signInNaverForDelete() {
+      const btn = document.getElementById('btnNaverDeleteLogin');
+      if (btn) { btn.disabled = true; btn.innerText = '네이버 연결 중...'; }
+      try {
+        const returnTo = window.location.origin + window.location.pathname;
+        const res = await fetch(NAVER_AUTH_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'init', returnTo })
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok || !data.authUrl) {
+          showMsg((data && data.error) ? data.error : '네이버 인증 연결에 실패했습니다.', true);
+          return;
+        }
+        window.location.href = data.authUrl;
+      } catch (err) {
+        showMsg('네이버 로그인 서버에 연결할 수 없습니다.', true);
+      } finally {
+        setTimeout(() => {
+          if (btn) { btn.disabled = false; btn.innerText = '네이버 계정으로 본인 확인 로그인'; }
+        }, 1200);
+      }
+    }
+
+    async function signOutFromDeletePage() {
+      await sb.auth.signOut();
+      await refreshSessionUI();
+      showMsg('로그아웃되었습니다.', false);
+    }
+
     async function executePermanentDelete() {
       if (!confirm('정말로 메이드보카 계정과 모든 학습 데이터를 영구 삭제하시겠습니까? 삭제 후에는 복구할 수 없습니다.')) return;
       const btn = document.getElementById('btnExecDelete');
@@ -111,6 +167,7 @@
       try {
         const { error } = await sb.rpc('delete_my_account');
         if (error) throw error;
+        try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
         await sb.auth.signOut();
         await refreshSessionUI();
         showMsg('계정 및 모든 개인정보·단어장 데이터가 영구 파기되었습니다.', false);
