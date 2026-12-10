@@ -444,9 +444,6 @@
               <strong>수평 · 초점 맞춰 촬영</strong>
               <span style="font-size:12px; color:var(--text-sub);">작은 옛한글·어미까지 인식</span>
             </div>
-            <div style="background:var(--primary-soft); color:var(--primary-dark); padding:10px 13px; border-radius:13px; font-size:12px; font-weight:700; line-height:1.45; text-align:center;">
-              (개발자의 말: 그런데 고전시가 말고도 읽을 수 있는 모든 언어라면 다 됩니다!)
-            </div>
           </div>
           <button type="button" class="action-btn btn-primary" onclick="document.getElementById('mvPoemTipModal').classList.remove('open')">확인</button>
         </div>
@@ -481,12 +478,103 @@
       const heroHeader = document.createElement('div');
       const poemSvg = (typeof window.getLineIcon === 'function') ? window.getLineIcon('poem', 22) : '';
       heroHeader.innerHTML = `
-        <div class="mv-poem-hero-icon">${poemSvg}</div>
+        <div class="mv-poem-easter-anchor">
+          <div class="mv-poem-hero-icon mv-easter-trigger" id="mvPoemEasterIcon" role="button" tabindex="0" aria-label="고전시가 아이콘">${poemSvg}</div>
+          <div class="mv-poem-easter-bubble" id="mvPoemEasterBubble" role="status" aria-live="polite">
+            <span class="mv-peb-arrow" aria-hidden="true"></span>
+            <div class="mv-peb-body">
+              <span class="mv-peb-tag">개발자의 말</span>
+              <span class="mv-peb-msg">그런데 고전시가 말고도 읽을 수 있는 모든 언어라면 다 됩니다!</span>
+            </div>
+          </div>
+        </div>
         <div class="mv-poem-hero-title">막히는 구절만 문질러 해석해 보세요</div>
         <div class="mv-poem-hero-sub">현대어 풀이와 고어·어미 뜻을 바로 분석합니다</div>
-        <div class="mv-poem-dev-note">(개발자의 말: 그런데 고전시가 말고도 읽을 수 있는 모든 언어라면 다 됩니다!)</div>
       `;
       introCard.insertBefore(heroHeader, introCard.firstChild);
+
+      // [v72 이스터에그] 아이콘을 0.42초 꾹 누르면 아래로 말풍선이 뿅 나타남
+      const easterIcon = document.getElementById('mvPoemEasterIcon');
+      const easterBubble = document.getElementById('mvPoemEasterBubble');
+      if (easterIcon && easterBubble && !easterIcon.dataset.easterBound) {
+        easterIcon.dataset.easterBound = '1';
+        let holdTimer = null;
+        let autoHideTimer = null;
+
+        const hideEasterBubble = () => {
+          if (autoHideTimer) {
+            clearTimeout(autoHideTimer);
+            autoHideTimer = null;
+          }
+          easterBubble.classList.remove('open');
+        };
+
+        const revealEasterBubble = () => {
+          if (autoHideTimer) clearTimeout(autoHideTimer);
+          easterIcon.classList.remove('is-pressing');
+          easterIcon.classList.remove('is-popped');
+          void easterIcon.offsetWidth;
+          easterIcon.classList.add('is-popped');
+          easterBubble.classList.add('open');
+
+          if (typeof window.triggerHaptic === 'function') {
+            window.triggerHaptic([14, 24, 18]);
+          }
+          if (window.MadeVocaSfx && typeof window.MadeVocaSfx.play === 'function') {
+            window.MadeVocaSfx.play('COACH_POP');
+          }
+          autoHideTimer = setTimeout(hideEasterBubble, 5200);
+        };
+
+        const cancelHold = () => {
+          if (holdTimer) {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+          }
+          easterIcon.classList.remove('is-pressing');
+        };
+
+        const startHold = (ev) => {
+          if (ev && ev.type === 'mousedown' && ev.button !== 0) return;
+          cancelHold();
+          easterIcon.classList.add('is-pressing');
+          holdTimer = setTimeout(() => {
+            holdTimer = null;
+            if (easterBubble.classList.contains('open')) {
+              easterIcon.classList.remove('is-pressing');
+              hideEasterBubble();
+            } else {
+              revealEasterBubble();
+            }
+          }, 420);
+        };
+
+        easterIcon.addEventListener('contextmenu', (ev) => { ev.preventDefault(); });
+        if (window.PointerEvent) {
+          easterIcon.addEventListener('pointerdown', startHold);
+          easterIcon.addEventListener('pointerup', cancelHold);
+          easterIcon.addEventListener('pointerleave', cancelHold);
+          easterIcon.addEventListener('pointercancel', cancelHold);
+        } else {
+          easterIcon.addEventListener('touchstart', startHold, { passive: true });
+          easterIcon.addEventListener('touchend', cancelHold);
+          easterIcon.addEventListener('touchcancel', cancelHold);
+          easterIcon.addEventListener('mousedown', startHold);
+          easterIcon.addEventListener('mouseup', cancelHold);
+          easterIcon.addEventListener('mouseleave', cancelHold);
+        }
+
+        easterBubble.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          hideEasterBubble();
+        });
+
+        document.addEventListener('pointerdown', (ev) => {
+          if (!easterBubble.classList.contains('open')) return;
+          if (easterIcon.contains(ev.target) || easterBubble.contains(ev.target)) return;
+          hideEasterBubble();
+        }, { passive: true });
+      }
 
       const camBtn = document.getElementById('btnPoemPrimaryCapture');
       if (camBtn) {
@@ -795,6 +883,9 @@
     if (bannerEl && bannerEl.style.display === 'flex' && typeof window.getFreezeShieldSvg === 'function') {
       bannerEl.innerHTML = `${window.getFreezeShieldSvg(true, 16)} <span>방어권이 발동되어 <strong>${streakNow}일 연속</strong> 기록을 지켰어요!</span>`;
     }
+    if (typeof window.syncQuizEntryCardUI === 'function') {
+      window.syncQuizEntryCardUI();
+    }
   }
 
   function setupQuizTabMinimalDom() {
@@ -984,37 +1075,9 @@
       limitBar.appendChild(gaugeRow);
     }
 
-    // 6) 오답 노트 헤더 정돈 (2줄 설명서 숨김 -> ? 아이콘 안내)
-    const wrongSec = document.getElementById('wrongNoteSection');
-    if (wrongSec) {
-      const wChildren = Array.from(wrongSec.children);
-      if (wChildren[1] && wChildren[1].tagName === 'DIV' && wChildren[1].id !== 'wrongNoteListContainer') {
-        wChildren[1].style.display = 'none';
-      }
-      const wTitleWrap = wrongSec.querySelector('div:first-child > div:first-child');
-      if (wTitleWrap) {
-        const firstSpan = wTitleWrap.querySelector('span:first-child');
-        if (firstSpan) firstSpan.innerText = '오답 노트';
-        if (!wTitleWrap.querySelector('.mv-info-icon-btn')) {
-          const tipBtn = document.createElement('button');
-          tipBtn.type = 'button';
-          tipBtn.className = 'mv-info-icon-btn';
-          tipBtn.innerText = '?';
-          tipBtn.onclick = function () {
-            if (typeof window.showToast === 'function') {
-              window.showToast('틀린 단어가 자동 기록되며, 오답 복습에서 맞히면 횟수 차감 없이 완료됩니다.');
-            }
-          };
-          wTitleWrap.appendChild(tipBtn);
-        }
-      }
-      const startRevBtn = document.getElementById('btnStartWrongReview');
-      if (startRevBtn) {
-        startRevBtn.style.border = 'none';
-        startRevBtn.style.borderRadius = '99px';
-        startRevBtn.style.padding = '5px 11px';
-        startRevBtn.innerText = '복습하기 ›';
-      }
+    // 6) 활동·기록 퀴즈 진입 카드 초기 상태 동기화
+    if (typeof window.syncQuizEntryCardUI === 'function') {
+      window.syncQuizEntryCardUI();
     }
 
     // 7) 성취 배지 헤더 정돈
@@ -1163,11 +1226,11 @@
               revBtn.id = 'mvBtnGoReviewFromLimit';
               revBtn.className = 'action-btn';
               revBtn.style.cssText = 'margin-top:8px; background:#FEF2F2; color:#DC2626;';
-              revBtn.onclick = function () { window.switchQuizPlayMode('REVIEW'); };
+              revBtn.onclick = function () { if (typeof window.openDedicatedQuizScreen === 'function') window.openDedicatedQuizScreen('REVIEW'); else window.switchQuizPlayMode('REVIEW'); };
               limitArea.appendChild(revBtn);
             }
             revBtn.style.display = 'block';
-            revBtn.innerText = `오답 복습 풀기 (${wCnt})`;
+            revBtn.innerText = `오답 복습하러 가기 (${wCnt})`;
           } else if (revBtn) {
             revBtn.style.display = 'none';
           }
@@ -1235,7 +1298,7 @@
         if (nextBtn && nextBtn.style.display !== 'none') {
           if (typeof quizPlayMode !== 'undefined' && quizPlayMode === 'REVIEW') {
             const wCnt = (typeof myWrongNotes !== 'undefined' && Array.isArray(myWrongNotes)) ? myWrongNotes.length : 0;
-            nextBtn.innerText = wCnt > 0 ? '다음 오답' : '실전으로 돌아가기';
+            nextBtn.innerText = wCnt > 0 ? '다음 오답' : '오답 복습 완료';
           } else {
             nextBtn.innerText = nextBtn.innerText.includes('충전') ? '추가 충전 확인' : '다음 문제';
           }
@@ -1260,9 +1323,10 @@
 
         if (tabReviewLbl) tabReviewLbl.innerText = `오답 복습 ${cnt}`;
         if (cntPill) cntPill.innerText = `${cnt}`;
-        if (startBtn) {
-          startBtn.style.display = (cnt > 0 && (typeof quizPlayMode === 'undefined' || quizPlayMode !== 'REVIEW')) ? 'inline-block' : 'none';
-          startBtn.innerText = '복습하기 ›';
+        if (typeof window.syncQuizEntryCardUI === 'function') window.syncQuizEntryCardUI();
+        const wrongSecEl = document.getElementById('wrongNoteSection');
+        if (wrongSecEl && (typeof quizPlayMode === 'undefined' || quizPlayMode !== 'REVIEW' || cnt === 0)) {
+          wrongSecEl.style.display = 'none';
         }
         if (!listBox) return;
 

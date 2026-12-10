@@ -87,12 +87,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v71') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v72') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261210_set69', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261210_set70', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -149,7 +149,7 @@
       min-height: 100vh; min-height: 100dvh;
       padding-bottom: calc(74px + var(--safe-bottom));
     }
-    #screen-builder, #screen-admin { padding-bottom: 28px; }
+    #screen-builder, #screen-quiz-play, #screen-admin { padding-bottom: 28px; }
     .screen.active { display: flex; animation: fadeIn 0.15s ease-out; }
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
@@ -846,8 +846,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261210_set69">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set69">
+  <link rel="stylesheet" href="./theme.css?v=20261210_set70">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set70">
 </head>
 <body>
 
@@ -1006,8 +1006,7 @@
             해석이 막히는 구절만 형광펜처럼 쓱 문질러 보세요
           </div>
           <div style="font-size:12px; color:var(--text-sub); line-height:1.5;">
-            사진 위에서 <strong>어려운 시어나 구절을 손가락으로 문질러 밝히면</strong>, 현대어 해석과 <strong>핵심 어휘·어미 뜻</strong>을 분석해 내 단어장에 바로 담아줍니다.<br>
-            <span style="font-size:11.5px; color:var(--primary-dark); font-weight:700;">(개발자의 말: 그런데 고전시가 말고도 읽을 수 있는 모든 언어라면 다 됩니다!)</span>
+            사진 위에서 <strong>어려운 시어나 구절을 손가락으로 문질러 밝히면</strong>, 현대어 해석과 <strong>핵심 어휘·어미 뜻</strong>을 분석해 내 단어장에 바로 담아줍니다.
           </div>
 
           <input type="file" id="inpPoemCameraFallback" accept="image/*" capture="environment" style="display:none;" onchange="handlePoemImageFile(this)">
@@ -1186,67 +1185,21 @@
           </button>
         </div>
 
-        <!-- [게이밍 3단계] 다변화 퀴즈 · 연속 콤보 보너스 · 오답 복습 모드 -->
-        <div class="quiz-header-row">
-          <div style="font-size:14px; font-weight:800;">다변화 스피드 퀴즈 (+10 XP)</div>
-          <div id="quizComboBadge" class="quiz-combo-pill">연속 정답 시 콤보 +XP</div>
-        </div>
-
-        <div class="quiz-mode-tabs">
-          <button type="button" id="tabQuizNormal" class="quiz-mode-tab active" onclick="switchQuizPlayMode('NORMAL')">
-            <span>⚡ 실전 퀴즈 (+XP)</span>
-          </button>
-          <button type="button" id="tabQuizReview" class="quiz-mode-tab" onclick="switchQuizPlayMode('REVIEW')">
-            <span id="tabQuizReviewLabel">📝 오답 복습 (0)</span>
-          </button>
-        </div>
-
-        <div class="quiz-limit-bar" id="quizLimitBar">
-          <span id="quizRemainLabel">오늘 남은 문제: 10개</span>
-          <span id="quizAdRemainLabel">광고 충전: 0 / 3회</span>
-        </div>
-
-        <div class="quiz-box" id="quizContainer">
-          <div id="quizPlayArea">
-            <div class="mv-quiz-badge-row">
-              <span id="quizTypeBadge" class="quiz-type-badge">문맥 뜻 퀴즈</span>
-              <span id="quizSourceBadge" class="mv-quiz-source-badge" style="display:none;"></span>
-            </div>
-            <div id="quizQuestion" style="font-size:19px; font-weight:800; color:var(--primary); margin-bottom:5px; word-break:keep-all;">단어 퀴즈</div>
-            <div id="quizClozeSentence" class="quiz-cloze-sentence" style="display:none;"></div>
-            <div id="quizSub" style="font-size:12px; color:var(--text-sub); margin-bottom:13px; line-height:1.45;">알맞은 답을 골라 경험치와 콤보 보너스를 획득하세요.</div>
-            <div id="quizOptions"></div>
-            <div id="quizFeedbackBox" class="quiz-feedback-box"></div>
-            <button id="btnNextQuiz" class="action-btn btn-primary" style="display:none; margin-top:6px;" onclick="generateQuiz()">다음 문제 풀기</button>
+        <!-- [v72 Step 1] 활동·기록 탭 슬림 퀴즈 진입 카드 (실전 / 오답 복습 전용 화면 분리) -->
+        <div class="mv-quiz-entry-card" id="mvQuizEntryCard">
+          <div class="mv-qentry-head">
+            <span class="mv-qentry-title">퀴즈</span>
+            <span class="mv-qentry-meta" id="mvQuizEntryMeta">오늘 남은 10문제</span>
           </div>
-
-          <div id="quizLimitArea" style="display:none; padding: 12px 4px;">
-            <div style="margin-bottom:8px;" id="limitIcon"></div>
-            <div style="font-size:15px; font-weight:800; margin-bottom:6px;" id="limitTitle">오늘의 기본 10문제를 모두 풀었습니다.</div>
-            <p style="font-size:12px; color:var(--text-sub); margin:0 0 14px 0; line-height:1.5;" id="limitDesc">
-              광고를 1회 시청하면 퀴즈가 추가 충전됩니다.<br>(틀린 단어 복습은 위 [오답 복습] 탭에서 횟수 제한 없이 가능합니다!)
-            </p>
-            <button id="btnWatchAdUnlock" class="btn-watch-ad" onclick="triggerRealGoogleRewardedAd()">
-              광고 보고 퀴즈 더 풀기 (3/3 남음)
+          <div class="mv-qentry-btn-row">
+            <button type="button" id="btnOpenQuizNormal" class="mv-qentry-btn normal" onclick="openDedicatedQuizScreen('NORMAL')">
+              <span>실전</span>
+            </button>
+            <button type="button" id="btnOpenQuizReview" class="mv-qentry-btn review" onclick="openDedicatedQuizScreen('REVIEW')">
+              <span>오답 복습</span>
+              <span id="mvEntryWrongCountPill" class="mv-qentry-count-pill" style="display:none;">0</span>
             </button>
           </div>
-        </div>
-
-        <!-- [게이밍 3단계] 틀린 단어만 모아 완벽히 외울 때까지 푸는 오답 노트 -->
-        <div class="wrong-note-card-wrap" id="wrongNoteSection">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <div style="font-size:13.5px; font-weight:800; display:flex; align-items:center; gap:6px;">
-              <span>나의 오답 노트</span>
-              <span id="wrongNoteCountPill" style="font-size:11px; font-weight:800; background:#FEE2E2; color:#B91C1C; padding:2px 8px; border-radius:99px;">0개</span>
-            </div>
-            <button type="button" id="btnStartWrongReview" onclick="switchQuizPlayMode('REVIEW')" style="background:#FFF5F5; color:#B91C1C; border:1px solid #FECACA; padding:5px 10px; border-radius:8px; font-size:11.5px; font-weight:800; cursor:pointer; display:none;">
-              틀린 단어 복습 풀기 →
-            </button>
-          </div>
-          <div style="font-size:11px; color:var(--text-sub); margin-top:4px; line-height:1.45;">
-            퀴즈에서 틀린 어휘가 자동 기록되며, <strong>[오답 복습]</strong>에서 맞히면 일일 횟수 차감 없이 해결 완료 처리됩니다.
-          </div>
-          <div id="wrongNoteListContainer" style="margin-top:6px;"></div>
         </div>
 
         <div style="font-size:14px; font-weight:800; margin-bottom:8px;">성취 뱃지 도감</div>
@@ -1450,6 +1403,82 @@
             <span id="btnBuilderSaveExitLabel">저장하고 목록으로</span>
           </button>
           <div id="builderSaveHintText" class="mv-builder-save-hint">진행한 단계까지 자동 저장되고 단어장 목록으로 이동합니다</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 화면 3-2: 실전 퀴즈 · 오답 복습 전용 화면 (v72 분리형 포커스 뷰) -->
+    <section id="screen-quiz-play" class="screen">
+      <header class="top-navbar mv-quiz-play-navbar">
+        <button type="button" class="action-btn mv-quiz-back-btn" onclick="closeDedicatedQuizScreen()">← 활동·기록</button>
+        <div id="quizScreenNavTitle" style="font-size:15.5px; font-weight:800; color:var(--text-main);">실전 퀴즈</div>
+        <div id="quizComboBadge" class="quiz-combo-pill">+10 XP</div>
+      </header>
+
+      <div class="mv-quiz-play-body">
+        <div class="quiz-mode-tabs" style="display:none;" aria-hidden="true">
+          <button type="button" id="tabQuizNormal" class="quiz-mode-tab active" onclick="openDedicatedQuizScreen('NORMAL')"><span>실전</span></button>
+          <button type="button" id="tabQuizReview" class="quiz-mode-tab" onclick="openDedicatedQuizScreen('REVIEW')"><span id="tabQuizReviewLabel">오답 복습 0</span></button>
+        </div>
+
+        <div class="quiz-limit-bar" id="quizLimitBar">
+          <span id="quizRemainLabel">오늘 남은 문제: 10개</span>
+          <span id="quizAdRemainLabel">광고 충전: 0 / 3회</span>
+        </div>
+
+        <div class="quiz-box" id="quizContainer">
+          <div id="quizPlayArea">
+            <div class="mv-quiz-badge-row">
+              <span id="quizTypeBadge" class="quiz-type-badge">문맥 뜻 퀴즈</span>
+              <span id="quizSourceBadge" class="mv-quiz-source-badge" style="display:none;"></span>
+            </div>
+            <div id="quizQuestion" style="font-size:19px; font-weight:800; color:var(--primary); margin-bottom:5px; word-break:keep-all;">단어 퀴즈</div>
+            <div id="quizClozeSentence" class="quiz-cloze-sentence" style="display:none;"></div>
+            <div id="quizSub" style="font-size:12px; color:var(--text-sub); margin-bottom:13px; line-height:1.45;">알맞은 답을 골라 경험치와 콤보 보너스를 획득하세요.</div>
+            <div id="quizOptions"></div>
+            <div id="quizFeedbackBox" class="quiz-feedback-box"></div>
+            <button id="btnNextQuiz" class="action-btn btn-primary" style="display:none; margin-top:6px;" onclick="generateQuiz()">다음 문제 풀기</button>
+          </div>
+
+          <div id="quizLimitArea" style="display:none; padding: 12px 4px;">
+            <div style="margin-bottom:8px;" id="limitIcon"></div>
+            <div style="font-size:15px; font-weight:800; margin-bottom:6px;" id="limitTitle">오늘의 기본 10문제를 모두 풀었습니다.</div>
+            <p style="font-size:12px; color:var(--text-sub); margin:0 0 14px 0; line-height:1.5;" id="limitDesc">
+              광고를 1회 시청하면 퀴즈가 추가 충전됩니다.
+            </p>
+            <button id="btnWatchAdUnlock" class="btn-watch-ad" onclick="triggerRealGoogleRewardedAd()">
+              광고 보고 퀴즈 더 풀기 (3/3 남음)
+            </button>
+          </div>
+
+          <div id="quizReviewEmptyArea" style="display:none; padding: 18px 6px; text-align:center;">
+            <div class="mv-rev-empty-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div id="reviewEmptyTitle" style="font-size:16px; font-weight:800; color:var(--text-main); margin-bottom:6px;">현재 복습할 오답 단어가 없어요</div>
+            <p id="reviewEmptyDesc" style="font-size:12.5px; color:var(--text-sub); margin:0 0 16px 0; line-height:1.52; word-break:keep-all;">
+              실전 퀴즈에서 틀린 어휘가 생기면 이곳에 자동 기록되어<br>횟수 차감 없이 외울 때까지 복습할 수 있어요.
+            </p>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <button type="button" class="action-btn btn-primary" style="margin:0;" onclick="openDedicatedQuizScreen('NORMAL')">실전 퀴즈 풀러 가기</button>
+              <button type="button" class="action-btn" style="margin:0; background:var(--surface-muted); color:var(--text-main);" onclick="closeDedicatedQuizScreen()">활동·기록으로 돌아가기</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 오답 복습 화면 전용 오답 단어 목록 (문제 풀이 중 뜻 노출 방지를 위해 접기/펼치기 지원) -->
+        <div class="wrong-note-card-wrap" id="wrongNoteSection" style="display:none;">
+          <button type="button" id="btnToggleWrongDrawer" class="mv-wrong-drawer-toggle" onclick="toggleWrongNoteDrawerInReview()">
+            <span style="display:inline-flex; align-items:center; gap:6px; font-size:13.5px; font-weight:800; color:var(--text-main);">
+              <span>오답 단어 목록</span>
+              <span id="wrongNoteCountPill" style="font-size:11px; font-weight:800; background:#FEE2E2; color:#B91C1C; padding:2px 8px; border-radius:99px;">0</span>
+            </span>
+            <span id="wrongDrawerChevron" style="font-size:12px; font-weight:700; color:var(--text-sub);">펼쳐보기 ∨</span>
+          </button>
+          <button type="button" id="btnStartWrongReview" style="display:none;" aria-hidden="true"></button>
+          <div id="wrongNoteDrawerBody" style="display:none; margin-top:10px;">
+            <div id="wrongNoteListContainer"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -1805,8 +1834,8 @@
 
   <div id="toast">알림</div>
 
-  <script src="./sfx-engine.js?v=20261210_set69"></script>
-  <script src="./quiz-pool-100.js?v=20261210_set69"></script>
+  <script src="./sfx-engine.js?v=20261210_set70"></script>
+  <script src="./quiz-pool-100.js?v=20261210_set70"></script>
   <script>
     // =========================================================================
     // 1. 보안 설정 및 전역 상태 (프론트엔드 API 키 완전 제거 · 서버 프록시 연동)
@@ -2033,6 +2062,11 @@
           const adminScr = document.getElementById('screen-admin');
           if ((builderScr && builderScr.classList.contains('active')) || (adminScr && adminScr.classList.contains('active'))) {
             goToList();
+            return;
+          }
+          const quizPlayScr = document.getElementById('screen-quiz-play');
+          if (quizPlayScr && quizPlayScr.classList.contains('active')) {
+            closeDedicatedQuizScreen();
             return;
           }
           const listScr = document.getElementById('screen-list');
@@ -3516,7 +3550,10 @@
         if (typeof updatePoemToolbarState === 'function') updatePoemToolbarState();
       } else if (tabName === 'quiz') {
         await syncDailyQuizUsageFromDb();
-        renderMyList(); renderWrongNotesSection(); renderBadges(); generateQuiz();
+        renderMyList();
+        renderWrongNotesSection();
+        renderBadges();
+        syncQuizEntryCardUI();
       } else if (tabName === 'rank') {
         loadRanking();
       } else if (tabName === 'profile') {
@@ -3524,7 +3561,17 @@
       }
     }
 
-    function goToList() { renderMyList(); showScreen('screen-list'); }
+    function goToList() {
+      renderMyList();
+      if (window.__mvReturnToQuizPlayMode) {
+        const retMode = window.__mvReturnToQuizPlayMode;
+        window.__mvReturnToQuizPlayMode = null;
+        openDedicatedQuizScreen(retMode, { skipPushState: true, preserveDrawer: true });
+        return;
+      }
+      showScreen('screen-list');
+      if (typeof syncQuizEntryCardUI === 'function') syncQuizEntryCardUI();
+    }
 
     // =========================================================================
     // 이용약관 · 개인정보처리방침 열람 & AI 오류 신고 모달
@@ -8288,12 +8335,74 @@
       if (target && target.word) removeWordFromWrongNote(target.word, true);
     }
 
-    function switchQuizPlayMode(mode) {
-      if (mode === 'REVIEW' && myWrongNotes.length === 0) {
-        showToast('현재 오답 노트에 복습할 단어가 없습니다!');
-        return;
+    let wrongNoteDrawerExpanded = false;
+    let justGraduatedLastWrongNote = false;
+
+    function syncQuizEntryCardUI() {
+      const qState = dailyQuizCache || { used: 0, adWatched: 0 };
+      const maxAllowed = DAILY_BASE_QUIZ_LIMIT + (Math.min(Number(qState.adWatched) || 0, MAX_DAILY_ADS) * QUIZ_REWARD_PER_AD);
+      const remaining = Math.max(0, maxAllowed - (Number(qState.used) || 0));
+      const wCnt = Array.isArray(myWrongNotes) ? myWrongNotes.length : 0;
+
+      const metaEl = document.getElementById('mvQuizEntryMeta');
+      if (metaEl) {
+        if (remaining > 0) {
+          metaEl.innerText = `오늘 남은 ${remaining}문제`;
+        } else if ((Number(qState.adWatched) || 0) < MAX_DAILY_ADS) {
+          metaEl.innerText = '기본 완료 · 추가 충전 가능';
+        } else {
+          metaEl.innerText = '오늘 실전 완료 ✓';
+        }
       }
-      quizPlayMode = (mode === 'REVIEW') ? 'REVIEW' : 'NORMAL';
+
+      const wrongPill = document.getElementById('mvEntryWrongCountPill');
+      if (wrongPill) {
+        if (wCnt > 0) {
+          wrongPill.style.display = 'inline-flex';
+          wrongPill.innerText = String(wCnt);
+        } else {
+          wrongPill.style.display = 'none';
+        }
+      }
+    }
+    window.syncQuizEntryCardUI = syncQuizEntryCardUI;
+
+    function syncWrongNoteDrawerVisibility() {
+      const wrongSec = document.getElementById('wrongNoteSection');
+      const drawerBody = document.getElementById('wrongNoteDrawerBody');
+      const chevronEl = document.getElementById('wrongDrawerChevron');
+      const wCnt = Array.isArray(myWrongNotes) ? myWrongNotes.length : 0;
+      if (!wrongSec) return;
+
+      if (quizPlayMode === 'REVIEW' && wCnt > 0) {
+        wrongSec.style.display = 'block';
+        if (drawerBody) drawerBody.style.display = wrongNoteDrawerExpanded ? 'block' : 'none';
+        if (chevronEl) chevronEl.innerText = wrongNoteDrawerExpanded ? '접기 ∧' : '펼쳐보기 ∨';
+      } else {
+        wrongSec.style.display = 'none';
+      }
+    }
+
+    function toggleWrongNoteDrawerInReview() {
+      wrongNoteDrawerExpanded = !wrongNoteDrawerExpanded;
+      if (typeof triggerHaptic === 'function') triggerHaptic(8);
+      syncWrongNoteDrawerVisibility();
+    }
+    window.toggleWrongNoteDrawerInReview = toggleWrongNoteDrawerInReview;
+
+    async function openDedicatedQuizScreen(mode, opts) {
+      const options = opts || {};
+      if (typeof triggerHaptic === 'function') triggerHaptic(10);
+      const nextMode = (mode === 'REVIEW') ? 'REVIEW' : 'NORMAL';
+      quizPlayMode = nextMode;
+      justGraduatedLastWrongNote = false;
+      if (!options.preserveDrawer) {
+        wrongNoteDrawerExpanded = false;
+      }
+
+      const navTitle = document.getElementById('quizScreenNavTitle');
+      if (navTitle) navTitle.innerText = (nextMode === 'REVIEW') ? '오답 복습' : '실전 퀴즈';
+
       const tabNorm = document.getElementById('tabQuizNormal');
       const tabRev = document.getElementById('tabQuizReview');
       const quizBox = document.getElementById('quizContainer');
@@ -8304,8 +8413,41 @@
       if (quizBox) quizBox.className = 'quiz-box' + (quizPlayMode === 'REVIEW' ? ' review-box' : '');
       if (limitBar) limitBar.className = 'quiz-limit-bar' + (quizPlayMode === 'REVIEW' ? ' review-mode' : '');
 
+      const quizScr = document.getElementById('screen-quiz-play');
+      const alreadyActive = Boolean(quizScr && quizScr.classList.contains('active'));
+      if (!options.skipPushState && !alreadyActive && myUser) {
+        try {
+          history.pushState({ mvScreen: 'screen-quiz-play', quizMode: nextMode, mvTab: 'quiz' }, '');
+        } catch (e) {}
+      }
+
+      showScreen('screen-quiz-play');
+      await syncDailyQuizUsageFromDb();
       renderWrongNotesSection();
+      syncWrongNoteDrawerVisibility();
       generateQuiz();
+      syncQuizEntryCardUI();
+    }
+    window.openDedicatedQuizScreen = openDedicatedQuizScreen;
+
+    function closeDedicatedQuizScreen() {
+      window.__mvReturnToQuizPlayMode = null;
+      justGraduatedLastWrongNote = false;
+      showScreen('screen-list');
+      if (currentMainTabName !== 'quiz') {
+        switchMainTab('quiz', 2);
+      } else {
+        renderMyList();
+        renderStreakFreezeCard();
+        renderWrongNotesSection();
+        renderBadges();
+        syncQuizEntryCardUI();
+      }
+    }
+    window.closeDedicatedQuizScreen = closeDedicatedQuizScreen;
+
+    function switchQuizPlayMode(mode) {
+      openDedicatedQuizScreen(mode, { skipPushState: true });
     }
 
     function updateQuizStatusHeader() {
@@ -8321,6 +8463,7 @@
         document.getElementById('quizAdRemainLabel').innerText = `광고 충전: ${qState.adWatched} / ${MAX_DAILY_ADS}회`;
       }
       renderQuizComboBadge(false);
+      syncQuizEntryCardUI();
       return { qState, maxAllowed, remaining };
     }
 
@@ -8436,10 +8579,29 @@
       if (fbBox) { fbBox.style.display = 'none'; fbBox.innerHTML = ''; }
       if (clozeEl) { clozeEl.style.display = 'none'; clozeEl.innerHTML = ''; }
 
-      // 오답 복습 모드인데 모든 오답을 해결한 경우 자동 전환 안내
+      const revEmptyArea = document.getElementById('quizReviewEmptyArea');
+      const limitBarEl = document.getElementById('quizLimitBar');
+      if (revEmptyArea) revEmptyArea.style.display = 'none';
+      if (limitBarEl) limitBarEl.style.display = 'block';
+      syncWrongNoteDrawerVisibility();
+
+      // 오답 복습 전용 화면에서 미해결 오답이 0개인 경우: 전용 완료/빈 상태 카드 표시
       if (quizPlayMode === 'REVIEW' && myWrongNotes.length === 0) {
-        showToast('🎉 오답 노트의 모든 단어를 완벽히 정복했습니다! 실전 퀴즈로 돌아갑니다.');
-        switchQuizPlayMode('NORMAL');
+        playArea.style.display = 'none';
+        limitArea.style.display = 'none';
+        if (limitBarEl) limitBarEl.style.display = 'none';
+        if (revEmptyArea) {
+          revEmptyArea.style.display = 'block';
+          const empTitle = document.getElementById('reviewEmptyTitle');
+          const empDesc = document.getElementById('reviewEmptyDesc');
+          if (justGraduatedLastWrongNote) {
+            if (empTitle) empTitle.innerText = '모든 오답 복습을 완료했어요! 🎉';
+            if (empDesc) empDesc.innerHTML = '틀렸던 단어를 끝까지 복습해 모두 해결했습니다.<br>이어서 실전 퀴즈에 도전하거나 활동·기록으로 돌아가세요.';
+          } else {
+            if (empTitle) empTitle.innerText = '현재 복습할 오답 단어가 없어요';
+            if (empDesc) empDesc.innerHTML = '실전 퀴즈에서 틀린 어휘가 생기면 이곳에 자동 기록되어<br>횟수 차감 없이 외울 때까지 복습할 수 있어요.';
+          }
+        }
         return;
       }
 
@@ -8704,7 +8866,9 @@
           playRewardSound('QUIZ');
           fireConfetti(false);
           await removeWordFromWrongNote(ansItem.word, false, true);
+          if (myWrongNotes.length === 0) justGraduatedLastWrongNote = true;
           updateQuizStatusHeader();
+          syncWrongNoteDrawerVisibility();
           showToast(`🎉 복습 성공! '${ansItem.word}' 단어가 오답 노트에서 해결되었습니다.`);
         } else {
           playRewardSound('WRONG');
@@ -9266,15 +9430,15 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261210_set69"></script>
-  <script src="./avatar-25d-studio.js?v=20261210_set69"></script>
-  <script src="./avatar-gacha.js?v=20261210_set69"></script>
-  <script src="./league.js?v=20261210_set69"></script>
-  <script src="./ui-minimal.js?v=20261210_set69"></script>
-  <script src="./avatar-ui.js?v=20261210_set69"></script>
-  <script src="./achievements.js?v=20261210_set69"></script>
-  <script src="./friends.js?v=20261210_set69"></script>
-  <script src="./tutorial.js?v=20261210_set69"></script>
+  <script src="./avatar-parts.js?v=20261210_set70"></script>
+  <script src="./avatar-25d-studio.js?v=20261210_set70"></script>
+  <script src="./avatar-gacha.js?v=20261210_set70"></script>
+  <script src="./league.js?v=20261210_set70"></script>
+  <script src="./ui-minimal.js?v=20261210_set70"></script>
+  <script src="./avatar-ui.js?v=20261210_set70"></script>
+  <script src="./achievements.js?v=20261210_set70"></script>
+  <script src="./friends.js?v=20261210_set70"></script>
+  <script src="./tutorial.js?v=20261210_set70"></script>
 
   <script>
     // =========================================================================
@@ -9570,7 +9734,20 @@
             internalNavGuard = false;
             return;
           }
+          const quizPlayScr = document.getElementById('screen-quiz-play');
+          if (quizPlayScr && quizPlayScr.classList.contains('active')) {
+            internalNavGuard = true;
+            window.closeDedicatedQuizScreen();
+            internalNavGuard = false;
+            return;
+          }
           const st = ev && ev.state;
+          if (st && st.mvScreen === 'screen-quiz-play') {
+            internalNavGuard = true;
+            window.openDedicatedQuizScreen(st.quizMode || 'NORMAL', { skipPushState: true });
+            internalNavGuard = false;
+            return;
+          }
           const targetTab = (st && st.mvTab && TAB_IDX_MAP[st.mvTab] !== undefined) ? st.mvTab : 'words';
           internalNavGuard = true;
           window.showScreen('screen-list');
@@ -9582,6 +9759,10 @@
         if (typeof window.openBuilder === 'function' && !window.openBuilder.__qaCorePatched) {
           const origOpenB = window.openBuilder;
           window.openBuilder = async function (wordId) {
+            const quizPlayScr = document.getElementById('screen-quiz-play');
+            window.__mvReturnToQuizPlayMode = (quizPlayScr && quizPlayScr.classList.contains('active'))
+              ? (quizPlayMode || 'REVIEW')
+              : null;
             resetStepButtonsState();
             if (!internalNavGuard && myUser) {
               try { history.pushState({ mvScreen: 'screen-builder', wordId: wordId || null }, ''); } catch (e) {}
@@ -10652,6 +10833,6 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261210_set69"></script>
+  <script src="./xp-sync-v38.js?v=20261210_set70"></script>
 </body>
 </html>
