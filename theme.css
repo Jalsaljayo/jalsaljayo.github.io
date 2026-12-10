@@ -1858,3 +1858,286 @@ html, body {
   color: var(--primary-dark);
   font-weight: 800;
 }
+
+/* --------------------------------------------------------------------------
+   [v49] 고전시가 일일 무료 1회 · 광고 1:1 충전 바 & 메이드보카 1년 구독권(연간 패스)
+   -------------------------------------------------------------------------- */
+html.mv-ad-free-active ins.adsbygoogle,
+html.mv-ad-free-active .mv-ad-slot {
+  display: none !important;
+}
+
+.mv-poem-quota-bar {
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  border-radius: 14px;
+  padding: 9px 14px;
+  margin-bottom: 11px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  transition: background 0.18s ease, box-shadow 0.18s ease;
+}
+.mv-pq-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 800;
+  color: var(--text-main);
+  min-width: 0;
+}
+.mv-pq-dot {
+  width: 7.5px;
+  height: 7.5px;
+  border-radius: 50%;
+  background: #10B981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+  flex-shrink: 0;
+}
+.mv-pq-sub {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-sub);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.mv-poem-quota-bar.need-ad {
+  background: #F0F7FB;
+  box-shadow: inset 0 0 0 1.2px rgba(59, 130, 166, 0.24);
+}
+.mv-poem-quota-bar.need-ad .mv-pq-dot {
+  background: var(--primary);
+  box-shadow: 0 0 0 3px rgba(59, 130, 166, 0.20);
+}
+.mv-poem-quota-bar.need-ad .mv-pq-sub {
+  color: var(--primary-dark);
+}
+.mv-poem-quota-bar.is-sub {
+  background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
+  box-shadow: inset 0 0 0 1.2px rgba(217, 119, 6, 0.28);
+}
+.mv-poem-quota-bar.is-sub .mv-pq-dot {
+  background: #D97706;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.24);
+}
+.mv-poem-quota-bar.is-sub .mv-pq-left {
+  color: #92400E;
+}
+.mv-poem-quota-bar.is-sub .mv-pq-sub {
+  color: #B45309;
+}
+.mv-poem-quota-bar.exhausted .mv-pq-dot {
+  background: #94A3B8;
+  box-shadow: none;
+}
+
+#btnAnalyzePoem.mv-btn-poem-ad {
+  background: linear-gradient(135deg, #2C6786 0%, #3B82A6 100%) !important;
+  box-shadow: 0 6px 18px rgba(44, 103, 134, 0.26) !important;
+}
+
+/* 내 정보 탭 — 메이드보카 연간 패스 카드 */
+.mv-annual-pass-card {
+  background: linear-gradient(135deg, #FFFFFF 0%, #F4F9FC 100%);
+  box-shadow: var(--shadow-card), inset 0 0 0 1.2px rgba(59, 130, 166, 0.16);
+  border-radius: var(--radius-card);
+  padding: 16px 18px;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.16s ease;
+}
+.mv-annual-pass-card:active {
+  transform: scale(0.985);
+}
+.mv-annual-pass-card.is-active {
+  background: linear-gradient(135deg, #FFFDF5 0%, #FEF3C7 100%);
+  box-shadow: var(--shadow-card), inset 0 0 0 1.3px rgba(217, 119, 6, 0.30);
+}
+.mv-apc-left {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.mv-apc-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  padding: 2.5px 8px;
+  border-radius: 99px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  margin-bottom: 2px;
+}
+.mv-apc-badge.active {
+  background: rgba(217, 119, 6, 0.16);
+  color: #92400E;
+}
+.mv-apc-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+.mv-apc-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-sub);
+  line-height: 1.4;
+}
+.mv-annual-pass-card.is-active .mv-apc-sub {
+  color: #92400E;
+  font-weight: 600;
+}
+.mv-apc-action {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.mv-annual-pass-card.is-active .mv-apc-action {
+  color: #B45309;
+}
+
+/* 연간 패스 상세 바텀시트 */
+.mv-pass-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+.mv-pass-pill.is-active {
+  background: #FEF3C7;
+  color: #92400E;
+}
+.mv-pass-sheet-title {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 5px;
+}
+.mv-pass-sheet-sub {
+  font-size: 13px;
+  color: var(--text-sub);
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+.mv-pass-benefit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 18px;
+}
+.mv-pass-benefit-item {
+  background: var(--bg-app);
+  border-radius: 15px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+.mv-pass-benefit-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-size: 11.5px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.mv-pass-benefit-head {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 2px;
+}
+.mv-pass-benefit-desc {
+  font-size: 12px;
+  color: var(--text-sub);
+  line-height: 1.45;
+}
+.mv-pass-cta-btn {
+  margin-bottom: 8px;
+}
+.mv-pass-restore-row {
+  text-align: center;
+  margin-bottom: 4px;
+}
+.mv-pass-restore-btn {
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+/* 교사·관리자 전용 1년 구독 미리보기 박스 */
+.mv-pass-admin-box {
+  margin-top: 14px;
+  padding: 13px 14px;
+  border-radius: 15px;
+  background: #F8FAFC;
+  box-shadow: inset 0 0 0 1.2px rgba(59, 130, 166, 0.22);
+}
+.mv-pass-admin-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--primary-dark);
+  margin-bottom: 4px;
+}
+.mv-pass-admin-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #E2E8F0;
+  color: #475569;
+}
+.mv-pass-admin-tag.on {
+  background: #FEF3C7;
+  color: #B45309;
+}
+.mv-pass-admin-desc {
+  font-size: 11.5px;
+  color: var(--text-sub);
+  line-height: 1.45;
+  margin-bottom: 10px;
+}
+.mv-pass-admin-btn {
+  width: 100%;
+  border: none;
+  border-radius: 11px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  font-weight: 800;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+.mv-pass-admin-btn:active {
+  transform: scale(0.98);
+}
