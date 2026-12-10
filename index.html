@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="base-uri 'self'; object-src 'none'; form-action 'self'; worker-src 'self' blob:;">
   <meta id="metaViewport" name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -86,12 +87,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v66') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v67') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261210_set64', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261210_set65', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -845,8 +846,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261210_set64">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set64">
+  <link rel="stylesheet" href="./theme.css?v=20261210_set65">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set65">
 </head>
 <body>
 
@@ -1804,7 +1805,7 @@
 
   <div id="toast">알림</div>
 
-  <script src="./quiz-pool-100.js?v=20261210_set64"></script>
+  <script src="./quiz-pool-100.js?v=20261210_set65"></script>
   <script>
     // =========================================================================
     // 1. 보안 설정 및 전역 상태 (프론트엔드 API 키 완전 제거 · 서버 프록시 연동)
@@ -1814,12 +1815,14 @@
     const SUPABASE_KEY = 'sb_publishable_twGcUbujfgWFtajD5uDigg_80mLxmvQ';
     const GEMINI_PROXY_URL = `${SUPABASE_URL}/functions/v1/gemini-proxy`;
     const NAVER_AUTH_URL = `${SUPABASE_URL}/functions/v1/naver-auth`;
-    const ADMIN_EMAIL = 'joyongayo@gmail.com'.trim().toLowerCase();
+    const ADMIN_EMAIL = 'joyonga0915@gmail.com'.trim().toLowerCase();
     // 구글 로그인 화면에 supabase.co 대신 '메이드보카 (madevoca.com)'를 직접 띄우는 웹 클라이언트 ID (관리자 모드에서도 노코드로 저장 가능)
+    const GOOGLE_WEB_CID_STRICT_RE = /^[0-9]+-[a-z0-9_]+\.apps\.googleusercontent\.com$/i;
     const DEFAULT_GOOGLE_WEB_CLIENT_ID = '';
     let dynamicGoogleWebClientId = '';
     try {
-      dynamicGoogleWebClientId = localStorage.getItem('madevoca_google_cid_v58') || '';
+      const savedCid = (localStorage.getItem('madevoca_google_cid_v58') || '').trim();
+      if (GOOGLE_WEB_CID_STRICT_RE.test(savedCid)) dynamicGoogleWebClientId = savedCid;
     } catch (e) {}
     const ICON_COLOR = '#3B82A6';
 
@@ -1841,8 +1844,45 @@
       return (window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins[pluginName] : null;
     }
 
+    function sanitizeSafeAuthErrorText(rawErr) {
+      try {
+        return decodeURIComponent(String(rawErr || ''))
+          .replace(/[\u0000-\u001F\u007F<>]/g, ' ')
+          .trim()
+          .slice(0, 160);
+      } catch (e) {
+        return '소셜 인증 처리 중 오류가 발생했습니다.';
+      }
+    }
+
+    function sanitizeAuthNicknameEarly(rawName, fallbackEmail = '') {
+      const cleaned = String(rawName == null ? '' : rawName)
+        .replace(/[\u3164\u115F\u1160\u2000-\u200F\u2028-\u202F\u205F-\u206F\uFEFF\u00A0\u180E\u0000-\u001F\u007F<>"'`]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 20);
+      if (cleaned && /^[가-힣a-zA-Z0-9\s._\-()]+$/.test(cleaned) && /[가-힣a-zA-Z0-9]/.test(cleaned)) {
+        return { ok: true, value: cleaned };
+      }
+      const fallback = String(fallbackEmail || '').split('@')[0].replace(/[^a-zA-Z0-9._\-]/g, '').slice(0, 20);
+      return {
+        ok: false,
+        fallback: fallback || '학습자',
+        msg: '이름에는 한글, 영문, 숫자 및 기본 기호(._-)만 20자 이내로 사용할 수 있습니다.'
+      };
+    }
+
     async function handleOAuthCallbackUrl(callbackUrl) {
-      if (!callbackUrl || !callbackUrl.startsWith('com.madevoca.app://')) return;
+      if (
+        !callbackUrl ||
+        !(
+          callbackUrl === 'com.madevoca.app://login-callback' ||
+          callbackUrl.startsWith('com.madevoca.app://login-callback?') ||
+          callbackUrl.startsWith('com.madevoca.app://login-callback#')
+        )
+      ) {
+        return;
+      }
       const browserPlugin = getCapPlugin('Browser');
       if (browserPlugin && typeof browserPlugin.close === 'function') {
         try { await browserPlugin.close(); } catch (e) {}
@@ -1854,7 +1894,7 @@
 
         const authErr = hashParams.get('auth_error') || queryParams.get('auth_error') || queryParams.get('error_description');
         if (authErr) {
-          alert(decodeURIComponent(authErr));
+          alert(sanitizeSafeAuthErrorText(authErr));
           return;
         }
         const accessToken = hashParams.get('access_token') || queryParams.get('access_token');
@@ -3304,7 +3344,7 @@
       const callbackAuthErr = hashParams.get('auth_error') || queryParams.get('auth_error') || hashParams.get('error_description') || queryParams.get('error_description');
       if (callbackAuthErr) {
         try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
-        setTimeout(() => alert(decodeURIComponent(callbackAuthErr)), 80);
+        setTimeout(() => alert(sanitizeSafeAuthErrorText(callbackAuthErr)), 80);
       }
 
       const hashIdToken = hashParams.get('id_token');
@@ -3333,14 +3373,18 @@
         let activeSession = null;
         if (hashIdToken) {
           let savedNonce = '';
+          let savedState = '';
+          const callbackState = hashParams.get('state') || '';
           try {
             savedNonce = sessionStorage.getItem('mv_google_oidc_nonce') || '';
-            if (!savedNonce) {
+            savedState = sessionStorage.getItem('mv_google_oidc_state') || '';
+            if (!savedNonce || !savedState) {
               const rawBk = localStorage.getItem('mv_google_oidc_backup');
               if (rawBk) {
                 const bk = JSON.parse(rawBk);
-                if (bk && bk.nonce && (Date.now() - Number(bk.ts || 0) < 900000)) {
-                  savedNonce = bk.nonce;
+                if (bk && bk.nonce && bk.state && (Date.now() - Number(bk.ts || 0) < 900000)) {
+                  if (!savedNonce) savedNonce = bk.nonce;
+                  if (!savedState) savedState = bk.state;
                 }
               }
             }
@@ -3352,10 +3396,13 @@
           try { window.history.replaceState({}, document.title, window.location.pathname); } catch (eH) {}
 
           try {
+            if (!savedNonce || !savedState || callbackState !== savedState) {
+              throw new Error('OIDC_STATE_MISMATCH');
+            }
             const { data: idRes, error: idErr } = await sb.auth.signInWithIdToken({
               provider: 'google',
               token: hashIdToken,
-              nonce: savedNonce || undefined
+              nonce: savedNonce
             });
             if (idErr) throw idErr;
             if (idRes && idRes.session) activeSession = idRes.session;
@@ -3493,7 +3540,7 @@
           <strong>4. 만 14세 미만 아동의 개인정보 보호</strong><br>
           본 서비스는 만 14세 이상을 대상으로 운영되며 가입 시 만 14세 이상 여부를 필수로 확인합니다.<br><br>
           <strong>5. 개인정보 보호책임자 및 문의처</strong><br>
-          이메일: joyongayo@gmail.com (시행일자: 2026년 12월 10일)
+          이메일: joyonga0915@gmail.com (시행일자: 2026년 12월 10일)
         `;
       }
       document.getElementById('legalModal').classList.add('open');
@@ -3561,7 +3608,8 @@
       try {
         const { data, error } = await sb.from('std_dict').select('definition').eq('word', '__mv_google_cid').maybeSingle();
         if (!error) {
-          const val = (data && data.definition) ? String(data.definition).trim() : '';
+          const rawVal = (data && data.definition) ? String(data.definition).trim() : '';
+          const val = GOOGLE_WEB_CID_STRICT_RE.test(rawVal) ? rawVal : '';
           dynamicGoogleWebClientId = val;
           try {
             if (val) localStorage.setItem('madevoca_google_cid_v58', val);
@@ -3576,7 +3624,7 @@
       const badge = document.getElementById('googleBrandAuthBadge');
       const inp = document.getElementById('inpAdminGoogleClientId');
       const cid = getEffectiveGoogleWebClientId();
-      const isValid = Boolean(cid && /\.apps\.googleusercontent\.com$/i.test(cid));
+      const isValid = Boolean(cid && GOOGLE_WEB_CID_STRICT_RE.test(cid));
       if (inp && document.activeElement !== inp) {
         inp.value = cid;
       }
@@ -3615,7 +3663,7 @@
       if (!myUser || !myUser.isAdmin) return;
       const inp = document.getElementById('inpAdminGoogleClientId');
       const raw = (inp ? inp.value : '').trim();
-      if (!raw || !/\.apps\.googleusercontent\.com$/i.test(raw)) {
+      if (!raw || !GOOGLE_WEB_CID_STRICT_RE.test(raw)) {
         showToast('올바른 Google 웹 클라이언트 ID(...apps.googleusercontent.com)를 입력해 주세요.');
         if (inp) inp.focus();
         return;
@@ -3704,7 +3752,7 @@
         !forceFallbackOnce &&
         isCustomBrandHost &&
         googleCid &&
-        /\.apps\.googleusercontent\.com$/i.test(googleCid) &&
+        GOOGLE_WEB_CID_STRICT_RE.test(googleCid) &&
         window.crypto &&
         window.crypto.subtle
       ) {
@@ -3807,14 +3855,21 @@
 
     async function submitDirectEmailSignup() {
       const suNameEl = document.getElementById('suName');
-      const name = suNameEl ? suNameEl.value.trim() : '';
+      const rawName = suNameEl ? suNameEl.value : '';
       const email = (document.getElementById('suEmail') ? document.getElementById('suEmail').value : '').trim().toLowerCase();
       const pw = document.getElementById('suPassword') ? document.getElementById('suPassword').value : '';
       const pwConfirm = document.getElementById('suPasswordConfirm') ? document.getElementById('suPasswordConfirm').value : '';
       const ageOk = document.getElementById('chkSuAge14') ? document.getElementById('chkSuAge14').checked : false;
       const privOk = document.getElementById('chkSuPrivacy') ? document.getElementById('chkSuPrivacy').checked : false;
 
-      if (!name) { alert('이름 또는 닉네임을 입력해 주세요.'); return; }
+      const nameValidation = sanitizeAuthNicknameEarly(rawName, email);
+      if (!nameValidation.ok) {
+        alert(rawName.trim() ? nameValidation.msg : '이름 또는 닉네임을 입력해 주세요.');
+        if (suNameEl) suNameEl.focus();
+        return;
+      }
+      const name = nameValidation.value;
+      if (suNameEl) suNameEl.value = name;
       if (!email || !email.includes('@')) { alert('올바른 이메일 주소를 입력해 주세요.'); return; }
       if (!pw || pw.length < 6) { alert('비밀번호는 6자리 이상으로 설정해 주세요.'); return; }
       if (pw !== pwConfirm) { alert('비밀번호와 비밀번호 확인이 일치하지 않습니다.'); return; }
@@ -3849,7 +3904,9 @@
       }
     }
 
-    async function finalizeEmailSignupRecord(email, name) {
+    async function finalizeEmailSignupRecord(email, rawName) {
+      const nv = sanitizeAuthNicknameEarly(rawName, email);
+      const name = nv.ok ? nv.value : nv.fallback;
       const kst = getNowKST();
       const isAdmin = (email === ADMIN_EMAIL);
       await sb.from('students').upsert({
@@ -4035,7 +4092,8 @@
       const provider = String(rawProvider).toUpperCase();
       const metaName = authUser.user_metadata && (authUser.user_metadata.full_name || authUser.user_metadata.name || authUser.user_metadata.nickname);
       const metaChangeCnt = Number((authUser.user_metadata && authUser.user_metadata.name_change_count) || 0) || 0;
-      const defaultName = metaName || email.split('@')[0];
+      const nvDefault = sanitizeAuthNicknameEarly(metaName, email);
+      const defaultName = nvDefault.ok ? nvDefault.value : nvDefault.fallback;
 
       const { data: existing } = await sb.from('students').select('*').eq('user_id', email).maybeSingle();
       const isAdmin = (email === ADMIN_EMAIL); // 닉네임 우회 완전 제거
@@ -9190,15 +9248,15 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261210_set64"></script>
-  <script src="./avatar-25d-studio.js?v=20261210_set64"></script>
-  <script src="./avatar-gacha.js?v=20261210_set64"></script>
-  <script src="./league.js?v=20261210_set64"></script>
-  <script src="./ui-minimal.js?v=20261210_set64"></script>
-  <script src="./avatar-ui.js?v=20261210_set64"></script>
-  <script src="./achievements.js?v=20261210_set64"></script>
-  <script src="./friends.js?v=20261210_set64"></script>
-  <script src="./tutorial.js?v=20261210_set64"></script>
+  <script src="./avatar-parts.js?v=20261210_set65"></script>
+  <script src="./avatar-25d-studio.js?v=20261210_set65"></script>
+  <script src="./avatar-gacha.js?v=20261210_set65"></script>
+  <script src="./league.js?v=20261210_set65"></script>
+  <script src="./ui-minimal.js?v=20261210_set65"></script>
+  <script src="./avatar-ui.js?v=20261210_set65"></script>
+  <script src="./achievements.js?v=20261210_set65"></script>
+  <script src="./friends.js?v=20261210_set65"></script>
+  <script src="./tutorial.js?v=20261210_set65"></script>
 
   <script>
     // =========================================================================
@@ -10576,6 +10634,6 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261210_set64"></script>
+  <script src="./xp-sync-v38.js?v=20261210_set65"></script>
 </body>
 </html>

@@ -731,7 +731,7 @@
         const rClass = r === 1 ? 'r1' : (r === 2 ? 'r2' : (r === 3 ? 'r3' : ''));
         const fKey = 'fr_' + idx;
         friendProfileLookup.set(fKey, f);
-        const codeStr = String(f.publicCode || '').toUpperCase();
+        const codeStr = normalizePublicCodeInput(f.publicCode || '');
 
         return `
           <div class="mv-fr-member-card" onclick="window.openFriendMemberProfile('${fKey}')">
@@ -752,7 +752,7 @@
             </div>
             <div class="mv-fr-member-right">
               <span class="mv-fr-xp-txt">${Number(f.weeklyXp) || 0} XP</span>
-              <button type="button" class="mv-fr-del-icon-btn" title="친구 끊기" onclick="event.stopPropagation(); window.confirmRemoveFriend('${esc(codeStr)}', '${esc(f.userName || '친구')}')">✕</button>
+              <button type="button" class="mv-fr-del-icon-btn" title="친구 끊기" onclick="event.stopPropagation(); window.confirmRemoveFriendByKey('${fKey}')">✕</button>
             </div>
           </div>
         `;
@@ -810,7 +810,7 @@
         searchResHtml = `<div class="mv-fr-search-msg">일치하는 @고유아이디 회원을 찾지 못했어요.</div>`;
       } else {
         const m = sr.member;
-        const codeStr = String(m.publicCode || '').toUpperCase();
+        const codeStr = normalizePublicCodeInput(m.publicCode || '');
         const sKey = 'search_hit';
         friendProfileLookup.set(sKey, m);
         const rel = sr.isMe ? 'ME' : (getRelationshipByCode(codeStr).status !== 'NONE' ? getRelationshipByCode(codeStr).status : (sr.friendStatus || 'NONE'));
@@ -854,7 +854,7 @@
     let receivedHtml = '';
     if (friendState.receivedRequests.length > 0) {
       const rows = friendState.receivedRequests.map((r, idx) => {
-        const codeStr = String(r.publicCode || '').toUpperCase();
+        const codeStr = normalizePublicCodeInput(r.publicCode || '');
         const rKey = 'rec_' + idx;
         friendProfileLookup.set(rKey, r);
         const isBusy = (friendState.actionBusyCode === codeStr);
@@ -888,7 +888,7 @@
     let sentHtml = '';
     if (friendState.sentRequests.length > 0) {
       const rows = friendState.sentRequests.map((r, idx) => {
-        const codeStr = String(r.publicCode || '').toUpperCase();
+        const codeStr = normalizePublicCodeInput(r.publicCode || '');
         const sKey = 'snt_' + idx;
         friendProfileLookup.set(sKey, r);
         const isBusy = (friendState.actionBusyCode === codeStr);
@@ -1098,6 +1098,12 @@
     }
   };
 
+  window.confirmRemoveFriendByKey = function (lookupKey) {
+    const m = friendProfileLookup.get(lookupKey);
+    if (!m) return;
+    window.confirmRemoveFriend(m.publicCode, m.userName || '친구');
+  };
+
   window.confirmRemoveFriend = function (targetCode, targetName) {
     const code = normalizePublicCodeInput(targetCode);
     if (!code) return;
@@ -1132,11 +1138,12 @@
     const effectiveRel = (rel !== 'NONE') ? rel : (vm.friendStatus || 'NONE');
     const isBusy = (friendState.actionBusyCode === code);
 
+    friendProfileLookup.set('modal_cur', { publicCode: code, userName: vm.userName || '친구' });
     if (effectiveRel === 'FRIEND') {
       return `
         <div class="mv-mp-self-btn-row">
           <span class="mv-mp-friend-badge">친구 ✓</span>
-          <button type="button" class="mv-mp-mini-btn" ${isBusy ? 'disabled' : ''} onclick="window.confirmRemoveFriend('${esc(code)}', '${esc(vm.userName || '친구')}')">친구 끊기</button>
+          <button type="button" class="mv-mp-mini-btn" ${isBusy ? 'disabled' : ''} onclick="window.confirmRemoveFriendByKey('modal_cur')">친구 끊기</button>
         </div>
       `;
     }

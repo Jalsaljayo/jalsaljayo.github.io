@@ -6,7 +6,7 @@
   'use strict';
 
   const LEAGUE_ASSET_BASE = './assets/league/';
-  const LEAGUE_ASSET_VER = '?v=20261210_set64';
+  const LEAGUE_ASSET_VER = '?v=20261210_set65';
 
   const LEAGUE_TIERS = [
     { id: 0, name: '루키',         short: '루키',    group: 'ROOKIE',  asset: 'badge_01_rookie',    accent: '#4D7C0F', bg: '#F4FCE3', glow: 'rgba(101, 163, 13, 0.24)' },
@@ -1656,8 +1656,11 @@
       zoneChipHtml = `<span class="mv-mp-tier-rank">${vm.rank}위${zTxt}</span>`;
     }
 
-    const handleChipHtml = vm.publicCode
-      ? `<span id="mvPubProfHandleChip" class="mv-mp-handle-chip" onclick="if(navigator.clipboard){navigator.clipboard.writeText('${safeEsc(vm.publicCode)}'); if(window.showToast) window.showToast('고유 아이디 ${safeEsc(vm.publicCode)} 복사 완료!');}">${safeEsc(vm.publicCode)}</span>`
+    const cleanPubCode = /^@[A-Z0-9]{6}$/.test(String(vm.publicCode || '').trim().toUpperCase())
+      ? String(vm.publicCode).trim().toUpperCase()
+      : '';
+    const handleChipHtml = cleanPubCode
+      ? `<span id="mvPubProfHandleChip" class="mv-mp-handle-chip" data-code="${cleanPubCode}" onclick="if(navigator.clipboard && this.dataset.code){navigator.clipboard.writeText(this.dataset.code); if(window.showToast) window.showToast('고유 아이디 ' + this.dataset.code + ' 복사 완료!');}">${cleanPubCode}</span>`
       : `<span id="mvPubProfHandleChip" class="mv-mp-handle-chip" style="display:none;"></span>`;
 
     let actionSlotHtml = '';

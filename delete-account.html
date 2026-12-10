@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'self' https://reerlnjgvhxikcoewpsh.supabase.co;">
   <title>계정 및 데이터 영구 삭제 - 메이드보카 (MadeVoca)</title>
   <link rel="canonical" href="https://madevoca.com/delete-account.html">
   <meta property="og:site_name" content="메이드보카">
@@ -67,7 +69,7 @@
 
     <div class="card">
       <h2>방법 3. 이메일 삭제 요청 (로그인 불가 시)</h2>
-      <p>계정 비밀번호 분실 등으로 직접 로그인이 어려운 경우 <strong>joyongayo@gmail.com</strong>으로 가입 이메일 주소를 적어 탈퇴를 요청해 주시면 영업일 기준 3일 이내에 모든 데이터를 영구 파기해 드립니다.</p>
+      <p>계정 비밀번호 분실 등으로 직접 로그인이 어려운 경우 <strong>joyonga0915@gmail.com</strong>으로 가입 이메일 주소를 적어 탈퇴를 요청해 주시면 영업일 기준 3일 이내에 모든 데이터를 영구 파기해 드립니다.</p>
       <p style="margin-bottom:0;"><a href="./privacy.html" style="color:var(--primary); font-weight:700;">개인정보처리방침 보기</a> · <a href="./index.html" style="color:var(--primary); font-weight:700;">메이드보카 홈으로</a></p>
     </div>
   </div>
@@ -87,17 +89,20 @@
       box.innerText = msg;
     }
 
+    const ADMIN_PROTECTED_EMAIL = 'joyonga0915@gmail.com';
+    const GOOGLE_CID_STRICT_RE = /^[0-9]+-[a-z0-9_]+\.apps\.googleusercontent\.com$/i;
     const DEFAULT_GOOGLE_WEB_CLIENT_ID = '';
     let dynamicGoogleClientId = '';
 
     async function loadBrandGoogleClientId() {
       try {
-        const cached = localStorage.getItem('madevoca_google_cid_v58') || '';
-        if (cached) dynamicGoogleClientId = cached;
+        const cached = (localStorage.getItem('madevoca_google_cid_v58') || '').trim();
+        if (GOOGLE_CID_STRICT_RE.test(cached)) dynamicGoogleClientId = cached;
         const { data } = await sb.from('std_dict').select('definition').eq('word', '__mv_google_cid').maybeSingle();
         const dbVal = (data && data.definition) ? String(data.definition).trim() : '';
-        dynamicGoogleClientId = dbVal;
-        if (dbVal) localStorage.setItem('madevoca_google_cid_v58', dbVal);
+        const validVal = GOOGLE_CID_STRICT_RE.test(dbVal) ? dbVal : '';
+        dynamicGoogleClientId = validVal;
+        if (validVal) localStorage.setItem('madevoca_google_cid_v58', validVal);
         else localStorage.removeItem('madevoca_google_cid_v58');
       } catch (e) {}
     }
@@ -128,17 +133,26 @@
       const hashIdToken = hashParams.get('id_token');
       if (hashIdToken) {
         let savedNonce = '';
+        let savedState = '';
+        const returnedState = hashParams.get('state') || '';
         try {
           savedNonce = sessionStorage.getItem('mv_del_oidc_nonce') || localStorage.getItem('mv_del_oidc_nonce') || '';
+          savedState = sessionStorage.getItem('mv_del_oidc_state') || localStorage.getItem('mv_del_oidc_state') || '';
           sessionStorage.removeItem('mv_del_oidc_nonce');
           localStorage.removeItem('mv_del_oidc_nonce');
+          sessionStorage.removeItem('mv_del_oidc_state');
+          localStorage.removeItem('mv_del_oidc_state');
         } catch (e) {}
         try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
+        if (!savedNonce || !savedState || returnedState !== savedState) {
+          showMsg('보안 검증 실패: 만료되었거나 유효하지 않은 인증 요청입니다. 다시 로그인해 주세요.', true);
+          return;
+        }
         try {
           const { error: idErr } = await sb.auth.signInWithIdToken({
             provider: 'google',
             token: hashIdToken,
-            nonce: savedNonce || undefined
+            nonce: savedNonce
           });
           if (idErr) throw idErr;
           showMsg('본인 확인이 완료되었습니다. 아래 빨간색 버튼을 누르면 즉시 영구 삭제됩니다.', false);
@@ -183,13 +197,16 @@
       const redirectTo = window.location.origin + window.location.pathname;
       const cid = (dynamicGoogleClientId || DEFAULT_GOOGLE_WEB_CLIENT_ID || '').trim();
       const isCustomDomain = location.protocol === 'https:' && (location.hostname === 'madevoca.com' || location.hostname === 'www.madevoca.com');
-      if (cid && /\.apps\.googleusercontent\.com$/i.test(cid) && isCustomDomain && window.crypto && window.crypto.subtle) {
+      if (cid && GOOGLE_CID_STRICT_RE.test(cid) && isCustomDomain && window.crypto && window.crypto.subtle) {
         try {
           const rawNonce = makeRandomHex(16);
           const hashedNonce = await sha256HexString(rawNonce);
+          const stateToken = 'mvdel_' + makeRandomHex(12);
           try {
             sessionStorage.setItem('mv_del_oidc_nonce', rawNonce);
             localStorage.setItem('mv_del_oidc_nonce', rawNonce);
+            sessionStorage.setItem('mv_del_oidc_state', stateToken);
+            localStorage.setItem('mv_del_oidc_state', stateToken);
           } catch (e) {}
           const authUrl = 'https://accounts.google.com/o/oauth2/v2/auth'
             + '?client_id=' + encodeURIComponent(cid)
@@ -197,6 +214,7 @@
             + '&response_type=id_token'
             + '&scope=' + encodeURIComponent('openid email profile')
             + '&nonce=' + encodeURIComponent(hashedNonce)
+            + '&state=' + encodeURIComponent(stateToken)
             + '&prompt=select_account';
           window.location.href = authUrl;
           return;
@@ -238,6 +256,12 @@
     }
 
     async function executePermanentDelete() {
+      const { data: { session } } = await sb.auth.getSession();
+      const curEmail = (session && session.user && session.user.email) ? session.user.email.trim().toLowerCase() : '';
+      if (curEmail === ADMIN_PROTECTED_EMAIL) {
+        showMsg('교사용 관리자 계정은 실수로 삭제되지 않도록 보호되어 있습니다.', true);
+        return;
+      }
       if (!confirm('정말로 메이드보카 계정과 모든 학습 데이터를 영구 삭제하시겠습니까? 삭제 후에는 복구할 수 없습니다.')) return;
       const btn = document.getElementById('btnExecDelete');
       btn.disabled = true; btn.innerText = '영구 삭제 처리 중...';
