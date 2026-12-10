@@ -87,12 +87,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v72') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v73') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261210_set70', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261211_set71', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -846,8 +846,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261210_set70">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set70">
+  <link rel="stylesheet" href="./theme.css?v=20261211_set71">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261211_set71">
 </head>
 <body>
 
@@ -1144,7 +1144,7 @@
           <div class="freeze-top-row">
             <div style="font-size:13px; font-weight:800; color:var(--text-main); display:flex; align-items:center; gap:6px;">
               <span id="freezeTitleIcon"></span>
-              <span>스트릭 프리즈 (방어권)</span>
+              <span>방어권</span>
             </div>
             <div class="freeze-slot-wrap">
               <span id="freezeSlotIcons" style="display:inline-flex; align-items:center; gap:3px;"></span>
@@ -1834,8 +1834,8 @@
 
   <div id="toast">알림</div>
 
-  <script src="./sfx-engine.js?v=20261210_set70"></script>
-  <script src="./quiz-pool-100.js?v=20261210_set70"></script>
+  <script src="./sfx-engine.js?v=20261211_set71"></script>
+  <script src="./quiz-pool-100.js?v=20261211_set71"></script>
   <script>
     // =========================================================================
     // 1. 보안 설정 및 전역 상태 (프론트엔드 API 키 완전 제거 · 서버 프록시 연동)
@@ -2350,6 +2350,62 @@
     let dailyPoemCache = { used: 0, adWatched: 0, serverSynced: false };
     const preloadedSynAntCache = new Map(); // 1·2단계 호출 시 유의어·반의어 동시 선로딩 캐시 (API 호출 50% 절감)
     let streakFreezeProtectedToday = 0;
+    let lastAttendanceSyncedDateKst = '';
+    let attendanceSyncInFlight = null;
+
+    function getFreezeBannerAckKey(uid, dateStr) {
+      return `madevoca_freeze_ack_v73_${String(uid || 'guest').toLowerCase().trim()}_${dateStr}`;
+    }
+
+    function isFreezeBannerAckedToday(uid, dateStr) {
+      try {
+        return localStorage.getItem(getFreezeBannerAckKey(uid, dateStr)) === '1';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    window.dismissFreezeNoticeBannerToday = function () {
+      const kst = getNowKST();
+      const uid = (myUser && myUser.userId) ? myUser.userId : 'guest';
+      streakFreezeProtectedToday = 0;
+      try {
+        localStorage.setItem(getFreezeBannerAckKey(uid, kst.date), '1');
+      } catch (e) {}
+      const bannerEl = document.getElementById('streakFreezeNoticeBanner');
+      if (bannerEl) bannerEl.style.display = 'none';
+    };
+
+    window.ensureTodayStudyAttendanceSynced = async function (fromStudyAction) {
+      if (!myUser || !myUser.userId) return;
+      const kst = getNowKST();
+      if (fromStudyAction && streakFreezeProtectedToday > 0) {
+        window.dismissFreezeNoticeBannerToday();
+      }
+      if (lastAttendanceSyncedDateKst === kst.date) return;
+      if (attendanceSyncInFlight) return attendanceSyncInFlight;
+
+      attendanceSyncInFlight = (async () => {
+        try {
+          const { data: streakRes, error } = await sb.rpc('sync_daily_streak');
+          if (!error && streakRes && streakRes.streak != null) {
+            lastAttendanceSyncedDateKst = kst.date;
+            myUser.streak = Math.max(1, Number(streakRes.streak) || myUser.streak || 1);
+            if (streakRes.bestStreak != null) {
+              myUser.bestStreak = Math.max(myUser.bestStreak || 1, Number(streakRes.bestStreak) || 1);
+            }
+            if (streakRes.freezes != null) {
+              myUser.streakFreezes = Math.max(0, Math.min(MAX_STREAK_FREEZES, Number(streakRes.freezes)));
+            }
+            if (typeof renderStreakFreezeCard === 'function') renderStreakFreezeCard();
+          }
+        } catch (e) {
+        } finally {
+          attendanceSyncInFlight = null;
+        }
+      })();
+      return attendanceSyncInFlight;
+    };
     let lastPwResetReqAt = 0;
     const MAX_DAILY_SYN_ADS = 5;
     const FREE_DAILY_POEM_LIMIT = 1;
@@ -2687,6 +2743,9 @@
     }
 
     async function consumeOnePoemCredit() {
+      if (typeof window.ensureTodayStudyAttendanceSynced === 'function') {
+        window.ensureTodayStudyAttendanceSynced(true);
+      }
       try {
         const { data: rpcRes, error: rpcErr } = await sb.rpc('consume_poem_quota');
         if (!rpcErr && rpcRes && rpcRes.used != null) {
@@ -4164,9 +4223,12 @@
       const isAdmin = (await checkIsAdminEmail(email)); // 닉네임 우회 완전 제거
 
       if (existing) {
+        const kstBoot = getNowKST();
         const streakSync = await syncStudentStreak(existing);
+        lastAttendanceSyncedDateKst = kstBoot.date;
         streakFreezeProtectedToday = streakSync.freezeUsed || 0;
-        if (existing.last_freeze_used_date === getNowKST().date && streakFreezeProtectedToday === 0) {
+        const rawFreezeDate = existing.last_freeze_used_date ? String(existing.last_freeze_used_date).slice(0, 10) : '';
+        if (rawFreezeDate === kstBoot.date && streakFreezeProtectedToday === 0) {
           streakFreezeProtectedToday = 1;
         }
         let localChanged = 0;
@@ -4195,10 +4257,24 @@
         await loadUserGroupsAndMap();
         await loadUserWrongNotes();
         await syncDailyQuizUsageFromDb();
+
+        // [v73 교차 검증] 어제 실제 단어 학습 기록이 있거나, 오늘 이미 공부를 마쳤거나, 배너를 닫은 경우 방어권 발동 배너 숨김
+        const studiedYesterdayLocal = Array.isArray(myWords) && myWords.some(
+          w => w && !w.isCsv && String(w.updatedAt || '').indexOf(kstBoot.yesterday) === 0
+        );
+        const studiedTodayLocal = (
+          (Array.isArray(myWords) && myWords.some(w => w && !w.isCsv && String(w.updatedAt || '').indexOf(kstBoot.date) === 0)) ||
+          (dailyQuizCache && Number(dailyQuizCache.used) > 0) ||
+          (dailyPoemCache && Number(dailyPoemCache.used) > 0)
+        );
+        if (studiedYesterdayLocal || studiedTodayLocal || isFreezeBannerAckedToday(email, kstBoot.date)) {
+          streakFreezeProtectedToday = 0;
+        }
+
         setupUserView();
-        if (streakSync.freezeUsed > 0) {
+        if (streakSync.freezeUsed > 0 && !studiedYesterdayLocal) {
           setTimeout(() => {
-            showToast(`❄️ 스트릭 프리즈가 발동되어 ${myUser.streak}일 연속 기록을 지켰습니다!`);
+            showToast(`❄️ 방어권이 발동되어 ${myUser.streak}일 연속 기록을 지켰습니다!`);
           }, 600);
         }
         checkAndPlayFirstOpening();
@@ -4415,6 +4491,7 @@
       myGroups = []; wordGroupMap = {}; myWrongNotes = []; quizPlayMode = 'NORMAL'; currentQuizData = null; lastAnalyzedPoemData = null;
       dailyQuizCache = { used: 0, adWatched: 0, correctToday: 0, combo: 0, maxCombo: 0, questClaimed: false, quizFreezeClaimed: false };
       streakFreezeProtectedToday = 0;
+      lastAttendanceSyncedDateKst = '';
       dailySynCache = { used: 0, adWatched: 0, serverSynced: false };
       showScreen('screen-login');
     }
@@ -5220,7 +5297,7 @@
       if (bannerEl) {
         if (streakFreezeProtectedToday > 0) {
           bannerEl.style.display = 'flex';
-          bannerEl.innerHTML = `${getFreezeShieldSvg(true, 18)} <span>스트릭 프리즈가 자동 발동되어 <strong>${(myUser && myUser.streak) || 1}일 연속</strong> 기록을 지켰어요! 빈 방어권을 다시 충전해 두세요.</span>`;
+          bannerEl.innerHTML = `<div style="display:flex; align-items:center; gap:7px; flex:1; min-width:0;">${getFreezeShieldSvg(true, 18)} <span>방어권이 자동 발동되어 <strong>${(myUser && myUser.streak) || 1}일 연속</strong> 기록을 지켰어요!</span></div><button type="button" class="mv-freeze-banner-close" onclick="dismissFreezeNoticeBannerToday()" aria-label="배너 닫기">✕</button>`;
         } else {
           bannerEl.style.display = 'none';
         }
@@ -5287,7 +5364,7 @@
         alert(`방어권 충전에는 ${STREAK_FREEZE_XP_COST} XP가 필요합니다. (현재 보유: ${totalXp} XP)`);
         return;
       }
-      if (!confirm(`모아둔 경험치 중 ${STREAK_FREEZE_XP_COST} XP를 사용하여 '스트릭 프리즈(방어권)' 1개를 장착하시겠습니까?`)) return;
+      if (!confirm(`모아둔 경험치 중 ${STREAK_FREEZE_XP_COST} XP를 사용하여 방어권 1개를 장착하시겠습니까?`)) return;
 
       const btn = document.getElementById('btnBuyFreezeXp');
       if (btn) { btn.disabled = true; btn.innerText = '장착 중...'; }
@@ -5309,7 +5386,7 @@
           if (res.bonusXp != null) myUser.bonusXp = Number(res.bonusXp);
           playRewardSound('TICKET');
           fireConfetti(false);
-          showToast(`❄️ 스트릭 프리즈 장착 완료! (${myUser.streakFreezes}/${MAX_STREAK_FREEZES}개)`);
+          showToast(`❄️ 방어권 장착 완료! (${myUser.streakFreezes}/${MAX_STREAK_FREEZES}개)`);
         }
       } catch (err) {
         alert('방어권 충전 처리 중 오류가 발생했습니다. 2단계 SQL 패치가 실행되었는지 확인해 주세요.\n(' + (err.message || err) + ')');
@@ -5344,7 +5421,7 @@
           myUser.streakFreezes = Number(res.freezes);
           playRewardSound('GOLD');
           fireConfetti(true);
-          showToast(`🎁 퀴즈 5정답 보상! 무료 스트릭 프리즈 +1개 획득 (${myUser.streakFreezes}/${MAX_STREAK_FREEZES})`);
+          showToast(`🎁 퀴즈 5정답 보상! 무료 방어권 +1개 획득 (${myUser.streakFreezes}/${MAX_STREAK_FREEZES})`);
         }
       } catch (err) {
         alert('무료 방어권 수령 중 오류가 발생했습니다. 2단계 SQL 패치 적용 여부를 확인해 주세요.\n(' + (err.message || err) + ')');
@@ -5384,7 +5461,7 @@
             fireConfetti(true);
             showToast(
               gotFreeze
-                ? `🔥 오늘의 목표 달성! 스트릭 보너스 +${rewardXp} XP & 7일 연속 무료 방어권 +1개 획득!`
+                ? `🔥 오늘의 목표 달성! 연속 학습 보너스 +${rewardXp} XP & 7일 연속 무료 방어권 +1개 획득!`
                 : `🔥 오늘의 목표 달성! 연속 학습 보너스 +${rewardXp} XP 추가 지급!`
             );
           }
@@ -9430,15 +9507,15 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261210_set70"></script>
-  <script src="./avatar-25d-studio.js?v=20261210_set70"></script>
-  <script src="./avatar-gacha.js?v=20261210_set70"></script>
-  <script src="./league.js?v=20261210_set70"></script>
-  <script src="./ui-minimal.js?v=20261210_set70"></script>
-  <script src="./avatar-ui.js?v=20261210_set70"></script>
-  <script src="./achievements.js?v=20261210_set70"></script>
-  <script src="./friends.js?v=20261210_set70"></script>
-  <script src="./tutorial.js?v=20261210_set70"></script>
+  <script src="./avatar-parts.js?v=20261211_set71"></script>
+  <script src="./avatar-25d-studio.js?v=20261211_set71"></script>
+  <script src="./avatar-gacha.js?v=20261211_set71"></script>
+  <script src="./league.js?v=20261211_set71"></script>
+  <script src="./ui-minimal.js?v=20261211_set71"></script>
+  <script src="./avatar-ui.js?v=20261211_set71"></script>
+  <script src="./achievements.js?v=20261211_set71"></script>
+  <script src="./friends.js?v=20261211_set71"></script>
+  <script src="./tutorial.js?v=20261211_set71"></script>
 
   <script>
     // =========================================================================
@@ -10175,7 +10252,7 @@
             return;
           }
           window.openMvActionSheet({
-            title: '스트릭 방어권 장착',
+            title: '방어권 장착',
             desc: `보유 경험치 중 ${STREAK_FREEZE_XP_COST} XP를 사용하여 결석 시 연속 학습을 지켜주는 방어권 1개를 장착할까요?`,
             confirmText: `${STREAK_FREEZE_XP_COST} XP로 장착`,
             danger: false,
@@ -10833,6 +10910,6 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261210_set70"></script>
+  <script src="./xp-sync-v38.js?v=20261211_set71"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const SFX_VER = '?v=20261210_set70';
+  const SFX_VER = '?v=20261211_set71';
   const SFX_BASE = './assets/sfx/';
 
   const SFX_CATALOG = {

@@ -878,10 +878,16 @@
       else qSub.innerText = '4단계 3개';
     }
 
-    // 방어권 발동 배너 문구 간결화
+    // 방어권 발동 배너 문구 간결화 + 닫기(✕) 버튼 제공
     const bannerEl = document.getElementById('streakFreezeNoticeBanner');
     if (bannerEl && bannerEl.style.display === 'flex' && typeof window.getFreezeShieldSvg === 'function') {
-      bannerEl.innerHTML = `${window.getFreezeShieldSvg(true, 16)} <span>방어권이 발동되어 <strong>${streakNow}일 연속</strong> 기록을 지켰어요!</span>`;
+      bannerEl.innerHTML = `
+        <div style="display:flex; align-items:center; gap:7px; flex:1; min-width:0;">
+          ${window.getFreezeShieldSvg(true, 16)}
+          <span>방어권이 발동되어 <strong>${streakNow}일 연속</strong> 기록을 지켰어요!</span>
+        </div>
+        <button type="button" class="mv-freeze-banner-close" onclick="dismissFreezeNoticeBannerToday()" aria-label="배너 닫기">✕</button>
+      `;
     }
     if (typeof window.syncQuizEntryCardUI === 'function') {
       window.syncQuizEntryCardUI();
@@ -1009,7 +1015,7 @@
       fModal.innerHTML = `
         <div class="bottom-sheet">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <div style="font-size:17px; font-weight:800;">스트릭 프리즈 (방어권)</div>
+            <div style="font-size:17px; font-weight:800;">방어권</div>
             <button type="button" onclick="document.getElementById('mvFreezeSheetModal').classList.remove('open')" style="background:none; border:none; font-size:20px; color:var(--text-sub); cursor:pointer;">✕</button>
           </div>
           <div style="font-size:12.5px; color:var(--text-sub); margin-bottom:14px;">결석 시 자동 발동해 연속 기록을 지킵니다 (최대 2개).</div>

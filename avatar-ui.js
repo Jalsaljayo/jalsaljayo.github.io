@@ -295,7 +295,7 @@
     const link = document.createElement('link');
     link.id = 'mvAvatarUiExternalCss';
     link.rel = 'stylesheet';
-    link.href = './avatar-ui.css?v=20261210_set70';
+    link.href = './avatar-ui.css?v=20261211_set71';
     document.head.appendChild(link);
   }
 

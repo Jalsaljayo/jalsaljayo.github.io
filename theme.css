@@ -3749,3 +3749,31 @@ input[data-mv-tut-locked="1"] {
   line-height: 1.45;
   word-break: keep-all;
 }
+
+/* --------------------------------------------------------------------------
+   [v73 Step 2] 방어권 발동 안내 배너 닫기 버튼 & 정렬 스타일
+   -------------------------------------------------------------------------- */
+#streakFreezeNoticeBanner {
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mv-freeze-banner-close {
+  border: none;
+  background: rgba(3, 105, 161, 0.10);
+  color: #0369A1;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+}
+.mv-freeze-banner-close:active {
+  background: rgba(3, 105, 161, 0.20);
+}

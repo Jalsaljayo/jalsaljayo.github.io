@@ -166,6 +166,18 @@
   };
 
   window.notifyGlobalXpChanged = async function (sourceTag) {
+    const isStudyAction = (
+      sourceTag === 'word_insert' ||
+      sourceTag === 'word_step' ||
+      sourceTag === 'poem_add' ||
+      sourceTag === 'poem_add_all' ||
+      sourceTag === 'quiz_word_add' ||
+      sourceTag === 'quiz_attempt' ||
+      sourceTag === 'daily_quest'
+    );
+    if (isStudyAction && typeof window.ensureTodayStudyAttendanceSynced === 'function') {
+      await window.ensureTodayStudyAttendanceSynced(true);
+    }
     if (typeof window.invalidateLeagueCache === 'function') {
       window.invalidateLeagueCache(sourceTag !== 'league');
     }
@@ -649,7 +661,7 @@
         return;
       }
       window.openMvActionSheet({
-        title: '스트릭 방어권 장착',
+        title: '방어권 장착',
         desc: `가용 경험치 중 ${STREAK_FREEZE_XP_COST} XP를 사용하여 결석 시 연속 학습을 지켜주는 방어권 1개를 장착할까요?\n(누적 레벨과 주간리그 점수는 깎이지 않습니다.)`,
         confirmText: `${STREAK_FREEZE_XP_COST} XP로 장착`,
         danger: false,
@@ -755,6 +767,9 @@
       window.checkQuizAnswer = async function (btnEl, choiceIdx) {
         const prevBonus = Number(myUser && myUser.bonusXp) || 0;
         const r = await origCheckQuiz.apply(this, arguments);
+        if (typeof window.ensureTodayStudyAttendanceSynced === 'function') {
+          await window.ensureTodayStudyAttendanceSynced(true);
+        }
         const nextBonus = Number(myUser && myUser.bonusXp) || 0;
         if (nextBonus !== prevBonus) {
           await window.notifyGlobalXpChanged('quiz_attempt');
@@ -795,6 +810,9 @@
 
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible' && typeof myUser !== 'undefined' && myUser && myUser.userId) {
+        if (typeof window.ensureTodayStudyAttendanceSynced === 'function') {
+          window.ensureTodayStudyAttendanceSynced(false);
+        }
         if (Date.now() - syncStore.lastSyncAt > 15000) {
           window.syncAllXpLeagueAvatarSnapshot(true);
           if (typeof currentMainTabName !== 'undefined' && currentMainTabName === 'rank' && typeof window.loadRanking === 'function') {
