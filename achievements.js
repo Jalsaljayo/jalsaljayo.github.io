@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const ASSET_VER = '?v=20261210_set65';
+  const ASSET_VER = '?v=20261210_set67';
   const LEAGUE_EMBLEM_BASE = './assets/league/';
 
   // 추후 전용 캐릭터 배지 원화(assets/badges/ach_*.webp)를 업로드했을 때 enabled: true로 바꾸면 즉시 전환됩니다.
@@ -1711,9 +1711,6 @@
               <div class="mv-rep-title-row" style="margin-top:3px;">
                 <span class="mv-rep-badge-name">${esc(cInfo.meta.name)}${esc(moreNote)}</span>
                 <span class="mv-rep-claim-cta-pill">배지 획득 +${cInfo.nextClaimXp} XP</span>
-              </div>
-              <div class="mv-rep-prog-meta" style="margin-top:5px;">
-                <span style="color:#B45309; font-weight:800;">배지를 누르면 진동·축하 연출과 함께 XP가 지급됩니다!</span>
               </div>
             </div>
           </button>

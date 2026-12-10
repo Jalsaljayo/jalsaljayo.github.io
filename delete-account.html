@@ -69,7 +69,7 @@
 
     <div class="card">
       <h2>방법 3. 이메일 삭제 요청 (로그인 불가 시)</h2>
-      <p>계정 비밀번호 분실 등으로 직접 로그인이 어려운 경우 <strong>joyonga0915@gmail.com</strong>으로 가입 이메일 주소를 적어 탈퇴를 요청해 주시면 영업일 기준 3일 이내에 모든 데이터를 영구 파기해 드립니다.</p>
+      <p>계정 비밀번호 분실 등으로 직접 로그인이 어려운 경우 <strong>madevoca@gmail.com</strong>으로 가입 이메일 주소를 적어 탈퇴를 요청해 주시면 영업일 기준 3일 이내에 모든 데이터를 영구 파기해 드립니다.</p>
       <p style="margin-bottom:0;"><a href="./privacy.html" style="color:var(--primary); font-weight:700;">개인정보처리방침 보기</a> · <a href="./index.html" style="color:var(--primary); font-weight:700;">메이드보카 홈으로</a></p>
     </div>
   </div>
@@ -89,7 +89,7 @@
       box.innerText = msg;
     }
 
-    const ADMIN_PROTECTED_EMAIL = 'joyonga0915@gmail.com';
+    const ADMIN_PROTECTED_SHA256 = '667879abc18ea485070e44468f2cdc2d0aa463ff3c68b67fbd04ec97fbc970e2';
     const GOOGLE_CID_STRICT_RE = /^[0-9]+-[a-z0-9_]+\.apps\.googleusercontent\.com$/i;
     const DEFAULT_GOOGLE_WEB_CLIENT_ID = '';
     let dynamicGoogleClientId = '';
@@ -258,7 +258,8 @@
     async function executePermanentDelete() {
       const { data: { session } } = await sb.auth.getSession();
       const curEmail = (session && session.user && session.user.email) ? session.user.email.trim().toLowerCase() : '';
-      if (curEmail === ADMIN_PROTECTED_EMAIL) {
+      const curEmailHash = curEmail ? await sha256HexString(curEmail) : '';
+      if (curEmailHash === ADMIN_PROTECTED_SHA256) {
         showMsg('교사용 관리자 계정은 실수로 삭제되지 않도록 보호되어 있습니다.', true);
         return;
       }

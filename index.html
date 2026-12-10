@@ -87,12 +87,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v67') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v69') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261210_set65', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261210_set67', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -846,8 +846,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261210_set65">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set65">
+  <link rel="stylesheet" href="./theme.css?v=20261210_set67">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set67">
 </head>
 <body>
 
@@ -1805,7 +1805,7 @@
 
   <div id="toast">알림</div>
 
-  <script src="./quiz-pool-100.js?v=20261210_set65"></script>
+  <script src="./quiz-pool-100.js?v=20261210_set67"></script>
   <script>
     // =========================================================================
     // 1. 보안 설정 및 전역 상태 (프론트엔드 API 키 완전 제거 · 서버 프록시 연동)
@@ -1815,7 +1815,18 @@
     const SUPABASE_KEY = 'sb_publishable_twGcUbujfgWFtajD5uDigg_80mLxmvQ';
     const GEMINI_PROXY_URL = `${SUPABASE_URL}/functions/v1/gemini-proxy`;
     const NAVER_AUTH_URL = `${SUPABASE_URL}/functions/v1/naver-auth`;
-    const ADMIN_EMAIL = 'joyonga0915@gmail.com'.trim().toLowerCase();
+    const ADMIN_EMAIL_SHA256 = '667879abc18ea485070e44468f2cdc2d0aa463ff3c68b67fbd04ec97fbc970e2';
+    async function checkIsAdminEmail(rawEmail) {
+      const norm = String(rawEmail || '').trim().toLowerCase();
+      if (!norm || !window.crypto || !window.crypto.subtle) return false;
+      try {
+        const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(norm));
+        const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        return hex === ADMIN_EMAIL_SHA256;
+      } catch (e) {
+        return false;
+      }
+    }
     // 구글 로그인 화면에 supabase.co 대신 '메이드보카 (madevoca.com)'를 직접 띄우는 웹 클라이언트 ID (관리자 모드에서도 노코드로 저장 가능)
     const GOOGLE_WEB_CID_STRICT_RE = /^[0-9]+-[a-z0-9_]+\.apps\.googleusercontent\.com$/i;
     const DEFAULT_GOOGLE_WEB_CLIENT_ID = '';
@@ -3540,7 +3551,7 @@
           <strong>4. 만 14세 미만 아동의 개인정보 보호</strong><br>
           본 서비스는 만 14세 이상을 대상으로 운영되며 가입 시 만 14세 이상 여부를 필수로 확인합니다.<br><br>
           <strong>5. 개인정보 보호책임자 및 문의처</strong><br>
-          이메일: joyonga0915@gmail.com (시행일자: 2026년 12월 10일)
+          이메일: madevoca@gmail.com (시행일자: 2026년 12월 10일)
         `;
       }
       document.getElementById('legalModal').classList.add('open');
@@ -3908,7 +3919,7 @@
       const nv = sanitizeAuthNicknameEarly(rawName, email);
       const name = nv.ok ? nv.value : nv.fallback;
       const kst = getNowKST();
-      const isAdmin = (email === ADMIN_EMAIL);
+      const isAdmin = (await checkIsAdminEmail(email));
       await sb.from('students').upsert({
         user_id: email, user_name: name, provider: 'EMAIL', pin: 'EMAIL_AUTH',
         school_info: '', streak: 1, bonus_xp: 0, last_study_date: kst.date, created_at: kst.full, last_access_at: kst.full
@@ -4096,7 +4107,7 @@
       const defaultName = nvDefault.ok ? nvDefault.value : nvDefault.fallback;
 
       const { data: existing } = await sb.from('students').select('*').eq('user_id', email).maybeSingle();
-      const isAdmin = (email === ADMIN_EMAIL); // 닉네임 우회 완전 제거
+      const isAdmin = (await checkIsAdminEmail(email)); // 닉네임 우회 완전 제거
 
       if (existing) {
         const streakSync = await syncStudentStreak(existing);
@@ -4198,7 +4209,7 @@
 
       const kst = getNowKST();
       const { email, provider } = pendingOAuthSession;
-      const isAdmin = (email === ADMIN_EMAIL);
+      const isAdmin = (await checkIsAdminEmail(email));
 
       await sb.from('students').upsert({
         user_id: email, user_name: sname, provider, pin: 'OAUTH',
@@ -9248,15 +9259,15 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261210_set65"></script>
-  <script src="./avatar-25d-studio.js?v=20261210_set65"></script>
-  <script src="./avatar-gacha.js?v=20261210_set65"></script>
-  <script src="./league.js?v=20261210_set65"></script>
-  <script src="./ui-minimal.js?v=20261210_set65"></script>
-  <script src="./avatar-ui.js?v=20261210_set65"></script>
-  <script src="./achievements.js?v=20261210_set65"></script>
-  <script src="./friends.js?v=20261210_set65"></script>
-  <script src="./tutorial.js?v=20261210_set65"></script>
+  <script src="./avatar-parts.js?v=20261210_set67"></script>
+  <script src="./avatar-25d-studio.js?v=20261210_set67"></script>
+  <script src="./avatar-gacha.js?v=20261210_set67"></script>
+  <script src="./league.js?v=20261210_set67"></script>
+  <script src="./ui-minimal.js?v=20261210_set67"></script>
+  <script src="./avatar-ui.js?v=20261210_set67"></script>
+  <script src="./achievements.js?v=20261210_set67"></script>
+  <script src="./friends.js?v=20261210_set67"></script>
+  <script src="./tutorial.js?v=20261210_set67"></script>
 
   <script>
     // =========================================================================
@@ -10077,7 +10088,7 @@
               myUser.name = newName;
               myUser.schoolInfo = '';
               if (typeof markMyNameChangedLocally === 'function') markMyNameChangedLocally();
-              myUser.isAdmin = (myUser.userId === ADMIN_EMAIL);
+              myUser.isAdmin = await checkIsAdminEmail(myUser.userId);
               const admBtn = document.getElementById('btnAdminMode');
               if (admBtn) admBtn.style.display = myUser.isAdmin ? 'inline-flex' : 'none';
               myWords.forEach((w) => { if (w.userId === myUser.userId) w.userName = newName; });
@@ -10634,6 +10645,6 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261210_set65"></script>
+  <script src="./xp-sync-v38.js?v=20261210_set67"></script>
 </body>
 </html>
