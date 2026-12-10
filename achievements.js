@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const ASSET_VER = '?v=20261210_set62';
+  const ASSET_VER = '?v=20261210_set63';
   const LEAGUE_EMBLEM_BASE = './assets/league/';
 
   // 추후 전용 캐릭터 배지 원화(assets/badges/ach_*.webp)를 업로드했을 때 enabled: true로 바꾸면 즉시 전환됩니다.
@@ -173,8 +173,8 @@
       id: 'atelier_collector',
       name: '의상실 컬렉터',
       charTitle: '황금 아틀리에 컬렉션',
-      desc: '의상실에서 수집한 모자·의상·소품 파츠(30종) 및 해금 배경(10종) 총합',
-      howTo: '가용 XP로 소환 티켓을 교환해 새로운 캐릭터 파츠와 배경을 모아보세요',
+      desc: '의상실에서 수집한 코스튬(30종) 및 해금 배경(10종) 총합',
+      howTo: '코스튬 소환으로 새로운 캐릭터 코스튬과 배경을 모아보세요',
       unit: '종',
       thresholds: [2, 5, 9, 13, 18, 23, 28, 33, 37, 40],
       persona: { hat: 'casual_hat', outfit: 'casual_outfit', expr: 'expr_love' }

@@ -445,13 +445,13 @@
 
     const primeCapEl = ov.querySelector('.mv-prime-caption');
     if (primeCapEl) {
-      primeCapEl.innerText = isGuarantee ? '미보유 확정 소환문을 여는 중...' : '소환문을 여는 중...';
+      primeCapEl.innerText = isGuarantee ? '코스튬 확정 소환문을 여는 중...' : '코스튬 소환문을 여는 중...';
     }
     setPrimingVeilVisible(true);
     vidWrap.style.display = 'flex';
     skipBtn.style.display = 'none';
     bottomBar.innerHTML = '';
-    topPill.innerText = isGuarantee ? '미보유 확정 소환 중...' : (isTen ? '10회 소환 중...' : '1회 소환 중...');
+    topPill.innerText = isGuarantee ? '코스튬 확정 소환 중...' : (isTen ? '10회 코스튬 소환 중...' : '1회 코스튬 소환 중...');
     ov.classList.add('open');
 
     const myToken = ++currentPlayToken;
@@ -623,7 +623,7 @@
     vidWrap.style.display = 'flex';
     skipBtn.style.display = 'inline-flex';
     bottomBar.innerHTML = '';
-    topPill.innerText = gachaSession.isGuaranteeSpin ? '미보유 확정 소환' : (isTen ? '10회 소환' : '1회 소환');
+    topPill.innerText = gachaSession.isGuaranteeSpin ? '코스튬 확정 소환' : (isTen ? '10회 코스튬 소환' : '1회 코스튬 소환');
 
     ov.classList.add('open');
     haptic(bestRarity === 'LEGEND' ? [22, 30, 28] : (bestRarity === 'ELITE' ? [18, 22] : 14));
@@ -853,7 +853,7 @@
 
       const isGuarItem = Boolean(res.isPityGuarantee || gachaSession.isGuaranteeSpin);
       const tagLabel = isSingle
-        ? `${isGuarItem ? '미보유 확정' : (res.isDuplicate ? '중복' : 'NEW')} · ${rStyle.name} ${slotKor}`
+        ? `${isGuarItem ? '확정 소환' : (res.isDuplicate ? '중복' : 'NEW')} · ${rStyle.name} ${slotKor}`
         : (res.isDuplicate ? '중복' : (rRank >= 4 ? rStyle.name : slotKor));
       const tagClass = res.isDuplicate ? 'dup' : ((rRank >= 4 || isGuarItem) ? 'high-new' : '');
       const tagHtml = `<span class="mv-tarot-tag ${tagClass}">${esc(tagLabel)}</span>`;
@@ -930,7 +930,7 @@
           <div style="width:40px; height:40px; border-radius:12px; background:#FEF3C7; color:#B45309; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:900; flex-shrink:0;">★</div>
           <div style="flex:1; min-width:0; text-align:left;">
             <div style="font-size:11px; font-weight:800; color:#B45309;">중복 10회 스탬프 달성!</div>
-            <div style="font-size:13.5px; font-weight:800; color:#191F28; margin-top:2px;">미보유 확정 티켓 +${gachaSession.earnedGuaranteeTickets}장 활성화</div>
+            <div style="font-size:13.5px; font-weight:800; color:#191F28; margin-top:2px;">코스튬 확정 소환권 +${gachaSession.earnedGuaranteeTickets}장 활성화</div>
           </div>
           ${canJumpGuarantee ? `<button type="button" class="mv-unlock-equip-btn" style="background:#D97706;" onclick="window.MadeVocaGacha.useGuaranteeNow()">확정 소환</button>` : ''}
         </div>
@@ -947,7 +947,7 @@
         <div class="mv-extra-clean-card">
           <div style="flex-shrink:0;">${thumb}</div>
           <div style="flex:1; min-width:0; text-align:left;">
-            <div style="font-size:11px; font-weight:800; color:var(--primary, #3B82A6);">중복 10회 보너스 · 미보유 확정</div>
+            <div style="font-size:11px; font-weight:800; color:var(--primary, #3B82A6);">중복 10회 보너스 · 코스튬 확정 소환</div>
             <div style="font-size:13.5px; font-weight:800; color:#191F28; margin-top:2px;">${esc(cTitle)} <span style="font-size:11.5px; color:#8B95A1; font-weight:700;">(${esc(tShort)} ${pCnt}/3)</span></div>
           </div>
           <button type="button" id="${btnId}" class="mv-unlock-equip-btn" onclick="window.MadeVocaGacha.equipDirectItem('${b.itemId}', '${btnId}', -1)">착용</button>
@@ -1047,7 +1047,7 @@
     if (gachaSession.isGuaranteeSpin) {
       const canMoreGuar = (gachaSession.remainingGuaranteeTickets >= 1) && Boolean(gachaSession.hasUnownedParts) && Boolean(gachaSession.onUseGuarantee);
       bar.innerHTML = `
-        ${canMoreGuar ? `<button type="button" class="mv-gacha-cta-btn primary" style="background:#D97706;" onclick="window.MadeVocaGacha.useGuaranteeNow()">확정 티켓 1회 더 사용</button>` : ''}
+        ${canMoreGuar ? `<button type="button" class="mv-gacha-cta-btn primary" style="background:#D97706;" onclick="window.MadeVocaGacha.useGuaranteeNow()">코스튬 확정 소환 1회 더</button>` : ''}
         <button type="button" class="mv-gacha-cta-btn ${canMoreGuar ? 'ghost' : 'primary'}" onclick="window.MadeVocaGacha.closeStage()">확인</button>
       `;
       return;

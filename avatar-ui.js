@@ -24,6 +24,9 @@
     tickets: 1,
     guaranteeTickets: 0,
     dupStamp: 0,
+    dailyAdTicketClaimed: false,
+    adTicketDateKst: '',
+    adTicketSqlReady: true,
     equipped: {},
     previewEquipped: null,
     ownedMap: {},
@@ -71,6 +74,84 @@
     const total = getTotalEarnedXpNow();
     const clampedSpent = Math.max(0, Math.min(total, Number(avatarState.spentXp) || 0));
     return Math.max(0, total - clampedSpent);
+  }
+
+  function getTodayKstDateStr() {
+    if (typeof window.getNowKST === 'function') {
+      const k = window.getNowKST();
+      if (k && k.date) return String(k.date);
+    }
+    const now = new Date();
+    const kst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+    return kst.toISOString().slice(0, 10);
+  }
+
+  function getLocalDailyAdClaimKey(todayStr) {
+    const uid = (typeof myUser !== 'undefined' && myUser && myUser.userId)
+      ? String(myUser.userId).toLowerCase().trim()
+      : 'guest';
+    return `madevoca_daily_summon_ad_v65_${uid}_${todayStr}`;
+  }
+
+  function markDailyAdTicketClaimedLocal(todayStr) {
+    const d = todayStr || getTodayKstDateStr();
+    avatarState.adTicketDateKst = d;
+    avatarState.dailyAdTicketClaimed = true;
+    try {
+      localStorage.setItem(getLocalDailyAdClaimKey(d), '1');
+    } catch (e) {}
+  }
+
+  function isDailyAdTicketClaimedToday() {
+    const today = getTodayKstDateStr();
+    if (avatarState.adTicketDateKst && avatarState.adTicketDateKst !== today) {
+      // 자정(KST 00:00) 경과 시 즉시 새 날짜로 리셋
+      avatarState.adTicketDateKst = today;
+      avatarState.dailyAdTicketClaimed = false;
+    }
+    if (avatarState.dailyAdTicketClaimed && avatarState.adTicketDateKst === today) {
+      return true;
+    }
+    try {
+      if (localStorage.getItem(getLocalDailyAdClaimKey(today)) === '1') {
+        avatarState.adTicketDateKst = today;
+        avatarState.dailyAdTicketClaimed = true;
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function canWatchDailyAdForSummonTicket() {
+    const tickets = Math.max(0, Number(avatarState.tickets) || 0);
+    return tickets === 0 && !isDailyAdTicketClaimedToday();
+  }
+
+  async function syncDailyAdTicketStatusFromServer() {
+    if (typeof myUser === 'undefined' || !myUser || !myUser.userId || typeof sb === 'undefined') return;
+    const today = getTodayKstDateStr();
+    try {
+      const { data, error } = await sb.rpc('get_my_daily_ad_ticket_status');
+      if (error) {
+        const msg = String(error.message || error.code || '');
+        if (msg.includes('PGRST202') || msg.includes('get_my_daily_ad_ticket_status')) {
+          avatarState.adTicketSqlReady = false;
+        }
+        return;
+      }
+      if (data) {
+        avatarState.adTicketSqlReady = true;
+        const serverDay = String(data.todayKst || today);
+        avatarState.adTicketDateKst = serverDay;
+        avatarState.dailyAdTicketClaimed = Boolean(data.adClaimedToday);
+        if (avatarState.dailyAdTicketClaimed) {
+          try { localStorage.setItem(getLocalDailyAdClaimKey(serverDay), '1'); } catch (e) {}
+        }
+        if (data.tickets != null && !Number.isNaN(Number(data.tickets))) {
+          avatarState.tickets = Math.max(0, Number(data.tickets));
+        }
+      }
+    } catch (e) {}
   }
 
   function isItemOwned(itemId) {
@@ -233,7 +314,7 @@
     const link = document.createElement('link');
     link.id = 'mvAvatarUiExternalCss';
     link.rel = 'stylesheet';
-    link.href = './avatar-ui.css?v=20261210_set62';
+    link.href = './avatar-ui.css?v=20261210_set63';
     document.head.appendChild(link);
   }
 
@@ -301,18 +382,21 @@
     rateModal.innerHTML = `
       <div class="bottom-sheet">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <div style="font-size:16px; font-weight:800;">소환 규칙 · 확률 안내</div>
+          <div style="font-size:16px; font-weight:800;">코스튬 소환 규칙 · 확률 안내</div>
           <button type="button" onclick="document.getElementById('mvGachaRateModal').classList.remove('open')" style="background:none; border:none; font-size:20px; color:var(--text-sub); cursor:pointer;">✕</button>
         </div>
         <div style="display:flex; flex-direction:column; gap:6px; font-size:12px; color:var(--text-main); margin-bottom:12px;">
           <div style="background:var(--surface-muted, #F3F1EC); padding:9px 12px; border-radius:11px; display:flex; justify-content:space-between; align-items:center;">
-            <strong>모자 · 의상 · 소품 30종</strong><span style="color:var(--text-sub);">테마 자유 조합</span>
+            <strong>코스튬 30종 (모자·의상·소품)</strong><span style="color:var(--text-sub);">테마 자유 조합</span>
           </div>
           <div style="background:var(--surface-muted, #F3F1EC); padding:9px 12px; border-radius:11px; display:flex; justify-content:space-between; align-items:center;">
             <strong>테마 3종(3/3) 수집 완성</strong><span style="color:var(--primary-dark); font-weight:700;">전용 배경 무료 해금</span>
           </div>
           <div style="background:var(--surface-muted, #F3F1EC); padding:9px 12px; border-radius:11px; display:flex; justify-content:space-between; align-items:center;">
-            <strong>중복 10회 달성 보너스</strong><span style="color:#B45309; font-weight:800;">미보유 확정 티켓 +1장</span>
+            <strong>중복 10회 달성 보너스</strong><span style="color:#B45309; font-weight:800;">코스튬 확정 소환권 +1장</span>
+          </div>
+          <div style="background:var(--surface-muted, #F3F1EC); padding:9px 12px; border-radius:11px; display:flex; justify-content:space-between; align-items:center;">
+            <strong>보유 티켓 0장일 때 (1일 1회)</strong><span style="color:var(--primary-dark); font-weight:800;">광고 시청 시 티켓 +1장</span>
           </div>
           <div style="font-size:11px; color:var(--text-muted); text-align:right; padding-right:2px;">※ 티켓 교환 시 누적 레벨·주간리그 XP는 차감되지 않아요</div>
         </div>
@@ -542,7 +626,8 @@
     const tickets = Math.max(0, Number(avatarState.tickets) || 0);
     const guaranteeTickets = Math.max(0, Number(avatarState.guaranteeTickets) || 0);
     const stats = getCollectionProgressStats();
-    const hasAction = (tickets > 0 || guaranteeTickets > 0 || availXp >= 50);
+    const adReadyNow = canWatchDailyAdForSummonTicket();
+    const hasAction = (tickets > 0 || guaranteeTickets > 0 || availXp >= 50 || adReadyNow);
 
     const headerSvg = document.getElementById('mvHeaderAvatarSvg');
     if (headerSvg) {
@@ -563,7 +648,7 @@
       guarPill.innerText = `확정 티켓 ${guaranteeTickets}`;
     }
     const ticketPill = document.getElementById('mvStageTicketPill');
-    if (ticketPill) ticketPill.innerText = `티켓 ${tickets}`;
+    if (ticketPill) ticketPill.innerText = adReadyNow ? '티켓 0 · 광고 +1' : `티켓 ${tickets}`;
     const xpPill = document.getElementById('mvStageAvailXpPill');
     if (xpPill) xpPill.innerText = `${availXp} XP`;
 
@@ -635,6 +720,11 @@
             avatarState.equipped.expr = savedLocalExpr;
           }
         } catch (e) {}
+
+        avatarState.dailyAdTicketClaimed = false;
+        avatarState.adTicketDateKst = getTodayKstDateStr();
+        isDailyAdTicketClaimedToday();
+        await syncDailyAdTicketStatusFromServer();
       }
     } catch (err) {
       avatarState.sqlReady = false;
@@ -729,7 +819,7 @@
 
     const hudTitle = document.getElementById('mvHudStageTitle');
     if (hudTitle) {
-      hudTitle.innerText = mode === 'ROULETTE' ? '소환' : '의상실';
+      hudTitle.innerText = mode === 'ROULETTE' ? '코스튬 소환' : '의상실';
     }
 
     const map = {
@@ -1218,10 +1308,15 @@
       `;
     }
 
+    const adClaimedToday = isDailyAdTicketClaimedToday();
+    // [v65 규칙] 보유 티켓이 0장이고 오늘 아직 광고 소환권을 안 받았을 때만 [광고 보고 1회] 버튼으로 전환!
+    // 티켓을 1장 이상 보유(또는 XP로 티켓 교환)하면 즉시 [광고 보고 1회]는 해제되고 원래의 [1회 · 티켓 1] 버튼이 표시됩니다.
+    const showAdSummonOneBtn = (tickets === 0 && !adClaimedToday);
+
     body.innerHTML = `
       <div class="mv-summon-clean-card">
         <div class="mv-summon-head-row">
-          <span style="font-size:14.5px; font-weight:800; color:var(--text-main);">모자 · 의상 · 소품 소환</span>
+          <span style="font-size:14.5px; font-weight:800; color:var(--text-main);">코스튬 소환</span>
           <button type="button" class="mv-info-icon-btn" onclick="openGachaRateGuide()" title="규칙·확률 안내">?</button>
         </div>
 
@@ -1238,19 +1333,27 @@
         </div>
 
         <div class="mv-summon-cta-grid">
-          <button type="button" class="mv-summon-btn one" ${tickets < 1 || avatarState.isBusy ? 'disabled' : ''} onclick="spinMascotRoulette(1)">
-            1회 · 티켓 1
-          </button>
+          ${showAdSummonOneBtn
+            ? `<button type="button" id="mvBtnAdSummonOne" class="mv-summon-btn one ad-mode" ${avatarState.isBusy ? 'disabled' : ''} onclick="watchAdForDailySummonTicket()">
+                 <span class="mv-ad-pill-mini">AD</span><span>광고 보고 1회</span>
+               </button>`
+            : `<button type="button" class="mv-summon-btn one" ${tickets < 1 || avatarState.isBusy ? 'disabled' : ''} onclick="spinMascotRoulette(1)">
+                 1회 · 티켓 1
+               </button>`
+          }
           <button type="button" class="mv-summon-btn ten" ${tickets < 10 || avatarState.isBusy ? 'disabled' : ''} onclick="spinMascotRoulette(10)">
             10회 · 티켓 10
           </button>
         </div>
+        ${tickets === 0
+          ? `<div class="mv-summon-daily-ad-hint">${showAdSummonOneBtn ? '오늘 무료 광고 시청으로 소환권 +1장을 받을 수 있어요 (1일 1회)' : '오늘 무료 광고 소환권 수령 완료 (1/1 · 자정 초기화)'}</div>`
+          : ''}
       </div>
 
       <div class="mv-guarantee-card ${isGuaranteeReady ? 'ready' : ''}">
         <div class="mv-guarantee-top">
           <div class="mv-guarantee-title-wrap">
-            <span>중복 10회 미보유 파츠 확정</span>
+            <span>코스튬 확정 소환</span>
             ${isGuaranteeReady ? `<span class="mv-guarantee-count-pill">확정 티켓 ${guaranteeTickets}장</span>` : ''}
           </div>
           <span class="mv-pity-dots">
@@ -1271,10 +1374,10 @@
           ${isGuaranteeReady
             ? (allPartsOwned
                 ? `전체 수집 완료 · 일반 티켓 환급 (+1장)`
-                : `미보유 확정 티켓 사용하기 (${guaranteeTickets}장)`)
+                : `코스튬 확정 소환하기 (${guaranteeTickets}장)`)
             : (allPartsOwned
-                ? `전체 파츠(30/30) 수집 완료 ✓`
-                : `확정 티켓 (중복 ${10 - stamp}회 더 모으면 활성화)`)}
+                ? `전체 코스튬(30/30) 수집 완료 ✓`
+                : `중복 ${10 - stamp}회 더 모으면 확정 소환 활성화`)}
         </button>
       </div>
 
@@ -1296,6 +1399,115 @@
       ${recentHtml}
     `;
   }
+
+  // [v65 신규] 보유 티켓 0장일 때 하루 1회 전면 광고 시청 -> 티켓 +1장 지급 -> [1회 · 티켓 1] 버튼 즉시 활성화 (2번 방식)
+  window.watchAdForDailySummonTicket = async function () {
+    if (avatarState.isBusy) return;
+    if (!avatarState.sqlReady) {
+      alert('수파베이스 SQL Editor에서 의상실 통합 SQL이 먼저 실행되어 있는지 확인해 주세요.');
+      return;
+    }
+
+    const curTickets = Math.max(0, Number(avatarState.tickets) || 0);
+    if (curTickets >= 1) {
+      renderStudioActivePane();
+      return;
+    }
+    if (isDailyAdTicketClaimedToday()) {
+      if (typeof window.showToast === 'function') {
+        window.showToast('오늘 무료 광고 소환권(1일 1회)을 이미 받았습니다. 내일 자정에 초기화됩니다.');
+      }
+      renderStudioActivePane();
+      return;
+    }
+
+    avatarState.isBusy = true;
+    const adBtn = document.getElementById('mvBtnAdSummonOne');
+    if (adBtn) {
+      adBtn.disabled = true;
+      adBtn.innerHTML = '<span>광고 준비 중...</span>';
+    }
+
+    try {
+      // 1) 광고 재생 전 서버 상태 선검증 (타 기기 수령 여부 및 v65 SQL 패치 적용 여부 확인 -> 헛광고 시청 원천 방지)
+      const { data: preData, error: preErr } = await sb.rpc('get_my_daily_ad_ticket_status');
+      if (preErr) {
+        const errTxt = String(preErr.message || preErr.code || '');
+        if (errTxt.includes('PGRST202') || errTxt.includes('get_my_daily_ad_ticket_status')) {
+          avatarState.adTicketSqlReady = false;
+          alert('수파베이스 SQL Editor에서 동봉된 [madevoca-supabase-daily-ad-ticket-v65.sql]을 1회 실행해 주시면 일일 광고 소환권 기능이 활성화됩니다!');
+          return;
+        }
+        throw preErr;
+      }
+
+      if (preData) {
+        const srvTickets = Math.max(0, Number(preData.tickets) || 0);
+        if (srvTickets > 0) {
+          avatarState.tickets = srvTickets;
+          if (typeof window.showToast === 'function') {
+            window.showToast(`보유 중인 소환권(${srvTickets}장)이 확인되어 소환 버튼이 활성화되었습니다.`);
+          }
+          return;
+        }
+        if (preData.adClaimedToday) {
+          markDailyAdTicketClaimedLocal(String(preData.todayKst || getTodayKstDateStr()));
+          if (typeof window.showToast === 'function') {
+            window.showToast('오늘 무료 광고 소환권(1일 1회)을 이미 받았습니다.');
+          }
+          return;
+        }
+      }
+
+      // 2) 전면 보상형 광고 실행 (안드로이드 앱: AdMob 전면 보상형 / 웹: AdSense 보상형 & 보너스 시트)
+      if (typeof window.triggerSummonTicketRewardedAd !== 'function') {
+        if (typeof window.showToast === 'function') window.showToast('광고 모듈을 불러오는 중입니다. 잠시 후 다시 시도해 주세요.');
+        return;
+      }
+      const adWatchedOk = await window.triggerSummonTicketRewardedAd();
+      if (!adWatchedOk) {
+        return;
+      }
+
+      // 3) 광고 시청 완료 -> 서버 원장에 1일 1회 기록 및 소환권 +1장 지급
+      const { data: claimData, error: claimErr } = await sb.rpc('claim_daily_ad_summon_ticket');
+      if (claimErr) throw claimErr;
+
+      if (claimData && claimData.ok) {
+        avatarState.tickets = Math.max(1, Number(claimData.tickets) || 1);
+        markDailyAdTicketClaimedLocal(getTodayKstDateStr());
+        playAtelierChime('EXCHANGE');
+        if (typeof window.notifyGlobalXpChanged === 'function') {
+          window.notifyGlobalXpChanged('avatar_ad_ticket');
+        }
+        if (typeof window.showToast === 'function') {
+          window.showToast('소환권 +1장 지급 완료! [1회 · 티켓 1] 버튼을 눌러 소환해 보세요.');
+        }
+      } else {
+        const reason = String((claimData && claimData.reason) || '');
+        if (claimData && claimData.tickets != null) {
+          avatarState.tickets = Math.max(0, Number(claimData.tickets) || 0);
+        }
+        if (reason === 'DAILY_LIMIT_REACHED' || (claimData && claimData.adClaimedToday)) {
+          markDailyAdTicketClaimedLocal(getTodayKstDateStr());
+          if (typeof window.showToast === 'function') {
+            window.showToast('오늘 무료 광고 소환권(1일 1회)을 이미 받았습니다.');
+          }
+        } else if (reason === 'ALREADY_HAS_TICKETS') {
+          if (typeof window.showToast === 'function') {
+            window.showToast('보유 중인 소환권이 있어 [1회 · 티켓 1] 버튼으로 전환되었습니다.');
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('[MadeVoca] 일일 광고 소환권 지급 오류:', err);
+      alert('광고 소환권 지급 처리 중 오류가 발생했습니다: ' + ((err && err.message) || err));
+    } finally {
+      avatarState.isBusy = false;
+      refreshAllAvatarWidgets();
+      renderStudioActivePane();
+    }
+  };
 
   window.buyRouletteTickets = async function (packCount) {
     if (avatarState.isBusy) return;
@@ -1435,8 +1647,12 @@
             const stNow = getCollectionProgressStats();
             if (unlockedBgs.length > 0) {
               window.switchAvatarStudioMode('CODEX');
-            } else if (earnedGuarantee > 0 || (avatarState.guaranteeTickets > 0 && stNow.ownedParts < stNow.totalParts)) {
-              // 확정 티켓이 활성화된 상태면 소환 탭을 유지해 바로 확정 티켓을 사용할 수 있도록 안내
+            } else if (
+              earnedGuarantee > 0 ||
+              (avatarState.guaranteeTickets > 0 && stNow.ownedParts < stNow.totalParts) ||
+              canWatchDailyAdForSummonTicket()
+            ) {
+              // 확정 티켓이 활성화되었거나 티켓 0장 도달로 [광고 보고 1회] 버튼이 켜진 경우 소환 탭 유지
               window.switchAvatarStudioMode('ROULETTE');
             } else if (rawResults.length === 1 && rawResults[0].slot) {
               window.switchAvatarStudioMode(rawResults[0].slot.toUpperCase());
@@ -1464,7 +1680,7 @@
       return;
     }
     if ((Number(avatarState.guaranteeTickets) || 0) < 1) {
-      if (typeof window.showToast === 'function') window.showToast('활성화된 미보유 확정 티켓이 없습니다.');
+      if (typeof window.showToast === 'function') window.showToast('활성화된 코스튬 확정 소환 티켓이 없습니다.');
       return;
     }
 
@@ -1507,7 +1723,7 @@
         renderStudioActivePane();
         playAtelierChime('EXCHANGE');
         if (typeof window.showToast === 'function') {
-          window.showToast('30종 모든 파츠를 이미 수집하여 일반 소환 티켓 +1장으로 환급되었어요!');
+          window.showToast('30종 모든 코스튬을 이미 수집하여 일반 소환 티켓 +1장으로 환급되었어요!');
         }
         return;
       }
@@ -1613,6 +1829,11 @@
       document.__mvStudioEscBound = true;
       document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape') return;
+        const uniMd = document.getElementById('mvUniversalActionModal');
+        if (uniMd && uniMd.classList.contains('open')) {
+          uniMd.classList.remove('open');
+          return;
+        }
         const rateMd = document.getElementById('mvGachaRateModal');
         if (rateMd && rateMd.classList.contains('open')) {
           rateMd.classList.remove('open');

@@ -86,12 +86,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v64') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v65') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261210_set62', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261210_set63', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -845,8 +845,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261210_set62">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set62">
+  <link rel="stylesheet" href="./theme.css?v=20261210_set63">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set63">
 </head>
 <body>
 
@@ -1859,7 +1859,7 @@
 
   <div id="toast">알림</div>
 
-  <script src="./quiz-pool-100.js?v=20261210_set62"></script>
+  <script src="./quiz-pool-100.js?v=20261210_set63"></script>
   <script>
     // =========================================================================
     // 1. 보안 설정 및 전역 상태 (프론트엔드 API 키 완전 제거 · 서버 프록시 연동)
@@ -1878,10 +1878,11 @@
     } catch (e) {}
     const ICON_COLOR = '#3B82A6';
 
-    // [플레이스토어 앱 전용 Google AdMob 전면 참여형(보상형) 광고 단위 3종 설정 - admob-config.json 자동 연동]
-    const ADMOB_ANDROID_QUIZ_REWARD_ID = 'ca-app-pub-3940256099942544/5224354917'; // 1) 실전 퀴즈 +5문제 충전용 보상형 광고
-    const ADMOB_ANDROID_POEM_REWARD_ID = 'ca-app-pub-3940256099942544/5224354917'; // 2) 고전시가 해독 +1회 충전용 보상형 광고
-    const ADMOB_ANDROID_SYN_REWARD_ID = 'ca-app-pub-3940256099942544/5224354917';  // 3) 유의어·반의어 +5회 충전용 보상형 광고
+    // [플레이스토어 앱 전용 Google AdMob 전면 참여형(보상형) 광고 단위 4종 설정 - admob-config.json 자동 연동]
+    const ADMOB_ANDROID_QUIZ_REWARD_ID = 'ca-app-pub-3940256099942544/5224354917';   // 1) 실전 퀴즈 +5문제 충전용 보상형 광고
+    const ADMOB_ANDROID_POEM_REWARD_ID = 'ca-app-pub-3940256099942544/5224354917';   // 2) 고전시가 해독 +1회 충전용 보상형 광고
+    const ADMOB_ANDROID_SYN_REWARD_ID = 'ca-app-pub-3940256099942544/5224354917';    // 3) 유의어·반의어 +5회 충전용 보상형 광고
+    const ADMOB_ANDROID_SUMMON_REWARD_ID = 'ca-app-pub-3940256099942544/5224354917'; // 4) 의상실 코스튬 소환권 +1장(1일 1회) 보상형 광고
     const ADMOB_IS_TESTING = true;
     const APP_OAUTH_REDIRECT_URI = 'com.madevoca.app://login-callback';
     let admobInitialized = false;
@@ -2094,6 +2095,100 @@
         return false;
       }
     }
+
+    // [v65] 의상실 코스튬 소환 티켓 0장일 때 하루 1회 전면 광고(앱 AdMob / 웹 보상형) 시청 트리거
+    window.triggerSummonTicketRewardedAd = async function () {
+      if (isNativeCapacitorApp()) {
+        let earned = false;
+        await showNativeAdMobRewardedAd(ADMOB_ANDROID_SUMMON_REWARD_ID, async function () {
+          earned = true;
+        });
+        return earned;
+      }
+
+      return await new Promise((resolve) => {
+        let settled = false;
+        const finishOnce = (val) => {
+          if (settled) return;
+          settled = true;
+          resolve(Boolean(val));
+        };
+
+        const openWebSummonRefillSheet = () => {
+          if (typeof window.openMvActionSheet === 'function') {
+            let confirmed = false;
+            window.openMvActionSheet({
+              title: '오늘의 무료 코스튬 소환권 +1장',
+              desc: '보유 소환권이 없을 때 하루 1회 제공되는 혜택입니다.\n앱에서는 전면 광고 시청 후 지급되며, 현재 웹 브라우저에서는 바로 소환권 +1장을 지급해 드립니다. (오늘 남은 횟수: 1/1회)',
+              confirmText: '소환권 +1장 받기',
+              cancelText: '취소',
+              onConfirm: function () {
+                confirmed = true;
+                finishOnce(true);
+              }
+            });
+            const modalEl = document.getElementById('mvUniversalActionModal');
+            if (modalEl) {
+              const checkClosed = setInterval(() => {
+                if (!modalEl.classList.contains('open')) {
+                  clearInterval(checkClosed);
+                  if (!confirmed) finishOnce(false);
+                }
+              }, 150);
+            }
+          } else {
+            finishOnce(true);
+          }
+        };
+
+        const wd = setTimeout(() => {
+          if (!settled) {
+            openWebSummonRefillSheet();
+          }
+        }, 850);
+
+        if (typeof window.adBreak === 'function') {
+          try {
+            let adStarted = false;
+            window.adBreak({
+              type: 'reward',
+              name: 'madevoca_summon_ticket_1',
+              beforeReward: function (showAdFn) {
+                if (settled) return;
+                adStarted = true;
+                clearTimeout(wd);
+                showAdFn();
+              },
+              adViewed: function () {
+                clearTimeout(wd);
+                finishOnce(true);
+              },
+              adDismissed: function () {
+                clearTimeout(wd);
+                showToast('광고를 끝까지 시청해야 소환권이 지급됩니다.');
+                finishOnce(false);
+              },
+              adBreakDone: function (placementInfo) {
+                clearTimeout(wd);
+                if (!settled) {
+                  if (!adStarted && (!placementInfo || (placementInfo.breakStatus !== 'viewed' && placementInfo.breakStatus !== 'dismissed'))) {
+                    openWebSummonRefillSheet();
+                  } else {
+                    finishOnce(false);
+                  }
+                }
+              }
+            });
+          } catch (e) {
+            clearTimeout(wd);
+            openWebSummonRefillSheet();
+          }
+        } else {
+          clearTimeout(wd);
+          openWebSummonRefillSheet();
+        }
+      });
+    };
 
     // 과거 브라우저에 남아 있을 수 있는 구형 로컬 API 키 즉시 파기
     try { localStorage.removeItem('madevoca_gemini_key'); } catch (e) {}
@@ -9150,15 +9245,15 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261210_set62"></script>
-  <script src="./avatar-25d-studio.js?v=20261210_set62"></script>
-  <script src="./avatar-gacha.js?v=20261210_set62"></script>
-  <script src="./league.js?v=20261210_set62"></script>
-  <script src="./ui-minimal.js?v=20261210_set62"></script>
-  <script src="./avatar-ui.js?v=20261210_set62"></script>
-  <script src="./achievements.js?v=20261210_set62"></script>
-  <script src="./friends.js?v=20261210_set62"></script>
-  <script src="./tutorial.js?v=20261210_set62"></script>
+  <script src="./avatar-parts.js?v=20261210_set63"></script>
+  <script src="./avatar-25d-studio.js?v=20261210_set63"></script>
+  <script src="./avatar-gacha.js?v=20261210_set63"></script>
+  <script src="./league.js?v=20261210_set63"></script>
+  <script src="./ui-minimal.js?v=20261210_set63"></script>
+  <script src="./avatar-ui.js?v=20261210_set63"></script>
+  <script src="./achievements.js?v=20261210_set63"></script>
+  <script src="./friends.js?v=20261210_set63"></script>
+  <script src="./tutorial.js?v=20261210_set63"></script>
 
   <script>
     // =========================================================================
@@ -10536,6 +10631,6 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261210_set62"></script>
+  <script src="./xp-sync-v38.js?v=20261210_set63"></script>
 </body>
 </html>
