@@ -86,12 +86,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v60') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v61') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261210_set58', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261210_set59', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -845,8 +845,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261210_set58">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set58">
+  <link rel="stylesheet" href="./theme.css?v=20261210_set59">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set59">
 </head>
 <body>
 
@@ -1867,10 +1867,10 @@
     } catch (e) {}
     const ICON_COLOR = '#3B82A6';
 
-    // [플레이스토어 앱 전용 Google AdMob 전면 참여형(보상형 · 최고 단가) 광고 단위 2종 설정]
-    // 출시 직전 AdMob 콘솔에서 생성한 [보상형] 광고 단위 ID 2개로 교체하고 ADMOB_IS_TESTING을 false로 바꾸면 실전 광고가 송출됩니다.
+    // [플레이스토어 앱 전용 Google AdMob 전면 참여형(보상형) 광고 단위 3종 설정 - admob-config.json 자동 연동]
     const ADMOB_ANDROID_QUIZ_REWARD_ID = 'ca-app-pub-3940256099942544/5224354917'; // 1) 실전 퀴즈 +5문제 충전용 보상형 광고
     const ADMOB_ANDROID_POEM_REWARD_ID = 'ca-app-pub-3940256099942544/5224354917'; // 2) 고전시가 해독 +1회 충전용 보상형 광고
+    const ADMOB_ANDROID_SYN_REWARD_ID = 'ca-app-pub-3940256099942544/5224354917';  // 3) 유의어·반의어 +5회 충전용 보상형 광고
     const ADMOB_IS_TESTING = true;
     const APP_OAUTH_REDIRECT_URI = 'com.madevoca.app://login-callback';
     let admobInitialized = false;
@@ -1922,6 +1922,30 @@
 
     async function initNativeAppBridge() {
       if (!isNativeCapacitorApp()) return;
+
+      // 0) 네이티브 앱 내부에서 첫 화면 외부 정책 링크 클릭 시 WebView 이탈 방지 (인앱 모달 / 인앱 브라우저 연결)
+      document.querySelectorAll('#screen-login a[href^="https://madevoca.com/"]').forEach(function(aEl) {
+        if (aEl.dataset.mvNativeBound) return;
+        aEl.dataset.mvNativeBound = '1';
+        aEl.addEventListener('click', function(ev) {
+          ev.preventDefault();
+          const href = aEl.getAttribute('href') || '';
+          if (href.indexOf('#terms') !== -1 && typeof openLegalModal === 'function') {
+            openLegalModal('TERMS');
+            return;
+          }
+          if (href.indexOf('privacy.html') !== -1 && typeof openLegalModal === 'function') {
+            openLegalModal('PRIVACY');
+            return;
+          }
+          const bPlug = getCapPlugin('Browser');
+          if (bPlug && typeof bPlug.open === 'function') {
+            bPlug.open({ url: href });
+          } else {
+            window.open(href, '_system');
+          }
+        });
+      });
 
       // 1) 상태 표시줄 크림색(#FAF9F6) 및 어두운 아이콘 정렬
       const statusBar = getCapPlugin('StatusBar');
@@ -3753,7 +3777,7 @@
         const { data, error } = await sb.auth.signUp({
           email, password: pw,
           options: {
-            emailRedirectTo: (location.protocol === 'https:' && !location.hostname.endsWith('github.io')) ? getNormalizedWebRedirectUri() : `${OFFICIAL_WEB_ORIGIN}/`,
+            emailRedirectTo: (!isNativeCapacitorApp() && location.protocol === 'https:' && location.hostname !== 'localhost' && !location.hostname.endsWith('github.io')) ? getNormalizedWebRedirectUri() : `${OFFICIAL_WEB_ORIGIN}/`,
             data: { full_name: name, name_change_count: 0, consent_at: getNowKST().full }
           }
         });
@@ -8717,15 +8741,15 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261210_set58"></script>
-  <script src="./avatar-25d-studio.js?v=20261210_set58"></script>
-  <script src="./avatar-gacha.js?v=20261210_set58"></script>
-  <script src="./league.js?v=20261210_set58"></script>
-  <script src="./ui-minimal.js?v=20261210_set58"></script>
-  <script src="./avatar-ui.js?v=20261210_set58"></script>
-  <script src="./achievements.js?v=20261210_set58"></script>
-  <script src="./friends.js?v=20261210_set58"></script>
-  <script src="./tutorial.js?v=20261210_set58"></script>
+  <script src="./avatar-parts.js?v=20261210_set59"></script>
+  <script src="./avatar-25d-studio.js?v=20261210_set59"></script>
+  <script src="./avatar-gacha.js?v=20261210_set59"></script>
+  <script src="./league.js?v=20261210_set59"></script>
+  <script src="./ui-minimal.js?v=20261210_set59"></script>
+  <script src="./avatar-ui.js?v=20261210_set59"></script>
+  <script src="./achievements.js?v=20261210_set59"></script>
+  <script src="./friends.js?v=20261210_set59"></script>
+  <script src="./tutorial.js?v=20261210_set59"></script>
 
   <script>
     // =========================================================================
@@ -10103,6 +10127,6 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261210_set58"></script>
+  <script src="./xp-sync-v38.js?v=20261210_set59"></script>
 </body>
 </html>
