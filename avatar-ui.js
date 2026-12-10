@@ -233,7 +233,7 @@
     const link = document.createElement('link');
     link.id = 'mvAvatarUiExternalCss';
     link.rel = 'stylesheet';
-    link.href = './avatar-ui.css?v=20261209_set43';
+    link.href = './avatar-ui.css?v=20261210_set44';
     document.head.appendChild(link);
   }
 
@@ -354,7 +354,7 @@
     } catch (e) {
       const eng = getEngine();
       if (eng && host) {
-        host.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">${eng.renderAvatar(getDisplayEquipped(), { size: 200, animate: true, showBg: true })}</div>`;
+        host.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">${eng.renderAvatar(getDisplayEquipped(), { size: 200, animate: true, showBg: true, fullBody: true })}</div>`;
       }
       return null;
     } finally {
@@ -540,14 +540,14 @@
 
     const headerSvg = document.getElementById('mvHeaderAvatarSvg');
     if (headerSvg) {
-      headerSvg.innerHTML = eng.renderAvatar(eq, { size: 32, animate: false, showBg: true });
+      headerSvg.innerHTML = eng.renderAvatar(eq, { size: 38, animate: false, showBg: true });
     }
     const headerDot = document.getElementById('mvHeaderAvatarDot');
     if (headerDot) headerDot.classList.toggle('show', hasAction);
 
     const stageFig = document.getElementById('mvQuizStageMascot');
     if (stageFig) {
-      stageFig.innerHTML = eng.renderAvatar(eq, { size: 80, animate: true, showBg: true });
+      stageFig.innerHTML = eng.renderAvatar(eq, { size: 86, animate: true, showBg: true });
     }
     const codexPill = document.getElementById('mvStageCodexPct');
     if (codexPill) codexPill.innerText = `파츠 ${stats.ownedParts} / ${stats.totalParts}`;

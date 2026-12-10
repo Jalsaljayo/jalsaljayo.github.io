@@ -10,14 +10,18 @@
   width: 38px; height: 38px; border-radius: 13px; border: none;
   background: var(--surface, #FFFFFF);
   box-shadow: var(--shadow-card, 0 4px 20px rgba(25, 31, 40, 0.035));
-  padding: 2px; cursor: pointer; position: relative;
+  padding: 0; cursor: pointer; position: relative;
   display: flex; align-items: center; justify-content: center; overflow: hidden;
   transition: transform 0.14s ease;
 }
+#mvHeaderAvatarSvg {
+  width: 100%; height: 100%; display: block; line-height: 0;
+}
 .mv-header-avatar-btn:active { transform: scale(0.93); }
 .mv-header-avatar-dot {
-  position: absolute; top: 4px; right: 4px; width: 6.5px; height: 6.5px;
-  border-radius: 50%; background: var(--primary, #3B82A6); display: none;
+  position: absolute; top: 3.5px; right: 3.5px; width: 7px; height: 7px;
+  border-radius: 50%; background: var(--primary, #3B82A6);
+  box-shadow: 0 0 0 1.5px #FFFFFF; z-index: 2; display: none;
 }
 .mv-header-avatar-dot.show { display: block; }
 
@@ -32,9 +36,13 @@
 .mv-mascot-stage-figure {
   width: 86px; height: 98px; border-radius: 16px;
   background: var(--bg-app, #FAF9F6);
+  padding: 0; position: relative;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0; overflow: hidden; cursor: pointer;
   transition: transform 0.14s ease;
+}
+#mvQuizStageMascot {
+  width: 100%; height: 100%; display: block; line-height: 0;
 }
 .mv-mascot-stage-figure:active { transform: scale(0.95); }
 .mv-mascot-stage-info {

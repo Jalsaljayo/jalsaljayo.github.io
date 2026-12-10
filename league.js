@@ -6,7 +6,7 @@
   'use strict';
 
   const LEAGUE_ASSET_BASE = './assets/league/';
-  const LEAGUE_ASSET_VER = '?v=20261209_set43';
+  const LEAGUE_ASSET_VER = '?v=20261210_set44';
 
   const LEAGUE_TIERS = [
     { id: 0, name: '루키',         short: '루키',    group: 'ROOKIE',  asset: 'badge_01_rookie',    accent: '#4D7C0F', bg: '#F4FCE3', glow: 'rgba(101, 163, 13, 0.24)' },
@@ -292,13 +292,19 @@
       .league-member-avatar {
         width: 38px; height: 40px; border-radius: 12px; flex-shrink: 0;
         background: var(--surface-muted, #F3F1EC);
+        padding: 0;
         display: flex; align-items: center; justify-content: center; overflow: hidden;
       }
       .podium-avatar {
         position: relative; z-index: 2; width: 58px; height: 64px; border-radius: 18px;
+        padding: 0;
         display: flex; align-items: center; justify-content: center;
         font-size: 18px; font-weight: 900; margin-bottom: 6px; overflow: hidden;
         box-shadow: 0 8px 18px rgba(0,0,0,0.45);
+      }
+      .league-member-avatar .mv-avatar-svg,
+      .podium-avatar .mv-avatar-svg {
+        width: 100%; height: 100%; display: block;
       }
       .podium-col.p1 .podium-avatar {
         width: 68px; height: 74px; font-size: 21px;
@@ -592,7 +598,7 @@
             ? window.getMyEquippedAvatar()
             : (data.avatar || {});
           avEl.innerHTML = window.MadeVocaAvatar.renderAvatar(eqData, {
-            size: num === 1 ? 64 : 54,
+            size: num === 1 ? 68 : 58,
             animate: true,
             showBg: true
           });
@@ -766,7 +772,7 @@
         ? window.getMyEquippedAvatar()
         : (m.avatar || {});
       const rowAvatarHtml = (window.MadeVocaAvatar && typeof window.MadeVocaAvatar.renderAvatar === 'function')
-        ? `<div class="league-member-avatar">${window.MadeVocaAvatar.renderAvatar(rowAvatarEq, { size: 36, animate: false, showBg: true })}</div>`
+        ? `<div class="league-member-avatar">${window.MadeVocaAvatar.renderAvatar(rowAvatarEq, { size: 38, animate: false, showBg: true })}</div>`
         : '';
 
       const rowRepBadge = (isMe && window.MadeVocaAchievements && typeof window.MadeVocaAchievements.getMyRepBadge === 'function')

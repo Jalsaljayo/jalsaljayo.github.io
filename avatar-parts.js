@@ -14,7 +14,7 @@
   'use strict';
 
   const ASSET_BASE = './assets/avatar/';
-  const ASSET_VER = '?v=20261209_set43';
+  const ASSET_VER = '?v=20261210_set44';
 
   const AVATAR_CHARACTERS = [
     {
@@ -320,7 +320,16 @@
         0%, 100% { transform: scale(1.005, 0.995); }
         50%      { transform: scale(0.995, 1.008); }
       }
-      .mv-avatar-svg { display: block; user-select: none; -webkit-user-drag: none; }
+      .mv-avatar-svg { display: block; user-select: none; -webkit-user-drag: none; overflow: hidden; }
+      .mv-avatar-svg.is-fullbody { border-radius: 20px; }
+      .mv-header-avatar-btn .mv-avatar-svg,
+      .mv-mascot-stage-figure .mv-avatar-svg,
+      .league-member-avatar .mv-avatar-svg,
+      .podium-avatar .mv-avatar-svg {
+        width: 100% !important;
+        height: 100% !important;
+        display: block;
+      }
       .mv-avatar-svg .mv-css-foot-breath {
         animation: mvFootBreathV9 3.2s ease-in-out infinite;
         transform-origin: 0px 0px;
@@ -538,32 +547,71 @@
     const norm = normalizeEquippedParts(equippedObj);
     const o = opts || {};
     const size = Number(o.size) || 140;
-    const h = Math.round(size * 1.18);
     const showBg = (o.showBg !== false);
     const animate = (o.animate !== false);
+    const fullBody = Boolean(o.fullBody);
 
     let exprKey = norm.expr || 'expr_default';
     if (o.happy) {
       exprKey = (exprKey === 'expr_happy') ? 'expr_love' : 'expr_happy';
     }
 
+    // 프로필 네모칸용 살짝 확대(상반신~3/4 포트레이트) vs 전체 전신(fullBody) 뷰박스 산출
+    let vx = 20;
+    let vy = -28;
+    let vw = 560;
+    let vh = 596;
+
+    if (fullBody) {
+      vx = 0;
+      vy = -170;
+      vw = 600;
+      vh = 830;
+    } else {
+      const hatTop = (norm.hat && PART_LAYOUT[norm.hat]) ? Number(PART_LAYOUT[norm.hat].y) : 74;
+      const outfitTop = (norm.outfit && PART_LAYOUT[norm.outfit]) ? Number(PART_LAYOUT[norm.outfit].y) : 340;
+      const topY = Math.min(74, hatTop, outfitTop);
+
+      if (topY < -85) {
+        // 마법사 고깔·기사 투구·황금 대왕관 등 높은 모자도 끝이 잘리지 않으면서 살짝 확대
+        vx = 20;
+        vy = -146;
+        vw = 560;
+        vh = 640;
+      } else if (topY <= 20) {
+        // 일반·중간 높이 모자 및 인형탈 착용 시 살짝 확대
+        vx = 20;
+        vy = -96;
+        vw = 560;
+        vh = 608;
+      }
+    }
+
+    const h = Math.round(size * (vh / vw));
+
+    // 어떤 비율의 네모칸에서도 좌우·상하 양옆 잘림이 발생하지 않도록 풀블리드 배경 렌더링
+    const bgW = Math.ceil(Math.max(vw, vh * 1.35) + 48);
+    const bgH = Math.ceil(Math.max(vh, vw / 0.72) + 48);
+    const bgX = Math.floor(vx + vw / 2 - bgW / 2);
+    const bgY = Math.floor(vy + vh / 2 - bgH / 2);
+
     let bgLayer = '';
     if (showBg) {
+      bgLayer = `<rect x="${bgX}" y="${bgY}" width="${bgW}" height="${bgH}" fill="url(#mvDefaultStudioBgV12)"/>`;
       if (norm.bg && CATALOG_MAP[norm.bg]) {
-        bgLayer = `<image href="${getAssetUrl(norm.bg)}" x="0" y="-185" width="600" height="845" preserveAspectRatio="xMidYMid slice"/>`;
-      } else {
-        bgLayer = `<rect x="0" y="-185" width="600" height="845" fill="url(#mvDefaultStudioBgV12)"/>`;
+        bgLayer += `<image href="${getAssetUrl(norm.bg)}" x="${bgX}" y="${bgY}" width="${bgW}" height="${bgH}" preserveAspectRatio="xMidYMid slice"/>`;
       }
-      bgLayer += `<ellipse cx="298" cy="626" rx="148" ry="20" fill="rgba(25,31,40,0.09)"/>`;
+      if (fullBody) {
+        bgLayer += `<ellipse cx="298" cy="626" rx="148" ry="20" fill="rgba(25,31,40,0.09)"/>`;
+      }
     }
 
     const riggedSvg = renderRiggedFigureSvg(norm, exprKey, { cssAnimate: animate, studioIds: false });
+    const cls = fullBody ? 'mv-avatar-svg is-fullbody' : 'mv-avatar-svg is-portrait';
 
-    return `<svg class="mv-avatar-svg" width="${size}" height="${h}" viewBox="0 -185 600 845" xmlns="http://www.w3.org/2000/svg">
-      <g clip-path="url(#mvStageRoundClipV12)">
-        ${bgLayer}
-        ${riggedSvg}
-      </g>
+    return `<svg class="${cls}" width="${size}" height="${h}" viewBox="${vx} ${vy} ${vw} ${vh}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+      ${bgLayer}
+      ${riggedSvg}
     </svg>`;
   }
 
