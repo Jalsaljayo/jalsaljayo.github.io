@@ -19,7 +19,7 @@
 
   const SLOT_LABEL = { hat: '모자', outfit: '의상', hand: '소품', bg: '배경' };
   const REMOTE_MEDIA_BASE = 'https://madevoca.com/';
-  const GACHA_VIDEO_VER = '?v=20261210_set68';
+  const GACHA_VIDEO_VER = '?v=20261210_set69';
 
   // 실제 존재하는 유효 MP4 후보만 중복 없이 반환 (BGM 포함 v70 캐시 즉시 갱신)
   function getVideoCandidates(bestRarity, isTen) {
@@ -908,19 +908,23 @@
     renderGachaBottomButtons();
 
     const bestRank = RARITY_RANK[gachaSession.bestRarity] || 1;
+    const hasSfx = Boolean(window.MadeVocaSfx && typeof window.MadeVocaSfx.play === 'function');
     if (bestRank >= 5) {
-      playToneSeq([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.36, 'triangle', 0.055);
+      if (hasSfx) window.MadeVocaSfx.play('GACHA_LEGEND');
+      else playToneSeq([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.36, 'triangle', 0.055);
       haptic([20, 25, 35]);
       if (typeof window.fireConfetti === 'function') window.fireConfetti(true);
     } else if (bestRank >= 4) {
-      playToneSeq([523.25, 659.25, 880.0, 1174.66], 0.30, 'triangle', 0.055);
+      if (hasSfx) window.MadeVocaSfx.play('GACHA_LEGEND');
+      else playToneSeq([523.25, 659.25, 880.0, 1174.66], 0.30, 'triangle', 0.055);
       haptic([16, 24]);
     } else {
-      playToneSeq(isSingle ? [523.25, 659.25] : [440, 523.25, 659.25, 783.99], 0.22, 'triangle', 0.05);
+      if (hasSfx) window.MadeVocaSfx.play('GACHA_CARD');
+      else playToneSeq(isSingle ? [523.25, 659.25] : [440, 523.25, 659.25, 783.99], 0.22, 'triangle', 0.05);
       haptic(12);
     }
 
-    scheduleTimer(revealSpecialExtrasIfNeeded, isSingle ? 160 : 380);
+    scheduleTimer(revealSpecialExtrasIfNeeded, isSingle ? 400 : 520);
   }
 
   function revealSpecialExtrasIfNeeded() {
@@ -999,8 +1003,13 @@
     if (html) {
       extrasEl.innerHTML = html;
       extrasEl.classList.add('show');
-      playToneSeq([523.25, 659.25, 783.99, 1046.5], 0.40);
-      if ((gachaSession.unlockedBackgrounds || []).length > 0 && typeof window.fireConfetti === 'function') {
+      const hasBgUnlock = (gachaSession.unlockedBackgrounds || []).length > 0;
+      if (window.MadeVocaSfx && typeof window.MadeVocaSfx.play === 'function') {
+        window.MadeVocaSfx.play(hasBgUnlock ? 'FANFARE' : 'TICKET');
+      } else {
+        playToneSeq([523.25, 659.25, 783.99, 1046.5], 0.40);
+      }
+      if (hasBgUnlock && typeof window.fireConfetti === 'function') {
         window.fireConfetti(true);
       }
     }

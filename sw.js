@@ -1,25 +1,38 @@
-const CACHE_NAME = 'madevoca-pwa-v70';
+const CACHE_NAME = 'madevoca-pwa-v71';
 const PRECACHE_ASSETS = [
   './index.html',
   './about.html',
   './privacy.html',
-  './theme.css?v=20261210_set68',
-  './avatar-ui.css?v=20261210_set68',
-  './quiz-pool-100.js?v=20261210_set68',
-  './avatar-parts.js?v=20261210_set68',
-  './avatar-25d-studio.js?v=20261210_set68',
-  './avatar-gacha.js?v=20261210_set68',
-  './league.js?v=20261210_set68',
-  './ui-minimal.js?v=20261210_set68',
-  './avatar-ui.js?v=20261210_set68',
-  './achievements.js?v=20261210_set68',
-  './friends.js?v=20261210_set68',
-  './tutorial.js?v=20261210_set68',
-  './xp-sync-v38.js?v=20261210_set68',
-  './assets/avatar/expr_default.webp?v=20261210_set68',
-  './assets/avatar/tarot_back.webp?v=20261210_set68',
-  './assets/league/badge_01_rookie.webp?v=20261210_set68',
-  './assets/badges/ach_vocab_scholar.webp?v=20261210_set68',
+  './theme.css?v=20261210_set69',
+  './avatar-ui.css?v=20261210_set69',
+  './sfx-engine.js?v=20261210_set69',
+  './assets/sfx/sfx_step_bronze.wav?v=20261210_set69',
+  './assets/sfx/sfx_step_silver.wav?v=20261210_set69',
+  './assets/sfx/sfx_step_gold.wav?v=20261210_set69',
+  './assets/sfx/sfx_quiz_correct.wav?v=20261210_set69',
+  './assets/sfx/sfx_quiz_wrong.wav?v=20261210_set69',
+  './assets/sfx/sfx_equip.wav?v=20261210_set69',
+  './assets/sfx/sfx_ticket.wav?v=20261210_set69',
+  './assets/sfx/sfx_fanfare.wav?v=20261210_set69',
+  './assets/sfx/sfx_quiz_combo.wav?v=20261210_set69',
+  './assets/sfx/sfx_gacha_card.wav?v=20261210_set69',
+  './assets/sfx/sfx_gacha_legend.wav?v=20261210_set69',
+  './assets/sfx/sfx_coach_pop.wav?v=20261210_set69',
+  './quiz-pool-100.js?v=20261210_set69',
+  './avatar-parts.js?v=20261210_set69',
+  './avatar-25d-studio.js?v=20261210_set69',
+  './avatar-gacha.js?v=20261210_set69',
+  './league.js?v=20261210_set69',
+  './ui-minimal.js?v=20261210_set69',
+  './avatar-ui.js?v=20261210_set69',
+  './achievements.js?v=20261210_set69',
+  './friends.js?v=20261210_set69',
+  './tutorial.js?v=20261210_set69',
+  './xp-sync-v38.js?v=20261210_set69',
+  './assets/avatar/expr_default.webp?v=20261210_set69',
+  './assets/avatar/tarot_back.webp?v=20261210_set69',
+  './assets/league/badge_01_rookie.webp?v=20261210_set69',
+  './assets/badges/ach_vocab_scholar.webp?v=20261210_set69',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
@@ -80,7 +93,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(event.request).then((cached) =>
       cached || fetch(event.request).then((res) => {
-        if (res && res.ok && url.pathname.endsWith('.webp')) {
+        if (res && res.ok && (url.pathname.endsWith('.webp') || url.pathname.endsWith('.wav'))) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
         }

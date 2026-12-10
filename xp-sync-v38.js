@@ -668,7 +668,7 @@
                 window.applyAvatarServerSnapshot(res);
               }
             }
-            playRewardSound('SILVER');
+            playRewardSound('TICKET');
             await window.syncAllXpLeagueAvatarSnapshot(true);
             showToast(`❄️ 방어권 장착 완료! (${myUser.streakFreezes}/${MAX_STREAK_FREEZES})`);
           } catch (err) {

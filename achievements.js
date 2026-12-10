@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const ASSET_VER = '?v=20261210_set68';
+  const ASSET_VER = '?v=20261210_set69';
   const LEAGUE_EMBLEM_BASE = './assets/league/';
 
   // 추후 전용 캐릭터 배지 원화(assets/badges/ach_*.webp)를 업로드했을 때 enabled: true로 바꾸면 즉시 전환됩니다.
@@ -405,33 +405,11 @@
   // 배지 획득 전용 팡파레 사운드
   function playBadgeClaimFanfare(tierNum) {
     if (typeof soundEnabled !== 'undefined' && !soundEnabled) return;
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) {
-        if (typeof window.playRewardSound === 'function') window.playRewardSound('GOLD');
-        return;
-      }
-      const ctx = new AudioCtx();
-      const notes = tierNum >= 6
-        ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
-        : [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = idx === notes.length - 1 ? 'sine' : 'triangle';
-        const t0 = ctx.currentTime + idx * 0.075;
-        const dur = idx === notes.length - 1 ? 0.46 : 0.24;
-        osc.frequency.setValueAtTime(freq, t0);
-        gain.gain.setValueAtTime(0.17, t0);
-        gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t0);
-        osc.stop(t0 + dur);
-      });
-    } catch (e) {
-      if (typeof window.playRewardSound === 'function') window.playRewardSound('GOLD');
+    if (window.MadeVocaSfx && typeof window.MadeVocaSfx.play === 'function') {
+      window.MadeVocaSfx.play('FANFARE');
+      return;
     }
+    if (typeof window.playRewardSound === 'function') window.playRewardSound('GOLD');
   }
 
   function getLocalWrongClearStorageKey() {
@@ -2305,6 +2283,9 @@
     }
 
     achState.equipBusy = true;
+    if (window.MadeVocaSfx && typeof window.MadeVocaSfx.play === 'function') {
+      window.MadeVocaSfx.play('EQUIP');
+    }
     achState.repBadgeId = badgeId;
     achState.repBadgeTier = curTier;
     try {

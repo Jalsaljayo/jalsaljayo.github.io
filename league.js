@@ -6,7 +6,7 @@
   'use strict';
 
   const LEAGUE_ASSET_BASE = './assets/league/';
-  const LEAGUE_ASSET_VER = '?v=20261210_set68';
+  const LEAGUE_ASSET_VER = '?v=20261210_set69';
 
   const LEAGUE_TIERS = [
     { id: 0, name: '루키',         short: '루키',    group: 'ROOKIE',  asset: 'badge_01_rookie',    accent: '#4D7C0F', bg: '#F4FCE3', glow: 'rgba(101, 163, 13, 0.24)' },
@@ -593,27 +593,10 @@
   // -------------------------------------------------------------------------
   function playCeremonyChord(step) {
     if (typeof soundEnabled !== 'undefined' && !soundEnabled) return;
-    try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const map = {
-        3: [440, 554.37],
-        2: [523.25, 659.25],
-        1: [523.25, 659.25, 783.99, 1046.5]
-      };
-      const freqs = map[step] || [523.25];
-      freqs.forEach((f, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(f, ctx.currentTime + idx * 0.08);
-        gain.gain.setValueAtTime(0.16, ctx.currentTime + idx * 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.08 + 0.34);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + idx * 0.08);
-        osc.stop(ctx.currentTime + idx * 0.08 + 0.34);
-      });
-    } catch (e) {}
+    if (window.MadeVocaSfx && typeof window.MadeVocaSfx.play === 'function') {
+      const key = step === 1 ? 'FANFARE' : (step === 2 ? 'SILVER' : 'BRONZE');
+      window.MadeVocaSfx.play(key);
+    }
   }
 
   function clearCeremonyTimers() {

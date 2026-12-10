@@ -278,29 +278,10 @@
 
   function playAtelierChime(mode) {
     if (typeof soundEnabled !== 'undefined' && !soundEnabled) return;
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      const ctx = new Ctx();
-      const map = {
-        EQUIP:    [523.25, 659.25, 783.99],
-        RANDOM:   [440.0, 554.37, 659.25],
-        EXCHANGE: [523.25, 659.25, 783.99, 1046.5]
-      };
-      (map[mode] || map.EQUIP).forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        const t = ctx.currentTime + idx * 0.05;
-        osc.frequency.setValueAtTime(freq, t);
-        gain.gain.setValueAtTime(0.08, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.25);
-      });
-    } catch (e) {}
+    if (window.MadeVocaSfx && typeof window.MadeVocaSfx.play === 'function') {
+      const key = (mode === 'EXCHANGE') ? 'TICKET' : 'EQUIP';
+      window.MadeVocaSfx.play(key);
+    }
   }
 
   // --------------------------------------------------------------------------
@@ -314,7 +295,7 @@
     const link = document.createElement('link');
     link.id = 'mvAvatarUiExternalCss';
     link.rel = 'stylesheet';
-    link.href = './avatar-ui.css?v=20261210_set68';
+    link.href = './avatar-ui.css?v=20261210_set69';
     document.head.appendChild(link);
   }
 

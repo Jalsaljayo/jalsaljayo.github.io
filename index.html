@@ -87,12 +87,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v70') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v71') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261210_set68', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261210_set69', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -846,8 +846,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261210_set68">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set68">
+  <link rel="stylesheet" href="./theme.css?v=20261210_set69">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set69">
 </head>
 <body>
 
@@ -1805,7 +1805,8 @@
 
   <div id="toast">알림</div>
 
-  <script src="./quiz-pool-100.js?v=20261210_set68"></script>
+  <script src="./sfx-engine.js?v=20261210_set69"></script>
+  <script src="./quiz-pool-100.js?v=20261210_set69"></script>
   <script>
     // =========================================================================
     // 1. 보안 설정 및 전역 상태 (프론트엔드 API 키 완전 제거 · 서버 프록시 연동)
@@ -2300,6 +2301,10 @@
     let revealedWordIds = new Set();
     let searchQuery = '';
     let soundEnabled = true;
+    try {
+      if (localStorage.getItem('madevoca_sound_on_v71') === '0') soundEnabled = false;
+    } catch (e) {}
+    window.isMadeVocaSoundOn = function () { return Boolean(soundEnabled); };
     let pendingOAuthSession = null;
     let quizSolveCount = Number(localStorage.getItem('madevoca_quiz_cnt') || 0);
     let dailyQuizCache = { used: 0, adWatched: 0, correctToday: 0, combo: 0, maxCombo: 0, questClaimed: false, quizFreezeClaimed: false };
@@ -2632,6 +2637,7 @@
             adWatched: Number(rpcRes.adWatched) || (dailyPoemCache.adWatched + 1),
             serverSynced: true
           };
+          playRewardSound('TICKET');
           updatePoemQuotaUI();
           if (typeof updatePoemToolbarState === 'function') updatePoemToolbarState();
           return true;
@@ -2640,6 +2646,7 @@
       const st = getPoemQuotaState();
       st.adRecharged = Math.min(MAX_DAILY_POEM_ADS, (Number(st.adRecharged) || 0) + 1);
       savePoemQuotaState(st);
+      playRewardSound('TICKET');
       updatePoemQuotaUI();
       if (typeof updatePoemToolbarState === 'function') updatePoemToolbarState();
       return true;
@@ -3282,22 +3289,18 @@
     }
 
     function playRewardSound(type) {
-      triggerHaptic(type === 'GOLD' ? [25, 40, 35] : 22);
+      const upper = String(type || 'BRONZE').toUpperCase();
+      if (upper === 'WRONG') {
+        triggerHaptic([40, 30, 40]);
+      } else if (upper === 'GOLD' || upper === 'FANFARE' || upper === 'COMBO') {
+        triggerHaptic([25, 40, 35]);
+      } else {
+        triggerHaptic(22);
+      }
       if (!soundEnabled) return;
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const notes = { 'BRONZE': [523.25, 659.25], 'SILVER': [587.33, 783.99, 987.77], 'GOLD': [523.25, 659.25, 783.99, 1046.50], 'QUIZ': [659.25, 880.00] }[type] || [523.25, 659.25];
-        notes.forEach((freq, idx) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.09);
-          gain.gain.setValueAtTime(0.15, ctx.currentTime + idx * 0.09);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.09 + 0.28);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + idx * 0.09); osc.stop(ctx.currentTime + idx * 0.09 + 0.28);
-        });
-      } catch (e) {}
+      if (window.MadeVocaSfx && typeof window.MadeVocaSfx.play === 'function') {
+        window.MadeVocaSfx.play(upper);
+      }
     }
 
     function fireConfetti(isBig) {
@@ -3307,7 +3310,11 @@
 
     function toggleSound() {
       soundEnabled = !soundEnabled;
+      try { localStorage.setItem('madevoca_sound_on_v71', soundEnabled ? '1' : '0'); } catch (e) {}
       document.getElementById('btnSoundToggle').innerHTML = getLineIcon(soundEnabled ? 'soundOn' : 'soundOff', 18);
+      if (soundEnabled && window.MadeVocaSfx && typeof window.MadeVocaSfx.play === 'function') {
+        window.MadeVocaSfx.play('COACH_POP');
+      }
       showToast(soundEnabled ? '효과음이 켜졌습니다' : '효과음이 꺼졌습니다');
     }
 
@@ -3324,7 +3331,7 @@
       setElHtml('bStar2', getStarSvg('SILVER', 16));
       setElHtml('bStar3', getStarSvg('GOLD', 16));
 
-      setElHtml('btnSoundToggle', getLineIcon('soundOn', 18));
+      setElHtml('btnSoundToggle', getLineIcon(soundEnabled ? 'soundOn' : 'soundOff', 18));
       setElHtml('questIconBox', getStarSvg('GOLD', 16));
       setElHtml('freezeTitleIcon', getLineIcon('shield', 16));
       setElHtml('searchIconBox', getLineIcon('search', 16));
@@ -5253,7 +5260,7 @@
         } else if (res) {
           myUser.streakFreezes = Number(res.freezes);
           if (res.bonusXp != null) myUser.bonusXp = Number(res.bonusXp);
-          playRewardSound('SILVER');
+          playRewardSound('TICKET');
           fireConfetti(false);
           showToast(`❄️ 스트릭 프리즈 장착 완료! (${myUser.streakFreezes}/${MAX_STREAK_FREEZES}개)`);
         }
@@ -6658,7 +6665,7 @@
         const st = getSynAntQuotaState();
         st.adRecharged += 1; saveSynAntQuotaState(st);
       }
-      playRewardSound('SILVER'); updateStep3QuotaUI();
+      playRewardSound('TICKET'); updateStep3QuotaUI();
       showToast(`광고 시청 완료! 유의어·반의어 확인 횟수가 +${SYN_ANT_REWARD_PER_AD}번 충전되었습니다.`);
     }
 
@@ -6705,7 +6712,7 @@
       const meaningClean = getCleanSingleDisplayMeaning(curItem);
       const localCheck = validateSentenceStrictLocal(curItem.word, meaningClean, curItem.sourceSentence, my);
       if (!localCheck.ok) {
-        triggerHaptic([40, 30, 40]);
+        playRewardSound('WRONG');
         curItem.mySentence = my;
         curItem.aiFeedback = localCheck.reason;
         curItem.star = 'SILVER';
@@ -6771,7 +6778,7 @@
         playRewardSound('GOLD'); fireConfetti(true);
         showToast(`4단계 마스터 완성 (+${XP_STEP4_DIRECT} XP)! 축하합니다.`);
       } else {
-        triggerHaptic([40, 30, 40]);
+        playRewardSound('WRONG');
         showToast('수정 힌트를 참고해 문맥에 맞게 다듬어 보세요.');
       }
 
@@ -8700,7 +8707,7 @@
           updateQuizStatusHeader();
           showToast(`🎉 복습 성공! '${ansItem.word}' 단어가 오답 노트에서 해결되었습니다.`);
         } else {
-          triggerHaptic([40, 30, 40]);
+          playRewardSound('WRONG');
           await recordWordToWrongNote(ansItem);
           updateQuizStatusHeader();
           showToast('아직 헷갈리는 단어예요. 해설을 확인하고 한 번 더 도전해 보세요!');
@@ -8765,7 +8772,7 @@
       if (isCorrect) {
         const comboNow = Number(dailyQuizCache.combo) || 1;
         const comboExtra = Math.max(0, earnedThisTurn - XP_QUIZ_CORRECT);
-        playRewardSound(comboNow >= 5 ? 'GOLD' : 'QUIZ');
+        playRewardSound(comboNow >= 3 ? 'COMBO' : 'QUIZ');
         fireConfetti(comboNow >= 5);
         renderQuizComboBadge(comboNow >= 3);
         quizSolveCount++;
@@ -8782,7 +8789,7 @@
           showToast(`정답입니다! +${earnedThisTurn} XP 획득 (${comboNow}콤보)`);
         }
       } else {
-        triggerHaptic([40, 30, 40]);
+        playRewardSound('WRONG');
         renderQuizComboBadge(false);
         await recordWordToWrongNote(ansItem);
         showToast(`아쉽네요! '${ansItem.word}' 단어가 오답 노트에 자동 추가되었습니다.`);
@@ -8929,7 +8936,7 @@
           dailyQuizCache.used = Number(rpcRes.used) || dailyQuizCache.used;
           dailyQuizCache.adWatched = Number(rpcRes.adWatched) || (dailyQuizCache.adWatched + 1);
         }
-        playRewardSound('SILVER'); fireConfetti(false);
+        playRewardSound('TICKET'); fireConfetti(false);
         showToast(`광고 시청 완료! +${QUIZ_REWARD_PER_AD}문제 충전 (${dailyQuizCache.adWatched}/${MAX_DAILY_ADS}회)`);
         generateQuiz();
       } catch (err) {
@@ -9259,15 +9266,15 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261210_set68"></script>
-  <script src="./avatar-25d-studio.js?v=20261210_set68"></script>
-  <script src="./avatar-gacha.js?v=20261210_set68"></script>
-  <script src="./league.js?v=20261210_set68"></script>
-  <script src="./ui-minimal.js?v=20261210_set68"></script>
-  <script src="./avatar-ui.js?v=20261210_set68"></script>
-  <script src="./achievements.js?v=20261210_set68"></script>
-  <script src="./friends.js?v=20261210_set68"></script>
-  <script src="./tutorial.js?v=20261210_set68"></script>
+  <script src="./avatar-parts.js?v=20261210_set69"></script>
+  <script src="./avatar-25d-studio.js?v=20261210_set69"></script>
+  <script src="./avatar-gacha.js?v=20261210_set69"></script>
+  <script src="./league.js?v=20261210_set69"></script>
+  <script src="./ui-minimal.js?v=20261210_set69"></script>
+  <script src="./avatar-ui.js?v=20261210_set69"></script>
+  <script src="./achievements.js?v=20261210_set69"></script>
+  <script src="./friends.js?v=20261210_set69"></script>
+  <script src="./tutorial.js?v=20261210_set69"></script>
 
   <script>
     // =========================================================================
@@ -10001,7 +10008,7 @@
                   if (res.freezes != null) myUser.streakFreezes = Number(res.freezes);
                   if (res.bonusXp != null) myUser.bonusXp = Number(res.bonusXp);
                 }
-                playRewardSound('SILVER');
+                playRewardSound('TICKET');
                 renderMyList();
                 renderStreakFreezeCard();
                 showToast(`방어권 장착 완료! (${myUser.streakFreezes}/${MAX_STREAK_FREEZES})`);
@@ -10645,6 +10652,6 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261210_set68"></script>
+  <script src="./xp-sync-v38.js?v=20261210_set69"></script>
 </body>
 </html>
