@@ -42,7 +42,7 @@
         noteDiv.className = 'mv-login-links';
         noteDiv.removeAttribute('style');
         noteDiv.innerHTML = `
-          <a class="btn-link-sm" href="https://madevoca.com/about.html">서비스 상세 소개</a>
+          <a class="btn-link-sm" href="https://madevoca.com/about.html">서비스 소개</a>
           <span>·</span>
           <a class="btn-link-sm" href="https://madevoca.com/privacy.html#terms">이용약관</a>
           <span>·</span>
