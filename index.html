@@ -74,12 +74,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v52') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v53') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261210_set50', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261210_set51', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -833,8 +833,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261210_set50">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set50">
+  <link rel="stylesheet" href="./theme.css?v=20261210_set51">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261210_set51">
 </head>
 <body>
 
@@ -8313,14 +8313,14 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261210_set50"></script>
-  <script src="./avatar-25d-studio.js?v=20261210_set50"></script>
-  <script src="./avatar-gacha.js?v=20261210_set50"></script>
-  <script src="./league.js?v=20261210_set50"></script>
-  <script src="./ui-minimal.js?v=20261210_set50"></script>
-  <script src="./avatar-ui.js?v=20261210_set50"></script>
-  <script src="./achievements.js?v=20261210_set50"></script>
-  <script src="./tutorial.js?v=20261210_set50"></script>
+  <script src="./avatar-parts.js?v=20261210_set51"></script>
+  <script src="./avatar-25d-studio.js?v=20261210_set51"></script>
+  <script src="./avatar-gacha.js?v=20261210_set51"></script>
+  <script src="./league.js?v=20261210_set51"></script>
+  <script src="./ui-minimal.js?v=20261210_set51"></script>
+  <script src="./avatar-ui.js?v=20261210_set51"></script>
+  <script src="./achievements.js?v=20261210_set51"></script>
+  <script src="./tutorial.js?v=20261210_set51"></script>
 
   <script>
     // =========================================================================
@@ -9692,6 +9692,6 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261210_set50"></script>
+  <script src="./xp-sync-v38.js?v=20261210_set51"></script>
 </body>
 </html>

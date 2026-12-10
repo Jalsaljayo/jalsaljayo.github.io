@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const ASSET_VER = '?v=20261210_set50';
+  const ASSET_VER = '?v=20261210_set51';
   const LEAGUE_EMBLEM_BASE = './assets/league/';
 
   // 추후 전용 캐릭터 배지 원화(assets/badges/ach_*.webp)를 업로드했을 때 enabled: true로 바꾸면 즉시 전환됩니다.
@@ -213,8 +213,10 @@
   const achState = {
     userId: '',
     serverSynced: false,
+    claimsLoaded: false,
     sqlXpLedgerReady: false,
-    xpSettleInFlight: false,
+    claimBusy: false,
+    celebOpenedAt: 0,
     localUnpersistedXp: 0,
     claimedTiers: {},
     inFlight: null,
@@ -224,7 +226,7 @@
     metrics: {},
     tiers: {},
     knownTiersForToast: null,
-    hallFilter: 'ALL', // 'ALL' | 'UNLOCKED' | 'LOCKED'
+    hallFilter: 'ALL', // 'ALL' | 'CLAIMABLE' | 'UNLOCKED' | 'LOCKED'
     detailBadgeId: '',
     equipBusy: false
   };
@@ -269,17 +271,25 @@
 
   function getLocalClaimedTiersKey() {
     const uid = (typeof myUser !== 'undefined' && myUser && myUser.userId) ? String(myUser.userId).toLowerCase().trim() : 'guest';
-    return 'madevoca_ach_claimed_tiers_v52_' + uid;
+    return 'madevoca_ach_claimed_tiers_v53_' + uid;
   }
 
   function loadLocalClaimedTiers() {
     try {
-      const raw = localStorage.getItem(getLocalClaimedTiersKey());
-      const obj = raw ? JSON.parse(raw) : {};
-      return (obj && typeof obj === 'object') ? obj : {};
-    } catch (e) {
-      return {};
-    }
+      const uid = (typeof myUser !== 'undefined' && myUser && myUser.userId) ? String(myUser.userId).toLowerCase().trim() : 'guest';
+      const raw53 = localStorage.getItem('madevoca_ach_claimed_tiers_v53_' + uid);
+      if (raw53) {
+        const obj = JSON.parse(raw53);
+        return (obj && typeof obj === 'object') ? obj : {};
+      }
+      // 이전 v52에서 이미 수령 완료된 배지가 있으면 그대로 보존
+      const raw52 = localStorage.getItem('madevoca_ach_claimed_tiers_v52_' + uid);
+      if (raw52) {
+        const obj52 = JSON.parse(raw52);
+        return (obj52 && typeof obj52 === 'object') ? obj52 : {};
+      }
+    } catch (e) {}
+    return {};
   }
 
   function saveLocalClaimedTiers(mapObj) {
@@ -288,92 +298,140 @@
     } catch (e) {}
   }
 
-  // SQL 실행 전에도 계단식 배지 XP(10 -> 20 -> 30 ... -> 100 XP)가 즉시 합산되고, SQL 실행 후에는 서버 bonus_xp로 영구 정산되어 이중 합산 0%!
+  function recomputeLocalUnpersistedXp() {
+    if (achState.sqlXpLedgerReady) {
+      achState.localUnpersistedXp = 0;
+      return;
+    }
+    let sumXp = 0;
+    ACHIEVEMENT_BADGES.forEach((b) => {
+      const ct = Math.max(0, Math.min(10, Number(achState.claimedTiers[b.id]) || 0));
+      sumXp += getBadgeCumulativeXp(ct);
+    });
+    achState.localUnpersistedXp = sumXp;
+  }
+
+  function getClaimedTier(badgeId) {
+    return Math.max(0, Math.min(10, Number(achState.claimedTiers[badgeId]) || 0));
+  }
+
+  // 자동 지급 0%! 오직 사용자가 배지 버튼을 눌러 수령(claim) 완료한 단계의 XP만 반영
   window.getUnpersistedAchievementXp = function () {
     if (achState.sqlXpLedgerReady) return 0;
     return Math.max(0, Number(achState.localUnpersistedXp) || 0);
   };
 
-  async function settleAchievementTierXpRewards(nextTiers) {
-    if (typeof myUser === 'undefined' || !myUser || !myUser.userId) return 0;
-    const localClaims = loadLocalClaimedTiers();
-    let hasUnclaimed = false;
-
-    const cleanTiersPayload = {};
-    ACHIEVEMENT_BADGES.forEach((b) => {
-      const t = Math.max(0, Math.min(10, Number(nextTiers[b.id]) || 0));
-      cleanTiersPayload[b.id] = t;
-      const prevClaimed = Math.max(
-        Number(achState.claimedTiers[b.id]) || 0,
-        achState.sqlXpLedgerReady ? 0 : (Number(localClaims[b.id]) || 0)
-      );
-      if (t > prevClaimed) hasUnclaimed = true;
-    });
-
-    // 1) 수파베이스 영구 원장 RPC 우선 정산 (claim_achievement_progressive_xp)
-    if (typeof sb !== 'undefined' && sb && (hasUnclaimed || !achState.sqlXpLedgerReady) && !achState.xpSettleInFlight) {
-      achState.xpSettleInFlight = true;
-      try {
-        const { data, error } = await sb.rpc('claim_achievement_progressive_xp', { p_tiers: cleanTiersPayload });
-        if (!error && data && data.ok) {
-          achState.sqlXpLedgerReady = true;
-          achState.localUnpersistedXp = 0;
-          if (data.claimedMap && typeof data.claimedMap === 'object') {
-            achState.claimedTiers = { ...data.claimedMap };
-            saveLocalClaimedTiers(achState.claimedTiers);
-          } else {
-            achState.claimedTiers = { ...cleanTiersPayload };
-            saveLocalClaimedTiers(achState.claimedTiers);
-          }
-          const awarded = Math.max(0, Number(data.awardedXp) || 0);
-          if (data.bonusXp != null && myUser) {
-            myUser.bonusXp = Math.max(0, Number(data.bonusXp) || 0);
-          } else if (awarded > 0 && myUser) {
-            myUser.bonusXp = Math.max(0, (Number(myUser.bonusXp) || 0) + awarded);
-          }
-          if (awarded > 0) {
-            if (typeof window.renderMyList === 'function') window.renderMyList();
-            if (typeof window.refreshAllAvatarWidgets === 'function') window.refreshAllAvatarWidgets();
-            if (typeof window.syncAllXpLeagueAvatarSnapshot === 'function') {
-              window.syncAllXpLeagueAvatarSnapshot(true);
-            }
-          }
-          return awarded;
-        }
-      } catch (e) {
-      } finally {
-        achState.xpSettleInFlight = false;
-      }
+  // 서버에서 이미 수령 완료한 배지 단계 목록만 조회 (새 달성 배지에 대해 자동 XP 지급 절대 하지 않음!)
+  async function fetchClaimedTiersFromServer() {
+    if (typeof myUser === 'undefined' || !myUser || !myUser.userId) return;
+    const localMap = loadLocalClaimedTiers();
+    if (Object.keys(achState.claimedTiers).length === 0 && Object.keys(localMap).length > 0) {
+      achState.claimedTiers = { ...localMap };
+      recomputeLocalUnpersistedXp();
     }
 
-    // 2) SQL 패치 전 로컬 즉시 폴백 (1단계 +10, 2단계 +20, 3단계 +30 ... 10단계 +100 XP 계단식 정산)
-    if (!achState.sqlXpLedgerReady) {
-      let localAwardedXp = 0;
-      const mergedLocal = { ...localClaims };
-      ACHIEVEMENT_BADGES.forEach((b) => {
-        const curT = cleanTiersPayload[b.id] || 0;
-        const prevT = Math.max(0, Number(mergedLocal[b.id]) || 0);
-        if (curT > prevT) {
-          localAwardedXp += getBadgeDeltaXp(prevT, curT);
-          mergedLocal[b.id] = curT;
-        }
-      });
-      achState.claimedTiers = mergedLocal;
-      saveLocalClaimedTiers(mergedLocal);
-
-      let sumLocalXp = 0;
-      Object.keys(mergedLocal).forEach((k) => {
-        sumLocalXp += getBadgeCumulativeXp(mergedLocal[k]);
-      });
-      achState.localUnpersistedXp = sumLocalXp;
-
-      if (localAwardedXp > 0) {
-        if (typeof window.renderMyList === 'function') window.renderMyList();
-        if (typeof window.refreshAllAvatarWidgets === 'function') window.refreshAllAvatarWidgets();
-      }
-      return localAwardedXp;
+    if (typeof sb === 'undefined' || !sb) {
+      achState.claimsLoaded = true;
+      recomputeLocalUnpersistedXp();
+      return;
     }
-    return 0;
+
+    try {
+      // 빈 객체({}) 전달 시 신규 지급(0 XP) 없이 서버 DB의 현재 수령 현황(claimedMap)만 안전하게 반환
+      const { data, error } = await sb.rpc('claim_achievement_progressive_xp', { p_tiers: {} });
+      if (!error && data && data.ok) {
+        achState.sqlXpLedgerReady = true;
+        achState.claimsLoaded = true;
+        achState.localUnpersistedXp = 0;
+        if (data.claimedMap && typeof data.claimedMap === 'object') {
+          achState.claimedTiers = { ...data.claimedMap };
+          saveLocalClaimedTiers(achState.claimedTiers);
+        }
+        if (data.bonusXp != null && myUser) {
+          myUser.bonusXp = Math.max(0, Number(data.bonusXp) || 0);
+        }
+        return;
+      }
+    } catch (e) {}
+
+    // SQL 패치 전 환경 폴백: 로컬 수령 원장 사용 (자동 수령 없이 버튼 클릭 시에만 적립)
+    achState.claimsLoaded = true;
+    achState.claimedTiers = { ...localMap, ...achState.claimedTiers };
+    recomputeLocalUnpersistedXp();
+  }
+
+  // 하단 네비게이션 바 [활동·기록] 아이콘 위 새 배지 보상 알림 점 동기화
+  function syncNavQuizBadgeAlertDot() {
+    const navBtn = document.getElementById('navBtnQuiz');
+    if (!navBtn) return;
+    navBtn.style.position = 'relative';
+    let dot = document.getElementById('mvNavAchClaimDot');
+    let hasClaimable = false;
+    if (achState.claimsLoaded) {
+      for (let i = 0; i < ACHIEVEMENT_BADGES.length; i++) {
+        const bid = ACHIEVEMENT_BADGES[i].id;
+        if ((achState.tiers[bid] || 0) > getClaimedTier(bid)) {
+          hasClaimable = true;
+          break;
+        }
+      }
+    }
+    if (hasClaimable) {
+      if (!dot) {
+        dot = document.createElement('span');
+        dot.id = 'mvNavAchClaimDot';
+        dot.className = 'mv-nav-ach-claim-dot';
+        navBtn.appendChild(dot);
+      }
+      dot.style.display = 'block';
+    } else if (dot) {
+      dot.style.display = 'none';
+    }
+  }
+
+  // 배지 획득 전용 축하 진동 (리듬감 있는 3박자 햅틱 액션)
+  function triggerBadgeClaimVibration() {
+    try {
+      if (navigator && typeof navigator.vibrate === 'function') {
+        navigator.vibrate([40, 45, 75, 45, 135]);
+        return;
+      }
+    } catch (e) {}
+    if (typeof window.triggerHaptic === 'function') {
+      window.triggerHaptic([40, 45, 110]);
+    }
+  }
+
+  // 배지 획득 전용 팡파레 사운드
+  function playBadgeClaimFanfare(tierNum) {
+    if (typeof soundEnabled !== 'undefined' && !soundEnabled) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) {
+        if (typeof window.playRewardSound === 'function') window.playRewardSound('GOLD');
+        return;
+      }
+      const ctx = new AudioCtx();
+      const notes = tierNum >= 6
+        ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+        : [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = idx === notes.length - 1 ? 'sine' : 'triangle';
+        const t0 = ctx.currentTime + idx * 0.075;
+        const dur = idx === notes.length - 1 ? 0.46 : 0.24;
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(0.17, t0);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur);
+      });
+    } catch (e) {
+      if (typeof window.playRewardSound === 'function') window.playRewardSound('GOLD');
+    }
   }
 
   function getLocalWrongClearStorageKey() {
@@ -476,28 +534,25 @@
       nextTiers[b.id] = calcBadgeTier(b.id, mergedVal);
     });
 
-    // 학습 중 배지 달성 및 단계 업그레이드 감지 시 계단식 XP(10 -> 20 -> 30 ... -> 100 XP) 보상 & 축하 알림 발동
+    // 학습 중 새 배지 조건을 달성했을 때: 자동 XP 지급 대신 '배지 버튼을 눌러 획득하라'는 안내만 가볍게 표시!
     if (allowUpgradeToast && achState.knownTiersForToast) {
-      let upgradedBadge = null;
-      let upgradedTier = 0;
-      let gainedXpTotal = 0;
+      let readyBadge = null;
+      let readyTier = 0;
       ACHIEVEMENT_BADGES.forEach((b) => {
         const prevT = Number(achState.knownTiersForToast[b.id]) || 0;
         const curT = nextTiers[b.id];
-        if (curT > prevT) {
-          gainedXpTotal += getBadgeDeltaXp(prevT, curT);
-          if (curT >= upgradedTier) {
-            upgradedBadge = b;
-            upgradedTier = curT;
-          }
+        const claimedT = getClaimedTier(b.id);
+        if (curT > prevT && curT > claimedT && curT >= readyTier) {
+          readyBadge = b;
+          readyTier = curT;
         }
       });
-      if (upgradedBadge && upgradedTier >= 1) {
-        const tm = getTierMeta(upgradedTier);
-        if (typeof window.playRewardSound === 'function') window.playRewardSound('GOLD');
-        if (typeof window.fireConfetti === 'function') window.fireConfetti(upgradedTier >= 6);
+      if (readyBadge && readyTier >= 1) {
+        const tm = getTierMeta(readyTier);
+        if (typeof window.playRewardSound === 'function') window.playRewardSound('SILVER');
+        if (typeof window.triggerHaptic === 'function') window.triggerHaptic(18);
         if (typeof window.showToast === 'function') {
-          window.showToast(`🏅 [${upgradedBadge.name}] ${upgradedTier}단계(${tm.name}) 달성! (+${fmtNum(gainedXpTotal)} XP)`);
+          window.showToast(`✨ [${readyBadge.name}] ${readyTier}단계(${tm.name}) 조건 달성! 배지를 눌러 획득하세요!`);
         }
       }
     }
@@ -505,18 +560,22 @@
     achState.metrics = nextMetrics;
     achState.tiers = nextTiers;
     achState.knownTiersForToast = { ...nextTiers };
-    settleAchievementTierXpRewards(nextTiers);
 
-    // 대표 성취 배지 결정: 서버 저장값 > 로컬 저장값 > 달성 최고 등급 자동 선택
+    // 대표 성취 배지: 실제 수령(claimedTier >= 1) 완료된 배지 기준으로 결정 (단, 기존 DB 저장 repBadge는 하위 호환 유지)
+    const effectiveOwnedTier = (bid) => {
+      if (!achState.claimsLoaded) return nextTiers[bid] || 0;
+      return Math.min(nextTiers[bid] || 0, getClaimedTier(bid));
+    };
+
     let chosenId = '';
-    if (serverPayload && serverPayload.repBadgeId && (nextTiers[serverPayload.repBadgeId] || 0) >= 1) {
+    if (serverPayload && serverPayload.repBadgeId && effectiveOwnedTier(serverPayload.repBadgeId) >= 1) {
       chosenId = serverPayload.repBadgeId;
-    } else if (achState.repBadgeId && (nextTiers[achState.repBadgeId] || 0) >= 1) {
+    } else if (achState.repBadgeId && effectiveOwnedTier(achState.repBadgeId) >= 1) {
       chosenId = achState.repBadgeId;
     } else {
       try {
         const savedLocal = localStorage.getItem(getLocalRepStorageKey()) || '';
-        if (savedLocal && (nextTiers[savedLocal] || 0) >= 1) {
+        if (savedLocal && effectiveOwnedTier(savedLocal) >= 1) {
           chosenId = savedLocal;
         }
       } catch (e) {}
@@ -525,7 +584,7 @@
     if (!chosenId) {
       let bestTier = 0;
       AUTO_REP_PRIORITY.forEach((bid) => {
-        const t = nextTiers[bid] || 0;
+        const t = effectiveOwnedTier(bid);
         if (t >= 1 && t > bestTier) {
           bestTier = t;
           chosenId = bid;
@@ -534,25 +593,35 @@
     }
 
     achState.repBadgeId = chosenId;
-    achState.repBadgeTier = chosenId ? (nextTiers[chosenId] || 0) : 0;
+    achState.repBadgeTier = chosenId ? effectiveOwnedTier(chosenId) : 0;
 
     if (typeof myUser !== 'undefined' && myUser) {
       myUser.repBadge = (achState.repBadgeId && achState.repBadgeTier >= 1)
         ? { id: achState.repBadgeId, tier: achState.repBadgeTier }
         : null;
     }
+
+    syncNavQuizBadgeAlertDot();
   }
 
   function getProgressSummary() {
     let unlockedBadges = 0;
     let totalStars = 0;
     let totalEarnedXp = 0;
+    const claimableBadgeIds = [];
+    let totalPendingXp = 0;
+
     ACHIEVEMENT_BADGES.forEach((b) => {
-      const t = achState.tiers[b.id] || 0;
-      if (t >= 1) {
+      const earnedT = achState.tiers[b.id] || 0;
+      const claimedT = achState.claimsLoaded ? Math.min(earnedT, getClaimedTier(b.id)) : earnedT;
+      if (claimedT >= 1) {
         unlockedBadges += 1;
-        totalStars += t;
-        totalEarnedXp += getBadgeCumulativeXp(t);
+        totalStars += claimedT;
+        totalEarnedXp += getBadgeCumulativeXp(claimedT);
+      }
+      if (achState.claimsLoaded && earnedT > claimedT) {
+        claimableBadgeIds.push(b.id);
+        totalPendingXp += getBadgeDeltaXp(claimedT, earnedT);
       }
     });
     return {
@@ -561,7 +630,10 @@
       totalStars,
       maxStars: ACHIEVEMENT_BADGES.length * 10,
       totalEarnedXp,
-      maxPossibleXp: ACHIEVEMENT_BADGES.length * getBadgeCumulativeXp(10)
+      maxPossibleXp: ACHIEVEMENT_BADGES.length * getBadgeCumulativeXp(10),
+      claimableBadgeIds,
+      claimableCount: claimableBadgeIds.length,
+      totalPendingXp
     };
   }
 
@@ -569,12 +641,21 @@
     const meta = BADGE_MAP[badgeId];
     if (!meta) return null;
     const val = Math.max(0, Number(achState.metrics[badgeId]) || 0);
-    const tier = Math.max(0, Math.min(10, Number(achState.tiers[badgeId]) || calcBadgeTier(badgeId, val)));
-    const isMax = (tier >= 10);
-    const prevTarget = tier <= 0 ? 0 : meta.thresholds[tier - 1];
-    const nextTarget = isMax ? meta.thresholds[9] : meta.thresholds[tier];
+    const earnedTier = Math.max(0, Math.min(10, Number(achState.tiers[badgeId]) || calcBadgeTier(badgeId, val)));
+    const claimedTier = achState.claimsLoaded ? Math.min(earnedTier, getClaimedTier(badgeId)) : earnedTier;
+    const isClaimable = Boolean(achState.claimsLoaded && earnedTier > claimedTier);
+    const nextClaimTier = isClaimable ? (claimedTier + 1) : 0;
+    const nextClaimXp = isClaimable ? getBadgeTierStepXp(nextClaimTier) : 0;
+    const pendingXp = isClaimable ? getBadgeDeltaXp(claimedTier, earnedTier) : 0;
+
+    const tier = claimedTier;
+    const isMax = (claimedTier >= 10);
+    const progBaseTier = earnedTier;
+    const isEarnedMax = (progBaseTier >= 10);
+    const prevTarget = progBaseTier <= 0 ? 0 : meta.thresholds[progBaseTier - 1];
+    const nextTarget = isEarnedMax ? meta.thresholds[9] : meta.thresholds[progBaseTier];
     let pct = 100;
-    if (!isMax) {
+    if (!isEarnedMax) {
       const span = Math.max(1, nextTarget - prevTarget);
       pct = Math.max(0, Math.min(100, Math.round((Math.max(0, val - prevTarget) / span) * 100)));
     }
@@ -582,12 +663,20 @@
       meta,
       val,
       tier,
+      claimedTier,
+      earnedTier,
+      isClaimable,
+      nextClaimTier,
+      nextClaimMeta: isClaimable ? getTierMeta(nextClaimTier) : null,
+      nextClaimXp,
+      pendingXp,
       tierMeta: getTierMeta(tier),
       isMax,
+      isEarnedMax,
       prevTarget,
       nextTarget,
-      remain: isMax ? 0 : Math.max(0, nextTarget - val),
-      pct
+      remain: isEarnedMax ? 0 : Math.max(0, nextTarget - val),
+      pct: isClaimable ? 100 : pct
     };
   }
 
@@ -1198,6 +1287,329 @@
         background: var(--primary-soft, #EBF3F7);
         box-shadow: inset 0 0 0 1.5px rgba(59, 130, 166, 0.45);
       }
+      .mv-ach-ladder-row.claimable {
+        background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
+        color: #92400E;
+        box-shadow: inset 0 0 0 1.6px #F59E0B;
+        cursor: pointer;
+        animation: mvClaimPulseGlow 1.8s ease-in-out infinite;
+      }
+
+      /* [v53] 수동 배지 획득 대기(Claimable) 하이라이트 & 하단 탭 알림 도트 */
+      @keyframes mvClaimPulseGlow {
+        0%, 100% { box-shadow: 0 4px 18px rgba(245, 158, 11, 0.18), inset 0 0 0 1.8px #F59E0B; }
+        50%      { box-shadow: 0 6px 26px rgba(245, 158, 11, 0.38), inset 0 0 0 2.2px #D97706; }
+      }
+      @keyframes mvMedalFloatReady {
+        0%, 100% { transform: translateY(0) scale(1); }
+        50%      { transform: translateY(-4px) scale(1.04); }
+      }
+      .mv-nav-ach-claim-dot {
+        position: absolute;
+        top: 6px;
+        right: calc(50% - 15px);
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #F59E0B;
+        box-shadow: 0 0 0 2px #FFFFFF, 0 0 8px rgba(245, 158, 11, 0.7);
+        pointer-events: none;
+      }
+      .mv-badge-open-hall-link.has-claim {
+        background: #FEF3C7;
+        color: #B45309;
+        padding: 4px 10px;
+        border-radius: 99px;
+      }
+      .mv-rep-badge-card.is-claimable {
+        background: linear-gradient(135deg, #FFFDF7 0%, #FEF9E7 100%);
+        animation: mvClaimPulseGlow 1.9s ease-in-out infinite;
+      }
+      .mv-rep-badge-card.is-claimable .mv-ach-medal,
+      .mv-ach-item-card.is-claimable .mv-ach-medal {
+        animation: mvMedalFloatReady 1.7s ease-in-out infinite;
+      }
+      .mv-rep-tag-claim {
+        font-size: 10.5px;
+        font-weight: 900;
+        padding: 2.5px 8px;
+        border-radius: 99px;
+        background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+        color: #FFFFFF;
+      }
+      .mv-rep-claim-cta-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+        color: #FFFFFF;
+        font-size: 12px;
+        font-weight: 900;
+        padding: 6px 12px;
+        border-radius: 99px;
+        box-shadow: 0 4px 12px rgba(217, 119, 6, 0.28);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .mv-ach-filter-chip.claim-chip {
+        background: #FEF3C7;
+        color: #B45309;
+      }
+      .mv-ach-filter-chip.claim-chip.active {
+        background: #D97706;
+        color: #FFFFFF;
+      }
+      .mv-ach-item-card.is-claimable {
+        background: linear-gradient(180deg, #FFFDF5 0%, #FFFBEB 100%);
+        border-color: #F59E0B;
+        animation: mvClaimPulseGlow 1.9s ease-in-out infinite;
+      }
+      .mv-ach-card-top-tag.claim {
+        background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+        color: #FFFFFF;
+      }
+      .mv-ach-card-claim-btn {
+        margin-top: 8px;
+        width: 100%;
+        border: none;
+        border-radius: 11px;
+        padding: 8px 8px;
+        font-size: 11.5px;
+        font-weight: 900;
+        color: #FFFFFF;
+        background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+        box-shadow: 0 4px 12px rgba(217, 119, 6, 0.28);
+        cursor: pointer;
+        transition: transform 0.12s ease;
+      }
+      .mv-ach-card-claim-btn:active {
+        transform: scale(0.95);
+      }
+      .mv-btn-claim-detail-gold {
+        background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%) !important;
+        color: #FFFFFF !important;
+        font-weight: 900 !important;
+        box-shadow: 0 6px 18px rgba(217, 119, 6, 0.32) !important;
+      }
+
+      /* [v53] "새로운 배지 획득!" 풀스크린 3D 등장 축하 애니메이션 오버레이 */
+      #mvAchClaimCelebOverlay {
+        position: fixed;
+        inset: 0;
+        z-index: 760 !important;
+        background: rgba(15, 23, 42, 0.78);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      #mvAchClaimCelebOverlay.open {
+        display: flex;
+        animation: mvCelebOverlayFade 0.22s ease-out;
+      }
+      @keyframes mvCelebOverlayFade {
+        from { opacity: 0; }
+        to   { opacity: 1; }
+      }
+      @keyframes mvCelebCardPop {
+        0%   { opacity: 0; transform: scale(0.84) translateY(18px); }
+        65%  { opacity: 1; transform: scale(1.03) translateY(-3px); }
+        100% { opacity: 1; transform: scale(1) translateY(0); }
+      }
+      @keyframes mvCelebMedal3DPop {
+        0%   { opacity: 0; transform: perspective(600px) scale(0.18) rotateY(-155deg); }
+        58%  { opacity: 1; transform: perspective(600px) scale(1.18) rotateY(14deg); }
+        80%  { transform: perspective(600px) scale(0.95) rotateY(-5deg); }
+        100% { opacity: 1; transform: perspective(600px) scale(1) rotateY(0deg); }
+      }
+      @keyframes mvCelebRaysSpin {
+        from { transform: translate(-50%, -50%) rotate(0deg); }
+        to   { transform: translate(-50%, -50%) rotate(360deg); }
+      }
+      @keyframes mvCelebShockwave {
+        0%   { transform: translate(-50%, -50%) scale(0.45); opacity: 0.95; }
+        100% { transform: translate(-50%, -50%) scale(1.95); opacity: 0; }
+      }
+      @keyframes mvCelebSparkBurst {
+        0%   { transform: translate(-50%, -50%) rotate(var(--ang)) translateY(0) scale(0.4); opacity: 0; }
+        25%  { opacity: 1; }
+        100% { transform: translate(-50%, -50%) rotate(var(--ang)) translateY(-96px) scale(1.1); opacity: 0; }
+      }
+      .mv-celeb-card {
+        position: relative;
+        width: 100%;
+        max-width: 344px;
+        background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%);
+        border: 1.5px solid rgba(253, 224, 71, 0.35);
+        border-radius: 28px;
+        padding: 28px 22px 22px;
+        text-align: center;
+        color: #FFFFFF;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 40px rgba(245, 158, 11, 0.22);
+        overflow: hidden;
+        animation: mvCelebCardPop 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .mv-celeb-tier-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11.5px;
+        font-weight: 900;
+        padding: 4.5px 12px;
+        border-radius: 99px;
+        background: rgba(254, 243, 199, 0.16);
+        border: 1px solid rgba(253, 224, 71, 0.45);
+        color: #FDE047;
+        margin-bottom: 10px;
+      }
+      .mv-celeb-headline {
+        font-size: 24px;
+        font-weight: 900;
+        letter-spacing: -0.03em;
+        background: linear-gradient(135deg, #FFFFFF 0%, #FEF08A 55%, #F59E0B 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin: 0 0 16px;
+      }
+      .mv-celeb-stage {
+        position: relative;
+        width: 168px;
+        height: 168px;
+        margin: 0 auto 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .mv-celeb-sunburst {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 220px;
+        height: 220px;
+        border-radius: 50%;
+        background: conic-gradient(
+          from 0deg,
+          transparent 0deg 18deg,
+          rgba(253, 224, 71, 0.20) 18deg 36deg,
+          transparent 36deg 54deg,
+          rgba(56, 189, 248, 0.16) 54deg 72deg,
+          transparent 72deg 90deg,
+          rgba(253, 224, 71, 0.20) 90deg 108deg,
+          transparent 108deg 126deg,
+          rgba(56, 189, 248, 0.16) 126deg 144deg,
+          transparent 144deg 162deg,
+          rgba(253, 224, 71, 0.20) 162deg 180deg,
+          transparent 180deg 198deg,
+          rgba(56, 189, 248, 0.16) 198deg 216deg,
+          transparent 216deg 234deg,
+          rgba(253, 224, 71, 0.20) 234deg 252deg,
+          transparent 252deg 270deg,
+          rgba(56, 189, 248, 0.16) 270deg 288deg,
+          transparent 288deg 306deg,
+          rgba(253, 224, 71, 0.20) 306deg 324deg,
+          transparent 324deg 342deg,
+          rgba(56, 189, 248, 0.16) 342deg 360deg
+        );
+        mask-image: radial-gradient(circle, rgba(0,0,0,1) 24%, rgba(0,0,0,0) 70%);
+        -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 24%, rgba(0,0,0,0) 70%);
+        animation: mvCelebRaysSpin 11s linear infinite;
+        pointer-events: none;
+      }
+      .mv-celeb-shockwave {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 118px;
+        height: 118px;
+        border-radius: 50%;
+        border: 3px solid #FDE047;
+        pointer-events: none;
+        animation: mvCelebShockwave 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      .mv-celeb-spark {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 7px;
+        height: 14px;
+        border-radius: 99px;
+        background: #FDE047;
+        pointer-events: none;
+        animation: mvCelebSparkBurst 0.82s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      .mv-celeb-medal-wrap {
+        position: relative;
+        z-index: 2;
+        animation: mvCelebMedal3DPop 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .mv-celeb-badge-name {
+        font-size: 19px;
+        font-weight: 900;
+        color: #FFFFFF;
+        margin-bottom: 3px;
+      }
+      .mv-celeb-badge-sub {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #94A3B8;
+        margin-bottom: 15px;
+      }
+      .mv-celeb-xp-box {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: linear-gradient(135deg, rgba(245, 158, 11, 0.24) 0%, rgba(217, 119, 6, 0.34) 100%);
+        border: 1.5px solid #F59E0B;
+        border-radius: 16px;
+        padding: 10px 20px;
+        margin-bottom: 18px;
+        box-shadow: 0 6px 20px rgba(245, 158, 11, 0.24);
+      }
+      .mv-celeb-xp-val {
+        font-size: 21px;
+        font-weight: 900;
+        color: #FDE047;
+        letter-spacing: -0.02em;
+      }
+      .mv-celeb-xp-lbl {
+        font-size: 12px;
+        font-weight: 800;
+        color: #FEF3C7;
+      }
+      .mv-celeb-btn-row {
+        display: flex;
+        gap: 8px;
+      }
+      .mv-celeb-btn {
+        flex: 1;
+        border: none;
+        border-radius: 14px;
+        padding: 13px 12px;
+        font-size: 14px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: transform 0.12s ease;
+      }
+      .mv-celeb-btn:active {
+        transform: scale(0.97);
+      }
+      .mv-celeb-btn.ghost {
+        background: rgba(255, 255, 255, 0.11);
+        color: #E2E8F0;
+      }
+      .mv-celeb-btn.primary {
+        background: linear-gradient(135deg, #3B82A6 0%, #2C6786 100%);
+        color: #FFFFFF;
+        box-shadow: 0 6px 18px rgba(59, 130, 166, 0.35);
+      }
+      .mv-celeb-btn.gold {
+        background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+        color: #FFFFFF;
+        box-shadow: 0 6px 18px rgba(217, 119, 6, 0.38);
+      }
     `;
     document.head.appendChild(st);
 
@@ -1215,9 +1627,10 @@
         </div>
         <div class="mv-ach-hall-body">
           <div id="mvAchHallHeroHost"></div>
-          <div class="mv-ach-filter-bar">
+          <div class="mv-ach-filter-bar" style="overflow-x:auto;">
             <button type="button" class="mv-ach-filter-chip active" id="mvAchFilter_ALL" onclick="setAchievementHallFilter('ALL')">전체 10종</button>
-            <button type="button" class="mv-ach-filter-chip" id="mvAchFilter_UNLOCKED" onclick="setAchievementHallFilter('UNLOCKED')">달성 배지</button>
+            <button type="button" class="mv-ach-filter-chip claim-chip" id="mvAchFilter_CLAIMABLE" style="display:none;" onclick="setAchievementHallFilter('CLAIMABLE')">보상 대기</button>
+            <button type="button" class="mv-ach-filter-chip" id="mvAchFilter_UNLOCKED" onclick="setAchievementHallFilter('UNLOCKED')">획득 배지</button>
             <button type="button" class="mv-ach-filter-chip" id="mvAchFilter_LOCKED" onclick="setAchievementHallFilter('LOCKED')">도전 중</button>
           </div>
           <div class="mv-ach-hall-grid" id="mvAchHallGridHost"></div>
@@ -1237,6 +1650,16 @@
       <div class="bottom-sheet" id="mvAchDetailSheetBody"></div>
     `;
     document.body.appendChild(detailModal);
+
+    // "새로운 배지 획득!" 3D 애니메이션 · 진동 축하 오버레이
+    const celebOv = document.createElement('div');
+    celebOv.id = 'mvAchClaimCelebOverlay';
+    celebOv.onclick = function (e) {
+      if (e.target === celebOv && (Date.now() - achState.celebOpenedAt > 480)) {
+        window.closeAchievementClaimCeleb();
+      }
+    };
+    document.body.appendChild(celebOv);
   }
 
   // --------------------------------------------------------------------------
@@ -1249,18 +1672,51 @@
     host.classList.add('mv-rep-showcase-host');
 
     const summary = getProgressSummary();
+    const hasClaimable = (summary.claimableCount > 0);
 
-    // 헤더 우측 메타를 '달성 N/10 · 전체 보기 ›' 버튼으로 업그레이드
+    // 헤더 우측: 미수령 배지가 있으면 황금 알림 칩 표시
     const headerEl = host.previousElementSibling;
     if (headerEl) {
       headerEl.className = 'mv-badge-header';
       headerEl.removeAttribute('style');
       headerEl.innerHTML = `
         <span style="font-size:15px; font-weight:800; color:var(--text-main);">대표 성취 배지</span>
-        <button type="button" id="mvBadgeCountMeta" class="mv-badge-open-hall-link" onclick="openAchievementHall()">
-          달성 ${summary.unlockedBadges}/${summary.totalBadges} · 전체 보기 ›
+        <button type="button" id="mvBadgeCountMeta" class="mv-badge-open-hall-link ${hasClaimable ? 'has-claim' : ''}" onclick="openAchievementHall()">
+          ${hasClaimable ? `🎁 새 배지 ${summary.claimableCount}개 · 전체 보기 ›` : `달성 ${summary.unlockedBadges}/${summary.totalBadges} · 전체 보기 ›`}
         </button>
       `;
+    }
+
+    // 1순위: 새로 달성하여 수령 대기 중인 배지가 있으면 카드 자체가 '배지 획득 버튼'으로 황금빛 변신!
+    if (hasClaimable) {
+      const priorityClaimId = (achState.repBadgeId && summary.claimableBadgeIds.includes(achState.repBadgeId))
+        ? achState.repBadgeId
+        : summary.claimableBadgeIds[0];
+      const cInfo = getBadgeStepInfo(priorityClaimId);
+      if (cInfo && cInfo.isClaimable) {
+        const moreNote = summary.claimableCount > 1 ? ` 외 ${summary.claimableCount - 1}개 대기` : '';
+        host.innerHTML = `
+          <button type="button" class="mv-rep-badge-card is-claimable" onclick="claimAchievementBadge('${cInfo.meta.id}')">
+            ${renderBadgeMedalHtml(cInfo.meta.id, cInfo.nextClaimTier, 68)}
+            <div class="mv-rep-badge-info">
+              <div class="mv-rep-chip-row">
+                <span class="mv-rep-tag-claim">✨ 새로운 배지 달성!</span>
+                <span class="mv-rep-tag-tier" style="background:${cInfo.nextClaimMeta.pillBg};color:${cInfo.nextClaimMeta.text};">
+                  ${cInfo.nextClaimTier}단계 · ${esc(cInfo.nextClaimMeta.name)}
+                </span>
+              </div>
+              <div class="mv-rep-title-row" style="margin-top:3px;">
+                <span class="mv-rep-badge-name">${esc(cInfo.meta.name)}${esc(moreNote)}</span>
+                <span class="mv-rep-claim-cta-pill">배지 획득 +${cInfo.nextClaimXp} XP</span>
+              </div>
+              <div class="mv-rep-prog-meta" style="margin-top:5px;">
+                <span style="color:#B45309; font-weight:800;">배지를 누르면 진동·축하 연출과 함께 XP가 지급됩니다!</span>
+              </div>
+            </div>
+          </button>
+        `;
+        return;
+      }
     }
 
     const hasRep = Boolean(achState.repBadgeId && achState.repBadgeTier >= 1 && BADGE_MAP[achState.repBadgeId]);
@@ -1334,13 +1790,40 @@
       starPill.innerText = `★ ${summary.totalStars}/${summary.maxStars} · +${fmtNum(summary.totalEarnedXp)} XP`;
     }
 
-    ['ALL', 'UNLOCKED', 'LOCKED'].forEach((k) => {
+    const claimFilterBtn = document.getElementById('mvAchFilter_CLAIMABLE');
+    if (claimFilterBtn) {
+      if (summary.claimableCount > 0) {
+        claimFilterBtn.style.display = 'inline-block';
+        claimFilterBtn.innerText = `🎁 보상 대기 ${summary.claimableCount}`;
+      } else {
+        claimFilterBtn.style.display = 'none';
+        if (achState.hallFilter === 'CLAIMABLE') achState.hallFilter = 'ALL';
+      }
+    }
+
+    ['ALL', 'CLAIMABLE', 'UNLOCKED', 'LOCKED'].forEach((k) => {
       const btn = document.getElementById('mvAchFilter_' + k);
       if (btn) btn.classList.toggle('active', achState.hallFilter === k);
     });
 
     const hasRep = Boolean(achState.repBadgeId && achState.repBadgeTier >= 1 && BADGE_MAP[achState.repBadgeId]);
-    if (hasRep) {
+    if (summary.claimableCount > 0) {
+      const firstCid = summary.claimableBadgeIds[0];
+      const cInfo = getBadgeStepInfo(firstCid);
+      heroHost.innerHTML = `
+        <div class="mv-ach-hero-spotlight" onclick="claimAchievementBadge('${cInfo.meta.id}')" style="cursor:pointer; background:linear-gradient(135deg, #FFFDF5 0%, #FEF3C7 100%); box-shadow:inset 0 0 0 1.8px #F59E0B, 0 6px 22px rgba(245,158,11,0.18);">
+          ${renderBadgeMedalHtml(cInfo.meta.id, cInfo.nextClaimTier, 80)}
+          <div style="flex:1; min-width:0;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+              <span class="mv-rep-tag-claim">🎁 미수령 배지 ${summary.claimableCount}개</span>
+              <span style="font-size:11px; font-weight:900; color:#B45309;">대기 보상 총 +${fmtNum(summary.totalPendingXp)} XP</span>
+            </div>
+            <div style="font-size:16.5px; font-weight:900; color:var(--text-main);">${esc(cInfo.meta.name)} · ${cInfo.nextClaimTier}단계(${esc(cInfo.nextClaimMeta.name)})</div>
+            <div style="font-size:12px; font-weight:800; color:#B45309; margin-top:4px;">여기를 누르거나 아래 황금 배지 버튼을 눌러 +${cInfo.nextClaimXp} XP를 받으세요!</div>
+          </div>
+        </div>
+      `;
+    } else if (hasRep) {
       const repInfo = getBadgeStepInfo(achState.repBadgeId);
       const badgeEarnedXp = getBadgeCumulativeXp(repInfo.tier);
       const nextStepXp = getBadgeTierStepXp(repInfo.tier + 1);
@@ -1370,7 +1853,7 @@
         <div class="mv-ach-hero-spotlight">
           ${renderBadgeMedalHtml('vocab_scholar', 0, 74)}
           <div style="flex:1; min-width:0;">
-            <div style="font-size:15.5px; font-weight:800; color:var(--text-main);">단계가 오를수록 커지는 XP 보너스!</div>
+            <div style="font-size:15.5px; font-weight:800; color:var(--text-main);">배지를 달성하고 눌러서 XP를 받으세요!</div>
             <div style="font-size:12px; color:var(--text-sub); line-height:1.45; margin-top:3px;">
               1단계 <strong>+10 XP</strong> → 2단계 <strong>+20 XP</strong> … 마스터 <strong>+100 XP</strong> 지급
             </div>
@@ -1380,9 +1863,10 @@
     }
 
     const filteredList = ACHIEVEMENT_BADGES.filter((b) => {
-      const t = achState.tiers[b.id] || 0;
-      if (achState.hallFilter === 'UNLOCKED') return t >= 1;
-      if (achState.hallFilter === 'LOCKED') return t === 0;
+      const info = getBadgeStepInfo(b.id);
+      if (achState.hallFilter === 'CLAIMABLE') return Boolean(info && info.isClaimable);
+      if (achState.hallFilter === 'UNLOCKED') return Boolean(info && info.tier >= 1);
+      if (achState.hallFilter === 'LOCKED') return Boolean(info && info.tier === 0 && !info.isClaimable);
       return true;
     });
 
@@ -1398,6 +1882,21 @@
     gridHost.innerHTML = filteredList.map((b) => {
       const info = getBadgeStepInfo(b.id);
       const isRep = (hasRep && achState.repBadgeId === b.id);
+
+      if (info.isClaimable) {
+        return `
+          <div class="mv-ach-item-card is-claimable" onclick="claimAchievementBadge('${b.id}')">
+            <span class="mv-ach-card-top-tag claim">NEW</span>
+            ${renderBadgeMedalHtml(b.id, info.nextClaimTier, 68)}
+            <div class="mv-ach-card-name">${esc(b.name)}</div>
+            <div class="mv-ach-card-tier-txt" style="color:#B45309;">${info.nextClaimTier}단계 · ${esc(info.nextClaimMeta.name)} 달성!</div>
+            <button type="button" class="mv-ach-card-claim-btn" onclick="event.stopPropagation(); claimAchievementBadge('${b.id}')">
+              🎁 배지 획득 +${info.nextClaimXp} XP
+            </button>
+          </div>
+        `;
+      }
+
       const isLocked = (info.tier <= 0);
       const topTag = isRep
         ? '<span class="mv-ach-card-top-tag rep">대표 ✓</span>'
@@ -1434,15 +1933,19 @@
       const stepNum = idx + 1;
       const stepXp = getBadgeTierStepXp(stepNum);
       const tm = getTierMeta(stepNum);
-      const isDone = (info.tier >= stepNum);
-      const isNext = (info.tier + 1 === stepNum);
-      const rowCls = isDone ? 'done' : (isNext ? 'next' : '');
-      const statusTxt = isDone
+      const isClaimedDone = (info.claimedTier >= stepNum);
+      const isReadyToClaim = (!isClaimedDone && info.earnedTier >= stepNum);
+      const isNext = (!isClaimedDone && !isReadyToClaim && info.earnedTier + 1 === stepNum);
+      const rowCls = isClaimedDone ? 'done' : (isReadyToClaim ? 'claimable' : (isNext ? 'next' : ''));
+      const clickAttr = isReadyToClaim ? `onclick="claimAchievementBadge('${info.meta.id}')"` : '';
+      const statusTxt = isClaimedDone
         ? `+${stepXp} XP 획득 ✓`
-        : (isNext ? `${fmtNum(info.val)}/${fmtNum(goal)}${info.meta.unit} · +${stepXp} XP` : `${fmtNum(goal)}${info.meta.unit} · +${stepXp} XP`);
+        : (isReadyToClaim
+          ? `🎁 눌러서 +${stepXp} XP 받기`
+          : (isNext ? `${fmtNum(info.val)}/${fmtNum(goal)}${info.meta.unit} · +${stepXp} XP` : `${fmtNum(goal)}${info.meta.unit} · +${stepXp} XP`));
 
       return `
-        <div class="mv-ach-ladder-row ${rowCls}">
+        <div class="mv-ach-ladder-row ${rowCls}" ${clickAttr}>
           <div style="display:flex; align-items:center; gap:8px; font-weight:800;">
             <img src="${LEAGUE_EMBLEM_BASE}${tm.asset}.webp${ASSET_VER}" alt="${esc(tm.name)}" style="width:22px;height:22px;object-fit:contain;" decoding="async">
             <span>${stepNum}단계 · ${esc(tm.name)}</span>
@@ -1453,10 +1956,16 @@
     }).join('');
 
     let ctaBtnHtml = '';
-    if (info.tier < 1) {
+    if (info.isClaimable) {
+      ctaBtnHtml = `
+        <button type="button" class="action-btn mv-btn-claim-detail-gold" ${achState.claimBusy ? 'disabled' : ''} onclick="claimAchievementBadge('${info.meta.id}')">
+          🏅 새로운 배지 획득하기 (+${info.nextClaimXp} XP)
+        </button>
+      `;
+    } else if (info.tier < 1) {
       ctaBtnHtml = `
         <button type="button" class="action-btn" disabled style="background:var(--surface-muted); color:var(--text-muted); cursor:not-allowed;">
-          1단계(${fmtNum(info.meta.thresholds[0])}${esc(info.meta.unit)}) 달성 시 대표 배지 장착 가능
+          1단계(${fmtNum(info.meta.thresholds[0])}${esc(info.meta.unit)}) 달성 시 배지 획득 가능
         </button>
       `;
     } else if (isRep) {
@@ -1473,6 +1982,7 @@
       `;
     }
 
+    const previewTier = info.isClaimable ? info.nextClaimTier : info.tier;
     sheet.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
         <div style="font-size:16.5px; font-weight:800; color:var(--text-main);">${esc(info.meta.name)}</div>
@@ -1480,14 +1990,16 @@
       </div>
 
       <div style="display:flex; align-items:center; gap:14px; background:var(--surface-muted, #F3F1EC); padding:13px 14px; border-radius:16px;">
-        ${renderBadgeMedalHtml(info.meta.id, info.tier, 74)}
+        ${renderBadgeMedalHtml(info.meta.id, previewTier, 74)}
         <div style="flex:1; min-width:0;">
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <span style="font-size:12px; font-weight:800; color:${info.tier >= 1 ? info.tierMeta.text : 'var(--text-muted)'};">
-              ${info.tier >= 1 ? `${info.tier}단계 · ${esc(info.tierMeta.name)}` : `미달성 (${fmtNum(info.val)}${esc(info.meta.unit)})`}
+            <span style="font-size:12px; font-weight:800; color:${info.isClaimable ? '#B45309' : (info.tier >= 1 ? info.tierMeta.text : 'var(--text-muted)')};">
+              ${info.isClaimable
+                ? `✨ ${info.nextClaimTier}단계(${esc(info.nextClaimMeta.name)}) 획득 대기!`
+                : (info.tier >= 1 ? `${info.tier}단계 · ${esc(info.tierMeta.name)}` : `미달성 (${fmtNum(info.val)}${esc(info.meta.unit)})`)}
             </span>
             <span style="font-size:11px; font-weight:800; padding:2px 7px; border-radius:99px; background:var(--primary-soft, #EEF5F9); color:var(--primary-dark, #2C6786);">
-              누적 +${fmtNum(getBadgeCumulativeXp(info.tier))} / 550 XP
+              수령 누적 +${fmtNum(getBadgeCumulativeXp(info.claimedTier))} / 550 XP
             </span>
           </div>
           <div style="font-size:12px; color:var(--text-sub); line-height:1.45; margin-top:5px;">${esc(info.meta.howTo)}</div>
@@ -1506,6 +2018,207 @@
   // --------------------------------------------------------------------------
   // 5. 서버 RPC 연동 & 공개 컨트롤러 API
   // --------------------------------------------------------------------------
+  function openAchievementClaimCeleb(badgeId, claimedTierNum, awardedXp) {
+    injectAchievementStylesAndDomOnce();
+    const ov = document.getElementById('mvAchClaimCelebOverlay');
+    const bMeta = BADGE_MAP[badgeId];
+    if (!ov || !bMeta) return;
+
+    const tMeta = getTierMeta(claimedTierNum);
+    const updatedInfo = getBadgeStepInfo(badgeId);
+    const hasMoreNextTier = Boolean(updatedInfo && updatedInfo.isClaimable);
+    const isAlreadyRep = (achState.repBadgeId === badgeId);
+
+    const sparksHtml = [0, 45, 90, 135, 180, 225, 270, 315]
+      .map((ang) => `<span class="mv-celeb-spark" style="--ang:${ang}deg;"></span>`)
+      .join('');
+
+    let actionBtnsHtml = '';
+    if (hasMoreNextTier) {
+      actionBtnsHtml = `
+        <div class="mv-celeb-btn-row" style="flex-direction:column;">
+          <button type="button" class="mv-celeb-btn gold" onclick="claimAchievementBadge('${bMeta.id}')">
+            이어서 ${updatedInfo.nextClaimTier}단계(+${updatedInfo.nextClaimXp} XP) 획득하기 ✨
+          </button>
+          <button type="button" class="mv-celeb-btn ghost" style="padding:10px;" onclick="closeAchievementClaimCeleb()">
+            확인
+          </button>
+        </div>
+      `;
+    } else if (!isAlreadyRep) {
+      actionBtnsHtml = `
+        <div class="mv-celeb-btn-row">
+          <button type="button" class="mv-celeb-btn ghost" onclick="equipRepFromCeleb('${bMeta.id}')">
+            대표 배지 장착
+          </button>
+          <button type="button" class="mv-celeb-btn primary" onclick="closeAchievementClaimCeleb()">
+            확인
+          </button>
+        </div>
+      `;
+    } else {
+      actionBtnsHtml = `
+        <div style="font-size:11.5px; font-weight:700; color:#38BDF8; margin-bottom:10px;">나의 대표 성취 배지로 장착 중 ✓</div>
+        <div class="mv-celeb-btn-row">
+          <button type="button" class="mv-celeb-btn primary" onclick="closeAchievementClaimCeleb()">
+            확인
+          </button>
+        </div>
+      `;
+    }
+
+    achState.celebOpenedAt = Date.now();
+    ov.innerHTML = `
+      <div class="mv-celeb-card">
+        <div class="mv-celeb-tier-pill">✨ ${claimedTierNum}단계 · ${esc(tMeta.name)} 달성</div>
+        <h3 class="mv-celeb-headline">새로운 배지 획득!</h3>
+
+        <div class="mv-celeb-stage">
+          <div class="mv-celeb-sunburst"></div>
+          <div class="mv-celeb-shockwave"></div>
+          ${sparksHtml}
+          <div class="mv-celeb-medal-wrap">
+            ${renderBadgeMedalHtml(bMeta.id, claimedTierNum, 124)}
+          </div>
+        </div>
+
+        <div class="mv-celeb-badge-name">${esc(bMeta.name)}</div>
+        <div class="mv-celeb-badge-sub">${esc(bMeta.charTitle)}</div>
+
+        <div class="mv-celeb-xp-box">
+          <span class="mv-celeb-xp-val" id="mvCelebXpCounter">+0 XP</span>
+          <span class="mv-celeb-xp-lbl">경험치 획득!</span>
+        </div>
+
+        ${actionBtnsHtml}
+      </div>
+    `;
+    ov.classList.add('open');
+
+    // 진동 + 팡파레 사운드 + 꽃가루 폭발 + 경험치 숫자 카운트업 액션 동시 발동!
+    triggerBadgeClaimVibration();
+    playBadgeClaimFanfare(claimedTierNum);
+    if (typeof window.fireConfetti === 'function') {
+      window.fireConfetti(true);
+    }
+
+    const counterEl = document.getElementById('mvCelebXpCounter');
+    const targetXp = Math.max(0, Number(awardedXp) || getBadgeTierStepXp(claimedTierNum));
+    if (counterEl) {
+      const startTs = performance.now();
+      const durMs = 460;
+      const tick = (now) => {
+        const p = Math.min(1, (now - startTs) / durMs);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const curVal = Math.round(targetXp * eased);
+        counterEl.innerText = `+${fmtNum(curVal)} XP`;
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+  }
+
+  window.closeAchievementClaimCeleb = function () {
+    const ov = document.getElementById('mvAchClaimCelebOverlay');
+    if (ov) ov.classList.remove('open');
+  };
+
+  window.equipRepFromCeleb = async function (badgeId) {
+    window.closeAchievementClaimCeleb();
+    if (typeof window.equipRepresentativeBadge === 'function') {
+      await window.equipRepresentativeBadge(badgeId);
+    }
+  };
+
+  // 사용자가 배지 버튼을 직접 눌렀을 때만 실행되는 수동 배지 획득 & XP 지급 엔진
+  window.claimAchievementBadge = async function (badgeId) {
+    if (achState.claimBusy || !BADGE_MAP[badgeId]) return false;
+    recomputeEffectiveState(null, false);
+
+    const info = getBadgeStepInfo(badgeId);
+    if (!info || !info.isClaimable) {
+      window.openAchievementBadgeDetail(badgeId);
+      return false;
+    }
+
+    const targetClaimTier = info.nextClaimTier;
+    const expectedStepXp = info.nextClaimXp;
+    const hadNoRepBefore = !achState.repBadgeId;
+
+    achState.claimBusy = true;
+
+    // 1) 로컬 상태 즉시 업데이트 & 축하 액션 먼저 0ms 발동 (체감 반응속도 극대화!)
+    achState.claimedTiers[badgeId] = targetClaimTier;
+    saveLocalClaimedTiers(achState.claimedTiers);
+
+    if (hadNoRepBefore || achState.repBadgeId === badgeId) {
+      achState.repBadgeId = badgeId;
+      achState.repBadgeTier = targetClaimTier;
+      try { localStorage.setItem(getLocalRepStorageKey(), badgeId); } catch (e) {}
+      if (typeof myUser !== 'undefined' && myUser) {
+        myUser.repBadge = { id: badgeId, tier: targetClaimTier };
+      }
+    }
+
+    if (!achState.sqlXpLedgerReady) {
+      recomputeLocalUnpersistedXp();
+    }
+
+    recomputeEffectiveState(null, false);
+    renderQuizTabRepresentativeCard();
+    if (isAchievementHallOpen()) renderAchievementHallView();
+    const detailMd = document.getElementById('mvAchievementDetailModal');
+    if (detailMd && detailMd.classList.contains('open') && achState.detailBadgeId === badgeId) {
+      renderBadgeDetailSheet(badgeId);
+    }
+
+    openAchievementClaimCeleb(badgeId, targetClaimTier, expectedStepXp);
+
+    // 2) 수파베이스 서버 영구 원장에 해당 배지의 단계만 정산 요청 -> bonus_xp 반영
+    try {
+      if (typeof sb !== 'undefined' && sb) {
+        const { data, error } = await sb.rpc('claim_achievement_progressive_xp', {
+          p_tiers: { [badgeId]: targetClaimTier }
+        });
+        if (!error && data && data.ok) {
+          achState.sqlXpLedgerReady = true;
+          achState.localUnpersistedXp = 0;
+          if (data.claimedMap && typeof data.claimedMap === 'object') {
+            achState.claimedTiers = { ...data.claimedMap };
+            saveLocalClaimedTiers(achState.claimedTiers);
+          }
+          if (data.bonusXp != null && typeof myUser !== 'undefined' && myUser) {
+            myUser.bonusXp = Math.max(0, Number(data.bonusXp) || 0);
+          } else if (typeof myUser !== 'undefined' && myUser) {
+            const addXp = Math.max(0, Number(data.awardedXp) || expectedStepXp);
+            myUser.bonusXp = Math.max(0, (Number(myUser.bonusXp) || 0) + addXp);
+          }
+        }
+        if (hadNoRepBefore || achState.repBadgeId === badgeId) {
+          sb.rpc('set_my_representative_badge', { p_badge_id: badgeId }).catch(() => {});
+        }
+      }
+    } catch (e) {
+      recomputeLocalUnpersistedXp();
+    } finally {
+      achState.claimBusy = false;
+      recomputeEffectiveState(null, false);
+      renderQuizTabRepresentativeCard();
+      if (isAchievementHallOpen()) renderAchievementHallView();
+      if (detailMd && detailMd.classList.contains('open') && achState.detailBadgeId === badgeId) {
+        renderBadgeDetailSheet(badgeId);
+      }
+      if (typeof window.renderMyList === 'function') window.renderMyList();
+      if (typeof window.refreshAllAvatarWidgets === 'function') window.refreshAllAvatarWidgets();
+      if (typeof window.notifyGlobalXpChanged === 'function') {
+        window.notifyGlobalXpChanged('achievement_claim');
+      } else if (typeof window.syncAllXpLeagueAvatarSnapshot === 'function') {
+        window.syncAllXpLeagueAvatarSnapshot(true);
+      }
+    }
+    return true;
+  };
+
   async function syncFromServer(forceNow) {
     if (typeof myUser === 'undefined' || !myUser || !myUser.userId) {
       recomputeEffectiveState(null, false);
@@ -1517,16 +2230,21 @@
     if (achState.userId !== uid) {
       achState.userId = uid;
       achState.serverSynced = false;
+      achState.claimsLoaded = false;
       achState.sqlXpLedgerReady = false;
       achState.localUnpersistedXp = 0;
-      achState.claimedTiers = {};
+      achState.claimedTiers = loadLocalClaimedTiers();
+      if (Object.keys(achState.claimedTiers).length > 0) {
+        achState.claimsLoaded = true;
+        recomputeLocalUnpersistedXp();
+      }
       achState.knownTiersForToast = null;
       achState.metrics = {};
       achState.tiers = {};
     }
 
     const nowMs = Date.now();
-    if (!forceNow && achState.serverSynced && (nowMs - achState.lastSyncAt) < 4000) {
+    if (!forceNow && achState.serverSynced && achState.claimsLoaded && (nowMs - achState.lastSyncAt) < 4000) {
       recomputeEffectiveState(null, false);
       renderQuizTabRepresentativeCard();
       return achState;
@@ -1538,19 +2256,31 @@
     recomputeEffectiveState(null, false);
     renderQuizTabRepresentativeCard();
 
-    if (typeof sb === 'undefined') return achState;
+    if (typeof sb === 'undefined') {
+      achState.claimsLoaded = true;
+      recomputeEffectiveState(null, false);
+      renderQuizTabRepresentativeCard();
+      return achState;
+    }
 
     achState.inFlight = (async () => {
       try {
-        const { data, error } = await sb.rpc('get_my_achievements_state');
+        const [achRes] = await Promise.all([
+          sb.rpc('get_my_achievements_state'),
+          fetchClaimedTiersFromServer()
+        ]);
+        const data = achRes && achRes.data;
+        const error = achRes && achRes.error;
         if (!error && data && data.ok) {
           const allowToast = achState.serverSynced;
           achState.serverSynced = true;
           achState.lastSyncAt = Date.now();
           recomputeEffectiveState(data, allowToast);
-          renderQuizTabRepresentativeCard();
-          if (isAchievementHallOpen()) renderAchievementHallView();
+        } else {
+          recomputeEffectiveState(null, false);
         }
+        renderQuizTabRepresentativeCard();
+        if (isAchievementHallOpen()) renderAchievementHallView();
       } catch (e) {
       } finally {
         achState.inFlight = null;
@@ -1563,9 +2293,14 @@
 
   window.equipRepresentativeBadge = async function (badgeId) {
     if (achState.equipBusy || !BADGE_MAP[badgeId]) return;
-    const curTier = achState.tiers[badgeId] || 0;
+    const info = getBadgeStepInfo(badgeId);
+    if (info && info.isClaimable && info.claimedTier < 1) {
+      await window.claimAchievementBadge(badgeId);
+      return;
+    }
+    const curTier = info ? info.claimedTier : 0;
     if (curTier < 1) {
-      if (typeof window.showToast === 'function') window.showToast('1단계(루키) 이상 달성한 배지만 대표로 등록할 수 있어요.');
+      if (typeof window.showToast === 'function') window.showToast('배지를 먼저 획득한 뒤 대표로 등록할 수 있어요.');
       return;
     }
 
@@ -1660,6 +2395,11 @@
   };
 
   function handleBackNavigation() {
+    const celebOv = document.getElementById('mvAchClaimCelebOverlay');
+    if (celebOv && celebOv.classList.contains('open')) {
+      window.closeAchievementClaimCeleb();
+      return true;
+    }
     const detailMd = document.getElementById('mvAchievementDetailModal');
     if (detailMd && detailMd.classList.contains('open')) {
       detailMd.classList.remove('open');
