@@ -87,12 +87,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v74') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v76') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261211_set72', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261211_set74', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -846,8 +846,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261211_set72">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261211_set72">
+  <link rel="stylesheet" href="./theme.css?v=20261211_set74">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261211_set74">
 </head>
 <body>
 
@@ -1834,8 +1834,8 @@
 
   <div id="toast">알림</div>
 
-  <script src="./sfx-engine.js?v=20261211_set72"></script>
-  <script src="./quiz-pool-100.js?v=20261211_set72"></script>
+  <script src="./sfx-engine.js?v=20261211_set74"></script>
+  <script src="./quiz-pool-100.js?v=20261211_set74"></script>
   <script>
     // =========================================================================
     // 1. 보안 설정 및 전역 상태 (프론트엔드 API 키 완전 제거 · 서버 프록시 연동)
@@ -2555,6 +2555,7 @@
       unmuteBtn.style.display = 'none';
 
       video.currentTime = 0;
+      try { video.volume = 1.0; } catch (e) {}
       video.onended = function() { finishOpeningVideo(); };
       video.onerror = function() {
         if (!video.dataset.triedRemote) {
@@ -9507,16 +9508,17 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261211_set72"></script>
-  <script src="./avatar-25d-studio.js?v=20261211_set72"></script>
-  <script src="./avatar-gacha.js?v=20261211_set72"></script>
-  <script src="./league.js?v=20261211_set72"></script>
-  <script src="./ui-minimal.js?v=20261211_set72"></script>
-  <script src="./avatar-ui.js?v=20261211_set72"></script>
-  <script src="./achievements.js?v=20261211_set72"></script>
-  <script src="./friends.js?v=20261211_set72"></script>
-  <script src="./tutorial.js?v=20261211_set72"></script>
-  <script src="./summon-tutorial.js?v=20261211_set72"></script>
+  <script src="./avatar-parts.js?v=20261211_set74"></script>
+  <script src="./avatar-25d-studio.js?v=20261211_set74"></script>
+  <script src="./avatar-gacha.js?v=20261211_set74"></script>
+  <script src="./league.js?v=20261211_set74"></script>
+  <script src="./ui-minimal.js?v=20261211_set74"></script>
+  <script src="./avatar-ui.js?v=20261211_set74"></script>
+  <script src="./achievements.js?v=20261211_set74"></script>
+  <script src="./friends.js?v=20261211_set74"></script>
+  <script src="./tutorial.js?v=20261211_set74"></script>
+  <script src="./summon-tutorial.js?v=20261211_set74"></script>
+  <script src="./demo-guest.js?v=20261211_set74"></script>
 
   <script>
     // =========================================================================
@@ -10911,6 +10913,6 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261211_set72"></script>
+  <script src="./xp-sync-v38.js?v=20261211_set74"></script>
 </body>
 </html>

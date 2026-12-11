@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const ASSET_VER = '?v=20261211_set72';
+  const ASSET_VER = '?v=20261211_set74';
   const DONE_KEY_PREFIX = 'madevoca_summon_tut_done_v74_';
   const FREE_KEY_PREFIX = 'madevoca_summon_tut_free_v74_';
 
