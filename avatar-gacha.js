@@ -19,7 +19,7 @@
 
   const SLOT_LABEL = { hat: '모자', outfit: '의상', hand: '소품', bg: '배경' };
   const REMOTE_MEDIA_BASE = 'https://madevoca.com/';
-  const GACHA_VIDEO_VER = '?v=20261211_set77';
+  const GACHA_VIDEO_VER = '?v=20261211_set78';
 
   // 실제 존재하는 유효 MP4 후보만 중복 없이 반환 (BGM 포함 v70 캐시 즉시 갱신)
   function getVideoCandidates(bestRarity, isTen) {

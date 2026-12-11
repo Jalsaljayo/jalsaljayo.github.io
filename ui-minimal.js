@@ -1218,8 +1218,9 @@
             if (lDesc) lDesc.innerHTML = `광고 시청 시 <strong>+5문제</strong> 충전 (${adsLeft}/3회 남음)`;
             if (adBtn) adBtn.innerText = '광고 보고 +5문제 충전';
           } else {
+            const cdNow = (typeof window.getKstMidnightCountdownStr === 'function') ? window.getKstMidnightCountdownStr() : '00:00:00';
             if (lTitle) lTitle.innerText = '오늘 모든 퀴즈를 완료했어요';
-            if (lDesc) lDesc.innerHTML = '내일 자정에 새로운 퀴즈가 열립니다.';
+            if (lDesc) lDesc.innerHTML = `초기화까지 <strong class="mv-midnight-timer" data-mv-midnight-timer="1">${cdNow}</strong> · 새로운 퀴즈가 열립니다.`;
             if (adBtn) adBtn.innerText = '오늘 충전 완료 (3/3)';
           }
 

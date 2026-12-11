@@ -86,6 +86,18 @@
     return kst.toISOString().slice(0, 10);
   }
 
+  function getMidnightCountdownLocal() {
+    if (typeof window.getKstMidnightCountdownStr === 'function') {
+      return window.getKstMidnightCountdownStr();
+    }
+    const kstMs = Date.now() + 9 * 60 * 60 * 1000;
+    const remainSec = Math.max(0, Math.floor((86400000 - (kstMs % 86400000)) / 1000));
+    const hh = String(Math.floor(remainSec / 3600)).padStart(2, '0');
+    const mm = String(Math.floor((remainSec % 3600) / 60)).padStart(2, '0');
+    const ss = String(remainSec % 60).padStart(2, '0');
+    return `${hh}:${mm}:${ss}`;
+  }
+
   function getLocalDailyAdClaimKey(todayStr) {
     const uid = (typeof myUser !== 'undefined' && myUser && myUser.userId)
       ? String(myUser.userId).toLowerCase().trim()
@@ -295,7 +307,7 @@
     const link = document.createElement('link');
     link.id = 'mvAvatarUiExternalCss';
     link.rel = 'stylesheet';
-    link.href = './avatar-ui.css?v=20261211_set77';
+    link.href = './avatar-ui.css?v=20261211_set78';
     document.head.appendChild(link);
   }
 
@@ -1306,7 +1318,7 @@
 
         <div class="mv-summon-emblem-stage">
           <img
-            src="./assets/avatar/summon_circle.webp?v=20261211_set77"
+            src="./assets/avatar/summon_circle.webp?v=20261211_set78"
             alt="코스튬 소환진"
             class="mv-summon-emblem-img"
             width="112"
@@ -1329,7 +1341,7 @@
           </button>
         </div>
         ${tickets === 0
-          ? `<div class="mv-summon-daily-ad-hint">${showAdSummonOneBtn ? '오늘 무료 광고 시청으로 소환권 +1장을 받을 수 있어요 (1일 1회)' : '오늘 무료 광고 소환권 수령 완료 (1/1 · 자정 초기화)'}</div>`
+          ? `<div class="mv-summon-daily-ad-hint">${showAdSummonOneBtn ? '오늘 무료 광고 시청으로 소환권 +1장을 받을 수 있어요 (1일 1회)' : `오늘 무료 광고 소환권 수령 완료 (1/1 · 초기화까지 <strong class="mv-midnight-timer" data-mv-midnight-timer="1">${getMidnightCountdownLocal()}</strong>)`}</div>`
           : ''}
       </div>
 
@@ -1398,7 +1410,7 @@
     }
     if (isDailyAdTicketClaimedToday()) {
       if (typeof window.showToast === 'function') {
-        window.showToast('오늘 무료 광고 소환권(1일 1회)을 이미 받았습니다. 내일 자정에 초기화됩니다.');
+        window.showToast(`오늘 무료 광고 소환권(1일 1회)을 이미 받았습니다. (초기화까지 ${getMidnightCountdownLocal()})`);
       }
       renderStudioActivePane();
       return;
@@ -1886,6 +1898,14 @@
       refreshAllAvatarWidgets();
     }
   }
+
+  window.addEventListener('mv:kst-midnight-rollover', function () {
+    isDailyAdTicketClaimedToday();
+    refreshAllAvatarWidgets();
+    if (typeof window.isAvatarStudioOpen === 'function' && window.isAvatarStudioOpen() && avatarState.activeMode === 'ROULETTE' && !avatarState.isBusy) {
+      renderStudioActivePane();
+    }
+  });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', hookAppLifecycleForAvatar);

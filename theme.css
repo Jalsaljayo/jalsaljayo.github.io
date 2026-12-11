@@ -3777,3 +3777,17 @@ input[data-mv-tut-locked="1"] {
 .mv-freeze-banner-close:active {
   background: rgba(3, 105, 161, 0.20);
 }
+
+/* --------------------------------------------------------------------------
+   [v80] 일일 광고·한도 초기화 실시간 카운트다운 타이머 (숫자 흔들림 방지 고정폭)
+   -------------------------------------------------------------------------- */
+.mv-midnight-timer {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 800;
+  color: var(--text-main, #191F28);
+  letter-spacing: -0.01em;
+}
+#btnAnalyzePoem:disabled .mv-midnight-timer {
+  color: inherit;
+}

@@ -87,12 +87,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v79') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v80') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261211_set77', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261211_set78', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -846,8 +846,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261211_set77">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261211_set77">
+  <link rel="stylesheet" href="./theme.css?v=20261211_set78">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261211_set78">
 </head>
 <body>
 
@@ -1834,8 +1834,8 @@
 
   <div id="toast">알림</div>
 
-  <script src="./sfx-engine.js?v=20261211_set77"></script>
-  <script src="./quiz-pool-100.js?v=20261211_set77"></script>
+  <script src="./sfx-engine.js?v=20261211_set78"></script>
+  <script src="./quiz-pool-100.js?v=20261211_set78"></script>
   <script>
     // =========================================================================
     // 1. 보안 설정 및 전역 상태 (프론트엔드 API 키 완전 제거 · 서버 프록시 연동)
@@ -2712,7 +2712,7 @@
         } else {
           bar.classList.add('exhausted');
           mainTxt.innerText = '오늘 고전시가 해독 한도 완료';
-          subTxt.innerText = '내일 자정 무료 1회 초기화';
+          subTxt.innerHTML = `초기화까지 <strong class="mv-midnight-timer" data-mv-midnight-timer="1">${getKstMidnightCountdownStr()}</strong>`;
         }
       }
     }
@@ -2771,7 +2771,7 @@
       const q = getPoemQuotaStats();
       if (q.remaining > 0) return true;
       if (q.adsLeft <= 0) {
-        showToast(`오늘 고전시가 추가 해독 한도(${MAX_DAILY_POEM_ADS}회)를 모두 사용했어요. 내일 자정에 초기화됩니다.`);
+        showToast(`오늘 고전시가 추가 해독 한도(${MAX_DAILY_POEM_ADS}회)를 모두 사용했어요. (초기화까지 ${getKstMidnightCountdownStr()})`);
         return false;
       }
 
@@ -3350,6 +3350,50 @@
         yesterday: new Date(kst.getTime() - 86400000).toISOString().slice(0, 10)
       };
     }
+
+    // [v80] KST 자정(24:00:00) 기준 실시간 카운트다운 포매터 & 1초 공유 티커 (명예의전당 정산 타이머와 동일한 HH:MM:SS 규격)
+    function getKstMidnightCountdownStr() {
+      const kstMs = Date.now() + (9 * 60 * 60 * 1000);
+      const remainSec = Math.max(0, Math.floor((86400000 - (kstMs % 86400000)) / 1000));
+      const hh = String(Math.floor(remainSec / 3600)).padStart(2, '0');
+      const mm = String(Math.floor((remainSec % 3600) / 60)).padStart(2, '0');
+      const ss = String(remainSec % 60).padStart(2, '0');
+      return `${hh}:${mm}:${ss}`;
+    }
+    window.getKstMidnightCountdownStr = getKstMidnightCountdownStr;
+
+    (function initGlobalKstMidnightTicker() {
+      let lastObservedKstDate = getNowKST().date;
+      setInterval(function () {
+        const nextStr = getKstMidnightCountdownStr();
+        const nodes = document.querySelectorAll('[data-mv-midnight-timer="1"]');
+        for (let i = 0; i < nodes.length; i++) {
+          if (nodes[i].textContent !== nextStr) {
+            nodes[i].textContent = nextStr;
+          }
+        }
+        const curDate = getNowKST().date;
+        if (curDate !== lastObservedKstDate) {
+          lastObservedKstDate = curDate;
+          try {
+            dailyPoemCache = { used: 0, adWatched: 0, serverSynced: false };
+            if (typeof updatePoemQuotaUI === 'function') updatePoemQuotaUI();
+            if (typeof updatePoemToolbarState === 'function') updatePoemToolbarState();
+            if (myUser && typeof syncDailyQuizUsageFromDb === 'function') {
+              syncDailyQuizUsageFromDb().then(function () {
+                if (typeof syncQuizEntryCardUI === 'function') syncQuizEntryCardUI();
+                const qScr = document.getElementById('screen-quiz-play');
+                const limArea = document.getElementById('quizLimitArea');
+                if (qScr && qScr.classList.contains('active') && limArea && limArea.style.display !== 'none' && typeof generateQuiz === 'function') {
+                  generateQuiz();
+                }
+              }).catch(function () {});
+            }
+            window.dispatchEvent(new CustomEvent('mv:kst-midnight-rollover', { detail: { date: curDate } }));
+          } catch (e) {}
+        }
+      }, 1000);
+    })();
 
     const LEVEL_THRESHOLDS_100 = (function () {
       const arr = [0];
@@ -7442,7 +7486,7 @@
           analyzeBtn.innerText = `광고 보고 ${targetLbl} 해독하기 (+1회)`;
         } else {
           analyzeBtn.disabled = true;
-          analyzeBtn.innerText = '오늘 해독 한도 완료 (내일 자정 초기화)';
+          analyzeBtn.innerHTML = `오늘 해독 한도 완료 (초기화까지 <span class="mv-midnight-timer" data-mv-midnight-timer="1">${getKstMidnightCountdownStr()}</span>)`;
         }
       }
 
@@ -8158,7 +8202,7 @@
     async function openManualPoemInput() {
       const q = getPoemQuotaStats();
       if (q.remaining <= 0 && q.adsLeft <= 0) {
-        showToast(`오늘 고전시가 해독 한도(${MAX_DAILY_POEM_ADS}회 충전)를 모두 사용했어요. 내일 자정에 초기화됩니다.`);
+        showToast(`오늘 고전시가 해독 한도(${MAX_DAILY_POEM_ADS}회 충전)를 모두 사용했어요. (초기화까지 ${getKstMidnightCountdownStr()})`);
         return;
       }
 
@@ -8434,7 +8478,7 @@
         } else if ((Number(qState.adWatched) || 0) < MAX_DAILY_ADS) {
           metaEl.innerText = '기본 완료 · 추가 충전 가능';
         } else {
-          metaEl.innerText = '오늘 실전 완료 ✓';
+          metaEl.innerHTML = `오늘 완료 · 초기화까지 <strong class="mv-midnight-timer" data-mv-midnight-timer="1">${getKstMidnightCountdownStr()}</strong>`;
         }
       }
 
@@ -8704,7 +8748,7 @@
         } else {
           document.getElementById('limitIcon').innerHTML = getLineIcon('check', 28);
           document.getElementById('limitTitle').innerText = '오늘의 모든 실전 퀴즈와 충전을 완료했습니다.';
-          document.getElementById('limitDesc').innerHTML = `내일 자정에 새로운 실전 퀴즈가 열립니다.${reviewHint}`;
+          document.getElementById('limitDesc').innerHTML = `초기화까지 <strong class="mv-midnight-timer" data-mv-midnight-timer="1">${getKstMidnightCountdownStr()}</strong> · 새로운 실전 퀴즈가 열립니다.${reviewHint}`;
           adBtn.disabled = true;
           adBtn.innerText = '오늘 광고 시청 한도 완료 (3/3)';
         }
@@ -9513,16 +9557,16 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261211_set77"></script>
-  <script src="./avatar-25d-studio.js?v=20261211_set77"></script>
-  <script src="./avatar-gacha.js?v=20261211_set77"></script>
-  <script src="./league.js?v=20261211_set77"></script>
-  <script src="./ui-minimal.js?v=20261211_set77"></script>
-  <script src="./avatar-ui.js?v=20261211_set77"></script>
-  <script src="./achievements.js?v=20261211_set77"></script>
-  <script src="./friends.js?v=20261211_set77"></script>
-  <script src="./tutorial.js?v=20261211_set77"></script>
-  <script src="./summon-tutorial.js?v=20261211_set77"></script>
+  <script src="./avatar-parts.js?v=20261211_set78"></script>
+  <script src="./avatar-25d-studio.js?v=20261211_set78"></script>
+  <script src="./avatar-gacha.js?v=20261211_set78"></script>
+  <script src="./league.js?v=20261211_set78"></script>
+  <script src="./ui-minimal.js?v=20261211_set78"></script>
+  <script src="./avatar-ui.js?v=20261211_set78"></script>
+  <script src="./achievements.js?v=20261211_set78"></script>
+  <script src="./friends.js?v=20261211_set78"></script>
+  <script src="./tutorial.js?v=20261211_set78"></script>
+  <script src="./summon-tutorial.js?v=20261211_set78"></script>
 
   <script>
     // =========================================================================
@@ -10917,6 +10961,6 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261211_set77"></script>
+  <script src="./xp-sync-v38.js?v=20261211_set78"></script>
 </body>
 </html>

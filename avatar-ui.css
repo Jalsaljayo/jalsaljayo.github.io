@@ -654,3 +654,10 @@ body.mv-studio-open .app-container {
   -webkit-user-drag: none;
   animation: mvSummonCircleFloat 3.6s ease-in-out infinite;
 }
+
+.mv-summon-daily-ad-hint .mv-midnight-timer {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 800;
+  color: var(--primary-dark, #2C6786);
+}
