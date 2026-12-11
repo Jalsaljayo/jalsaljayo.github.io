@@ -87,12 +87,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v81') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v82') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261211_set79', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261211_set80', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -846,8 +846,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261211_set79">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261211_set79">
+  <link rel="stylesheet" href="./theme.css?v=20261211_set80">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261211_set80">
 </head>
 <body>
 
@@ -1834,8 +1834,8 @@
 
   <div id="toast">알림</div>
 
-  <script src="./sfx-engine.js?v=20261211_set79"></script>
-  <script src="./quiz-pool-100.js?v=20261211_set79"></script>
+  <script src="./sfx-engine.js?v=20261211_set80"></script>
+  <script src="./quiz-pool-100.js?v=20261211_set80"></script>
   <script>
     // =========================================================================
     // 1. 보안 설정 및 전역 상태 (프론트엔드 API 키 완전 제거 · 서버 프록시 연동)
@@ -2477,8 +2477,11 @@
     }
 
     let activeHapticSeqTimers = [];
+    let lastExplicitHapticAt = 0;
+    let hapticProtectedUntilMs = 0;
 
     function cancelActiveHapticSequence() {
+      hapticProtectedUntilMs = 0;
       if (activeHapticSeqTimers.length > 0) {
         for (let i = 0; i < activeHapticSeqTimers.length; i++) {
           clearTimeout(activeHapticSeqTimers[i]);
@@ -2493,20 +2496,50 @@
     }
     window.cancelActiveHapticSequence = cancelActiveHapticSequence;
 
-    function triggerHaptic(pattern = 14) {
+    function computeHapticSpanMs(pattern) {
+      if (Array.isArray(pattern)) {
+        let sum = 0;
+        for (let i = 0; i < pattern.length; i++) {
+          sum += Math.max(0, Math.round(Number(pattern[i]) || 0));
+        }
+        return sum;
+      }
+      return Math.max(0, Math.round(Number(pattern) || 0));
+    }
+
+    function triggerHaptic(pattern = 22, opts) {
+      const isMicroTap = Boolean(opts && opts.fromGlobalTap);
       try {
         if (pattern === 0 || (Array.isArray(pattern) && pattern.length === 0)) {
           cancelActiveHapticSequence();
-          return;
+          return true;
         }
+
+        const nowMs = Date.now();
+        // 글로벌 버튼 클릭 미세 진동(20ms)이 방금 시작된 소환 리듬 파형이나 보상 연타 진동을 덮어쓰지 않도록 보호!
+        if (isMicroTap) {
+          if (nowMs - lastExplicitHapticAt < 110 || nowMs < hapticProtectedUntilMs) {
+            return false;
+          }
+        } else {
+          lastExplicitHapticAt = nowMs;
+          const spanMs = computeHapticSpanMs(pattern);
+          if (Array.isArray(pattern) || spanMs >= 45) {
+            hapticProtectedUntilMs = Math.max(hapticProtectedUntilMs, nowMs + spanMs + 40);
+          }
+        }
+
         if (typeof isNativeCapacitorApp === 'function' && isNativeCapacitorApp()) {
           const hap = typeof getCapPlugin === 'function' ? getCapPlugin('Haptics') : null;
           if (hap && typeof hap.vibrate === 'function') {
             if (Array.isArray(pattern)) {
-              cancelActiveHapticSequence();
+              if (activeHapticSeqTimers.length > 0) {
+                for (let i = 0; i < activeHapticSeqTimers.length; i++) clearTimeout(activeHapticSeqTimers[i]);
+                activeHapticSeqTimers = [];
+              }
               let offsetMs = 0;
               for (let i = 0; i < pattern.length; i++) {
-                const dur = Math.max(0, Number(pattern[i]) || 0);
+                const dur = Math.max(0, Math.round(Number(pattern[i]) || 0));
                 if (i % 2 === 0 && dur > 0) {
                   const fireAt = offsetMs;
                   const tid = setTimeout(function () {
@@ -2516,22 +2549,71 @@
                 }
                 offsetMs += dur;
               }
-              return;
+              return true;
             }
-            const singleDur = Math.max(10, Number(pattern) || 14);
+            const singleDur = Math.max(15, Math.round(Number(pattern) || 22));
             hap.vibrate({ duration: singleDur });
-            return;
+            return true;
           }
         }
+
         if (navigator && typeof navigator.vibrate === 'function') {
-          navigator.vibrate(pattern);
+          const cleanPat = Array.isArray(pattern)
+            ? pattern.map(function (n) { return Math.max(0, Math.round(Number(n) || 0)); })
+            : Math.max(15, Math.round(Number(pattern) || 22));
+          return Boolean(navigator.vibrate(cleanPat));
         }
       } catch (e) {}
+      return false;
     }
+
+    // [v82] 티켓 소모 없이 소환 리듬 + 하이라이트 폭발 물리 진동을 즉시 체험·진단하는 원탭 테스트 함수
+    window.testMadeVocaGachaHaptic = function () {
+      const emblem = document.querySelector('.mv-summon-emblem-img');
+      if (emblem) {
+        emblem.classList.remove('mv-emblem-haptic-demo');
+        void emblem.offsetWidth;
+        emblem.classList.add('mv-emblem-haptic-demo');
+        setTimeout(function () { emblem.classList.remove('mv-emblem-haptic-demo'); }, 1450);
+      }
+      if (window.MadeVocaSfx && typeof window.MadeVocaSfx.play === 'function') {
+        window.MadeVocaSfx.play('COACH_POP');
+      }
+
+      // 통!(70ms) -> 통!(70ms) -> 퉁!(95ms) -> 하이라이트 콰-앙!!(210ms + 250ms)
+      const demoWaveform = [70, 95, 70, 95, 95, 115, 210, 85, 250];
+      const ua = (navigator && navigator.userAgent) ? navigator.userAgent : '';
+      const isIosDevice = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isNativeApp = (typeof isNativeCapacitorApp === 'function' && isNativeCapacitorApp());
+      const hasWebVibrate = Boolean(navigator && typeof navigator.vibrate === 'function');
+
+      if (!isNativeApp && isIosDevice) {
+        if (typeof showToast === 'function') {
+          showToast('아이폰·아이패드(iOS)는 애플 정책상 웹 물리 진동을 지원하지 않아 화면 타격 효과로 작동합니다.');
+        }
+        return false;
+      }
+      if (!isNativeApp && !hasWebVibrate) {
+        if (typeof showToast === 'function') {
+          showToast('현재 PC/브라우저는 진동 모터 API가 없습니다. 안드로이드 크롬·삼성인터넷에서 확인해 보세요!');
+        }
+        return false;
+      }
+
+      const ok = triggerHaptic(demoWaveform);
+      if (typeof showToast === 'function') {
+        if (!ok) {
+          showToast('브라우저에서 진동 신호가 차단되었습니다. 크롬·삼성인터넷으로 열거나 절전 모드를 해제해 주세요.');
+        } else {
+          showToast('📳 리듬 + 하이라이트 진동 작동 중! 안 느껴지면 휴대폰 진동/소리 모드와 시스템 터치 진동을 켜주세요.');
+        }
+      }
+      return ok;
+    };
 
     document.addEventListener('click', function(e) {
       if (e.target.closest('button, .reward-pill, .word-item-card, .group-chip, .tab-btn, summary')) {
-        triggerHaptic(14);
+        triggerHaptic(20, { fromGlobalTap: true });
       }
     }, { passive: true });
 
@@ -9604,16 +9686,16 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261211_set79"></script>
-  <script src="./avatar-25d-studio.js?v=20261211_set79"></script>
-  <script src="./avatar-gacha.js?v=20261211_set79"></script>
-  <script src="./league.js?v=20261211_set79"></script>
-  <script src="./ui-minimal.js?v=20261211_set79"></script>
-  <script src="./avatar-ui.js?v=20261211_set79"></script>
-  <script src="./achievements.js?v=20261211_set79"></script>
-  <script src="./friends.js?v=20261211_set79"></script>
-  <script src="./tutorial.js?v=20261211_set79"></script>
-  <script src="./summon-tutorial.js?v=20261211_set79"></script>
+  <script src="./avatar-parts.js?v=20261211_set80"></script>
+  <script src="./avatar-25d-studio.js?v=20261211_set80"></script>
+  <script src="./avatar-gacha.js?v=20261211_set80"></script>
+  <script src="./league.js?v=20261211_set80"></script>
+  <script src="./ui-minimal.js?v=20261211_set80"></script>
+  <script src="./avatar-ui.js?v=20261211_set80"></script>
+  <script src="./achievements.js?v=20261211_set80"></script>
+  <script src="./friends.js?v=20261211_set80"></script>
+  <script src="./tutorial.js?v=20261211_set80"></script>
+  <script src="./summon-tutorial.js?v=20261211_set80"></script>
 
   <script>
     // =========================================================================
@@ -11008,6 +11090,6 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261211_set79"></script>
+  <script src="./xp-sync-v38.js?v=20261211_set80"></script>
 </body>
 </html>

@@ -661,3 +661,38 @@ body.mv-studio-open .app-container {
   font-weight: 800;
   color: var(--primary-dark, #2C6786);
 }
+
+/* [v82] 코스튬 소환 진동 테스트 미니 버튼 & 소환진 데모 파동 연출 */
+.mv-haptic-test-pill {
+  border: none;
+  background: var(--surface, #FFFFFF);
+  color: var(--primary-dark, #2C6786);
+  box-shadow: 0 2px 8px rgba(25, 31, 40, 0.05);
+  font-size: 11px;
+  font-weight: 800;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 99px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+.mv-haptic-test-pill:active {
+  transform: scale(0.94);
+  background: var(--primary-soft, #EEF5F9);
+}
+@keyframes mvEmblemHapticDemo {
+  0%   { transform: scale(1); }
+  12%  { transform: scale(1.08); }
+  24%  { transform: scale(0.98); }
+  38%  { transform: scale(1.10); }
+  52%  { transform: scale(0.97); }
+  70%  { transform: scale(1.16); filter: drop-shadow(0 10px 24px rgba(245, 158, 11, 0.45)); }
+  88%  { transform: scale(1.14); filter: drop-shadow(0 12px 26px rgba(56, 189, 248, 0.45)); }
+  100% { transform: scale(1); }
+}
+.mv-summon-emblem-img.mv-emblem-haptic-demo {
+  animation: mvEmblemHapticDemo 1.35s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}

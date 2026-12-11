@@ -19,7 +19,7 @@
 
   const SLOT_LABEL = { hat: '모자', outfit: '의상', hand: '소품', bg: '배경' };
   const REMOTE_MEDIA_BASE = 'https://madevoca.com/';
-  const GACHA_VIDEO_VER = '?v=20261211_set79';
+  const GACHA_VIDEO_VER = '?v=20261211_set80';
 
   // 실제 존재하는 유효 MP4 후보만 중복 없이 반환 (BGM 포함 v70 캐시 즉시 갱신)
   function getVideoCandidates(bestRarity, isTen) {
@@ -78,58 +78,99 @@
   }
 
   // ==========================================================================
-  // [v81] 6종 소환 BGM 비트 & 마지막 하이라이트 폭발 동기화 햅틱 엔진
+  // [v82] 4배 강화된 물리 진동(56~270ms) + OS 하드웨어 단일 통합 파형(Compiled Waveform) 엔진
+  // - 쪼개기 호출로 인한 브라우저 씹힘을 원천 제거하기 위해 영상 시작/재개 즉시
+  //   5초 전체 리듬 + 마지막 하이라이트 대폭발 파형을 단일 배열로 컴파일해 OS 타이머에 일괄 전달!
   // - 각 원소: [초(video.currentTime), 진동길이(ms), 화면임팩트강도(0|1|2)]
-  // - 인트로 리본(0.07~0.90s) -> 소환문 개방·10상자 낙하(1.03~1.80s) ->
-  //   상자 들썩임·드럼롤 빌드업(1.96~3.30s) -> 마지막 하이라이트 상자 대폭발(3.40~4.43s)!
   // ==========================================================================
   const GACHA_BGM_HAPTIC_SCORES = {
     'normal-1': [
-      [0.08, 16, 0], [0.31, 14, 0], [0.54, 20, 0], [0.77, 15, 0],
-      [1.03, 32, 1], [1.29, 16, 0], [1.53, 18, 0], [1.77, 16, 0],
-      [2.00, 18, 0], [2.23, 16, 0], [2.46, 20, 0], [2.69, 18, 0],
-      [2.91, 22, 0], [3.10, 25, 0], [3.26, 28, 0],
-      [3.42, 48, 2], [3.60, 26, 0], [3.78, 28, 0], [3.96, 32, 0], [4.15, 36, 0], [4.36, 56, 1]
+      [0.05, 60, 0], [0.31, 56, 0], [0.54, 72, 0], [0.78, 58, 0],
+      [1.03, 110, 1], [1.30, 58, 0], [1.54, 64, 0], [1.78, 58, 0],
+      [2.02, 62, 0], [2.26, 58, 0], [2.50, 68, 0], [2.73, 64, 0],
+      [2.94, 74, 0], [3.11, 80, 0], [3.26, 86, 0],
+      [3.42, 160, 2], [3.66, 70, 0], [3.82, 74, 0], [3.99, 80, 0], [4.17, 90, 0], [4.36, 195, 2]
     ],
     'normal-10': [
-      [0.08, 16, 0], [0.31, 15, 0], [0.54, 22, 0], [0.77, 16, 0],
-      [1.03, 34, 1], [1.23, 18, 0], [1.37, 18, 0], [1.51, 20, 0], [1.65, 22, 0], [1.80, 24, 0],
-      [2.02, 18, 0], [2.25, 18, 0], [2.48, 20, 0], [2.71, 20, 0],
-      [2.92, 24, 0], [3.11, 26, 0], [3.27, 30, 0],
-      [3.42, 54, 2], [3.58, 26, 0], [3.74, 28, 0], [3.90, 30, 0], [4.06, 34, 0], [4.22, 38, 0], [4.39, 62, 1]
+      [0.05, 62, 0], [0.31, 58, 0], [0.54, 74, 0], [0.78, 60, 0],
+      [1.03, 118, 1], [1.23, 58, 0], [1.37, 58, 0], [1.51, 62, 0], [1.65, 66, 0], [1.80, 76, 0],
+      [2.03, 64, 0], [2.26, 62, 0], [2.49, 70, 0], [2.72, 66, 0],
+      [2.93, 76, 0], [3.10, 82, 0], [3.26, 88, 0],
+      [3.42, 175, 2], [3.67, 70, 0], [3.83, 76, 0], [3.99, 82, 0], [4.16, 92, 0], [4.35, 215, 2]
     ],
     'elite-1': [
-      [0.08, 20, 0], [0.30, 18, 0], [0.53, 26, 0], [0.76, 20, 0],
-      [1.03, 42, 1], [1.27, 20, 0], [1.51, 22, 0], [1.75, 22, 0],
-      [1.99, 24, 0], [2.22, 20, 0], [2.45, 26, 0], [2.67, 22, 0],
-      [2.88, 26, 0], [3.04, 28, 0], [3.18, 32, 0], [3.30, 34, 0],
-      [3.42, 64, 2], [3.58, 30, 0], [3.73, 32, 0], [3.88, 34, 0], [4.03, 38, 0], [4.19, 44, 0], [4.38, 74, 1]
+      [0.05, 68, 0], [0.30, 60, 0], [0.53, 84, 0], [0.77, 66, 0],
+      [1.03, 132, 1], [1.29, 66, 0], [1.53, 72, 0], [1.77, 68, 0],
+      [2.00, 74, 0], [2.23, 66, 0], [2.46, 78, 0], [2.69, 70, 0],
+      [2.90, 82, 0], [3.07, 86, 0], [3.24, 94, 0],
+      [3.42, 190, 2], [3.68, 76, 0], [3.84, 82, 0], [4.01, 88, 0], [4.18, 96, 0], [4.37, 230, 2]
     ],
     'elite-10': [
-      [0.08, 20, 0], [0.30, 18, 0], [0.53, 26, 0], [0.76, 22, 0],
-      [1.03, 44, 1], [1.22, 22, 0], [1.36, 22, 0], [1.50, 24, 0], [1.64, 26, 0], [1.79, 28, 0],
-      [2.00, 24, 0], [2.23, 22, 0], [2.46, 26, 0], [2.68, 24, 0],
-      [2.89, 28, 0], [3.05, 30, 0], [3.19, 32, 0], [3.30, 36, 0],
-      [3.42, 68, 2], [3.57, 30, 0], [3.71, 32, 0], [3.85, 35, 0], [3.99, 38, 0], [4.13, 42, 0], [4.27, 46, 0], [4.41, 78, 1]
+      [0.05, 70, 0], [0.30, 62, 0], [0.53, 86, 0], [0.77, 68, 0],
+      [1.03, 138, 1], [1.24, 60, 0], [1.38, 62, 0], [1.52, 66, 0], [1.66, 72, 0], [1.81, 80, 0],
+      [2.03, 74, 0], [2.26, 68, 0], [2.49, 80, 0], [2.72, 74, 0],
+      [2.92, 84, 0], [3.09, 88, 0], [3.25, 96, 0],
+      [3.42, 200, 2], [3.69, 76, 0], [3.85, 82, 0], [4.01, 90, 0], [4.18, 98, 0], [4.37, 240, 2]
     ],
     'legend-1': [
-      [0.07, 24, 0], [0.28, 20, 0], [0.52, 30, 0], [0.75, 24, 0], [0.90, 20, 0],
-      [1.03, 52, 1], [1.27, 24, 0], [1.50, 28, 0], [1.73, 26, 0],
-      [1.96, 28, 0], [2.18, 24, 0], [2.40, 30, 0], [2.62, 26, 0],
-      [2.83, 30, 0], [2.99, 32, 0], [3.13, 35, 0], [3.26, 38, 0],
-      [3.40, 82, 2], [3.56, 34, 0], [3.70, 36, 0], [3.84, 40, 0], [3.98, 44, 0], [4.13, 48, 0], [4.28, 54, 0], [4.43, 92, 2]
+      [0.05, 78, 0], [0.29, 68, 0], [0.52, 96, 0], [0.76, 74, 0],
+      [1.03, 150, 1], [1.30, 74, 0], [1.53, 82, 0], [1.76, 76, 0],
+      [1.99, 82, 0], [2.22, 74, 0], [2.45, 88, 0], [2.68, 80, 0],
+      [2.89, 88, 0], [3.06, 92, 0], [3.23, 98, 0],
+      [3.40, 220, 2], [3.69, 82, 0], [3.85, 88, 0], [4.02, 95, 0], [4.19, 102, 0], [4.37, 260, 2]
     ],
     'legend-10': [
-      [0.07, 24, 0], [0.28, 22, 0], [0.52, 32, 0], [0.75, 24, 0], [0.90, 22, 0],
-      [1.03, 54, 1], [1.21, 24, 0], [1.35, 26, 0], [1.49, 28, 0], [1.63, 30, 0], [1.78, 34, 0],
-      [1.99, 28, 0], [2.21, 26, 0], [2.43, 30, 0], [2.65, 28, 0],
-      [2.85, 32, 0], [3.00, 34, 0], [3.14, 36, 0], [3.26, 40, 0],
-      [3.40, 86, 2], [3.55, 34, 0], [3.69, 38, 0], [3.83, 42, 0], [3.97, 46, 0], [4.11, 50, 0], [4.26, 56, 0], [4.43, 96, 2]
+      [0.05, 80, 0], [0.29, 70, 0], [0.52, 98, 0], [0.76, 76, 0],
+      [1.03, 155, 1], [1.26, 66, 0], [1.40, 68, 0], [1.54, 72, 0], [1.68, 78, 0], [1.83, 86, 0],
+      [2.05, 82, 0], [2.27, 76, 0], [2.49, 88, 0], [2.71, 82, 0],
+      [2.90, 88, 0], [3.07, 92, 0], [3.23, 98, 0],
+      [3.40, 230, 2], [3.70, 84, 0], [3.86, 90, 0], [4.03, 96, 0], [4.20, 104, 0], [4.38, 270, 2]
     ]
   };
 
   let gachaHapticRafId = null;
   let gachaHapticPunchTimer = null;
+  let gachaWaveformDelayTimer = null;
+  let gachaWaveformArmedAtSec = -1;
+
+  function compilePositiveGachaWaveform(score, currentSec) {
+    const nowMs = Math.max(0, Math.round((Number(currentSec) || 0) * 1000));
+    const remaining = [];
+    for (let i = 0; i < score.length; i++) {
+      const startMs = Math.round(score[i][0] * 1000);
+      const durMs = Math.round(score[i][1]);
+      if (startMs + durMs <= nowMs + 15) continue;
+      remaining.push([startMs, durMs]);
+    }
+    if (remaining.length === 0) return { delayMs: 0, pattern: [] };
+
+    const firstStart = remaining[0][0];
+    const firstDur = remaining[0][1];
+    let delayMs = 0;
+    let cursorMs = 0;
+    const pattern = [];
+
+    // 첫 원소(pattern[0])가 항상 양수(>= 45ms)가 되도록 구성하여 구형 WebView의 leading-0 취소 오작동 원천 방지
+    if (firstStart <= nowMs + 55) {
+      delayMs = 0;
+      const effFirst = firstStart >= nowMs ? firstDur : Math.max(45, (firstStart + firstDur) - nowMs);
+      pattern.push(effFirst);
+      cursorMs = Math.max(nowMs, firstStart) + effFirst;
+    } else {
+      delayMs = firstStart - nowMs;
+      pattern.push(firstDur);
+      cursorMs = firstStart + firstDur;
+    }
+
+    for (let i = 1; i < remaining.length; i++) {
+      const stMs = remaining[i][0];
+      const dMs = remaining[i][1];
+      const gapMs = Math.max(64, stMs - cursorMs);
+      pattern.push(gapMs, dMs);
+      cursorMs = Math.max(stMs, cursorMs + gapMs) + dMs;
+    }
+    return { delayMs, pattern };
+  }
 
   function triggerVideoBeatPunch(videoEl, punchLevel) {
     if (!videoEl || !punchLevel) return;
@@ -144,10 +185,15 @@
     gachaHapticPunchTimer = setTimeout(function () {
       videoEl.classList.remove('mv-vid-punch-sm', 'mv-vid-punch-lg');
       gachaHapticPunchTimer = null;
-    }, 170);
+    }, 175);
   }
 
   function stopGachaHapticTimeline(cancelMotorNow) {
+    gachaWaveformArmedAtSec = -1;
+    if (gachaWaveformDelayTimer) {
+      clearTimeout(gachaWaveformDelayTimer);
+      gachaWaveformDelayTimer = null;
+    }
     if (gachaHapticRafId) {
       cancelAnimationFrame(gachaHapticRafId);
       gachaHapticRafId = null;
@@ -169,51 +215,82 @@
     }
   }
 
+  function armCompiledWaveformFromVideo(videoEl, videoKey, expectedToken) {
+    if (!videoEl || !gachaSession || gachaSession.phase !== 'VIDEO' || expectedToken !== currentPlayToken) return;
+    if (document.hidden || videoEl.paused || videoEl.ended) return;
+
+    const ct = Math.max(0, Number(videoEl.currentTime) || 0);
+    if (gachaWaveformArmedAtSec >= 0 && Math.abs(ct - gachaWaveformArmedAtSec) < 0.22) return;
+    gachaWaveformArmedAtSec = ct;
+
+    if (gachaWaveformDelayTimer) {
+      clearTimeout(gachaWaveformDelayTimer);
+      gachaWaveformDelayTimer = null;
+    }
+
+    const score = GACHA_BGM_HAPTIC_SCORES[videoKey] || GACHA_BGM_HAPTIC_SCORES['normal-1'];
+    const compiled = compilePositiveGachaWaveform(score, ct);
+    if (!compiled.pattern || compiled.pattern.length === 0) return;
+
+    if (compiled.delayMs <= 0) {
+      haptic(compiled.pattern);
+    } else {
+      gachaWaveformDelayTimer = setTimeout(function () {
+        gachaWaveformDelayTimer = null;
+        if (!gachaSession || gachaSession.phase !== 'VIDEO' || expectedToken !== currentPlayToken) return;
+        if (!videoEl.paused && !videoEl.ended && !document.hidden) {
+          haptic(compiled.pattern);
+        }
+      }, compiled.delayMs);
+    }
+  }
+
   function startGachaHapticTimeline(videoEl, videoKey, expectedToken) {
     stopGachaHapticTimeline(false);
     if (!videoEl) return;
     const score = GACHA_BGM_HAPTIC_SCORES[videoKey] || GACHA_BGM_HAPTIC_SCORES['normal-1'];
-    let nextIdx = 0;
+    let nextPunchIdx = 0;
     let lastTime = -1;
 
-    function stepLoop() {
+    if (!videoEl.paused && videoEl.readyState >= 2) {
+      armCompiledWaveformFromVideo(videoEl, videoKey, expectedToken);
+    }
+
+    function stepVisualLoop() {
       if (!gachaSession || gachaSession.phase !== 'VIDEO' || expectedToken !== currentPlayToken) {
         gachaHapticRafId = null;
         return;
       }
-      if (document.hidden) {
-        gachaHapticRafId = requestAnimationFrame(stepLoop);
-        return;
-      }
-      if (!videoEl.paused && !videoEl.ended && videoEl.readyState >= 2) {
+      if (!document.hidden && !videoEl.paused && !videoEl.ended && videoEl.readyState >= 2) {
         const ct = Number(videoEl.currentTime) || 0;
-        if (lastTime > 0.25 && ct + 0.12 < lastTime) {
-          nextIdx = 0;
+        if (gachaWaveformArmedAtSec < 0) {
+          armCompiledWaveformFromVideo(videoEl, videoKey, expectedToken);
+        } else if (lastTime > 0.25 && ct + 0.12 < lastTime) {
+          nextPunchIdx = 0;
+          gachaWaveformArmedAtSec = -1;
+          armCompiledWaveformFromVideo(videoEl, videoKey, expectedToken);
         }
         lastTime = ct;
 
-        let cueToFire = null;
-        while (nextIdx < score.length && ct >= score[nextIdx][0]) {
-          if (ct - score[nextIdx][0] <= 0.16) {
-            cueToFire = score[nextIdx];
+        let punchLevel = 0;
+        while (nextPunchIdx < score.length && ct >= score[nextPunchIdx][0]) {
+          if (score[nextPunchIdx][2] > 0 && (ct - score[nextPunchIdx][0]) <= 0.16) {
+            punchLevel = Math.max(punchLevel, score[nextPunchIdx][2]);
           }
-          nextIdx++;
+          nextPunchIdx++;
         }
-        if (cueToFire) {
-          haptic(cueToFire[1]);
-          if (cueToFire[2] > 0) {
-            triggerVideoBeatPunch(videoEl, cueToFire[2]);
-          }
+        if (punchLevel > 0) {
+          triggerVideoBeatPunch(videoEl, punchLevel);
         }
       }
-      if (nextIdx < score.length) {
-        gachaHapticRafId = requestAnimationFrame(stepLoop);
+      if (nextPunchIdx < score.length) {
+        gachaHapticRafId = requestAnimationFrame(stepVisualLoop);
       } else {
         gachaHapticRafId = null;
       }
     }
 
-    gachaHapticRafId = requestAnimationFrame(stepLoop);
+    gachaHapticRafId = requestAnimationFrame(stepVisualLoop);
   }
 
   function playToneSeq(freqs, dur, waveType, stepGap) {
@@ -257,6 +334,9 @@
     videoEl.onplaying = null;
     videoEl.onloadeddata = null;
     videoEl.oncanplay = null;
+    videoEl.onwaiting = null;
+    videoEl.onpause = null;
+    videoEl.onseeked = null;
   }
 
   function setPrimingVeilVisible(visible) {
@@ -621,6 +701,8 @@
     bottomBar.innerHTML = '';
     topPill.innerText = isGuarantee ? '코스튬 확정 소환 중...' : (isTen ? '10회 코스튬 소환 중...' : '1회 코스튬 소환 중...');
     ov.classList.add('open');
+    // [v82 핵심] 사용자 터치 동기 이벤트(0ms) 안에서 즉시 소환진 충전 진동을 발송해 브라우저 진동 권한 잠금 해제 & 즉각 손맛 전달!
+    haptic(isTen ? [80, 95, 65] : [70, 95, 55]);
 
     const myToken = ++currentPlayToken;
     primedVideoKey = isTen ? 'normal-10' : 'normal-1';
@@ -796,7 +878,6 @@
     topPill.innerText = gachaSession.isGuaranteeSpin ? '코스튬 확정 소환' : (isTen ? '10회 코스튬 소환' : '1회 코스튬 소환');
 
     ov.classList.add('open');
-    haptic(bestRarity === 'LEGEND' ? [22, 30, 28] : (bestRarity === 'ELITE' ? [18, 22] : 14));
 
     let transitioned = false;
     let playbackWatchdogId = null;
@@ -841,6 +922,19 @@
       videoEl.onplaying = function () {
         if (token !== currentPlayToken) return;
         armPlayingSafetyTimer();
+        armCompiledWaveformFromVideo(videoEl, targetVideoKey, token);
+      };
+      videoEl.onwaiting = function () {
+        if (token !== currentPlayToken) return;
+        gachaWaveformArmedAtSec = -1;
+        if (typeof window.cancelActiveHapticSequence === 'function') window.cancelActiveHapticSequence();
+      };
+      videoEl.onseeked = function () {
+        if (token !== currentPlayToken) return;
+        if (!videoEl.paused) {
+          gachaWaveformArmedAtSec = -1;
+          armCompiledWaveformFromVideo(videoEl, targetVideoKey, token);
+        }
       };
       videoEl.ontimeupdate = function () {
         if (token !== currentPlayToken) return;
@@ -1084,16 +1178,16 @@
     if (bestRank >= 5) {
       if (hasSfx) window.MadeVocaSfx.play('GACHA_LEGEND');
       else playToneSeq([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.36, 'triangle', 0.055);
-      haptic([32, 34, 46, 34, 72]);
+      haptic([85, 65, 105, 65, 185]);
       if (typeof window.fireConfetti === 'function') window.fireConfetti(true);
     } else if (bestRank >= 4) {
       if (hasSfx) window.MadeVocaSfx.play('GACHA_LEGEND');
       else playToneSeq([523.25, 659.25, 880.0, 1174.66], 0.30, 'triangle', 0.055);
-      haptic([26, 34, 52]);
+      haptic([75, 65, 145]);
     } else {
       if (hasSfx) window.MadeVocaSfx.play('GACHA_CARD');
       else playToneSeq(isSingle ? [523.25, 659.25] : [440, 523.25, 659.25, 783.99], 0.22, 'triangle', 0.05);
-      haptic(isSingle ? 22 : [18, 28, 30]);
+      haptic(isSingle ? 65 : [60, 68, 95]);
     }
 
     scheduleTimer(revealSpecialExtrasIfNeeded, isSingle ? 400 : 520);
@@ -1301,6 +1395,16 @@
     const cb = gachaSession && gachaSession.onClose;
     gachaSession = null;
     if (!silent && typeof cb === 'function') cb();
+  }
+
+  if (!document.__mvGachaVisHooked) {
+    document.__mvGachaVisHooked = true;
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && gachaSession && gachaSession.phase === 'VIDEO') {
+        gachaWaveformArmedAtSec = -1;
+        if (typeof window.cancelActiveHapticSequence === 'function') window.cancelActiveHapticSequence();
+      }
+    });
   }
 
   if (!document.__mvGachaEscHooked) {

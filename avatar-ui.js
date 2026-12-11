@@ -307,7 +307,7 @@
     const link = document.createElement('link');
     link.id = 'mvAvatarUiExternalCss';
     link.rel = 'stylesheet';
-    link.href = './avatar-ui.css?v=20261211_set79';
+    link.href = './avatar-ui.css?v=20261211_set80';
     document.head.appendChild(link);
   }
 
@@ -410,9 +410,10 @@
             <span>일반 (데일리룩 · 하이스쿨)</span><span>50.0%</span>
           </div>
         </div>
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="action-btn" style="margin:0; width:44%; background:var(--surface-muted, #F3F1EC); color:var(--text-main);" onclick="document.getElementById('mvGachaRateModal').classList.remove('open'); if(window.MadeVocaSummonTutorial && typeof window.MadeVocaSummonTutorial.startManualReplay === 'function') window.MadeVocaSummonTutorial.startManualReplay();">가이드 보기</button>
-          <button type="button" class="action-btn btn-primary" style="margin:0; flex:1;" onclick="document.getElementById('mvGachaRateModal').classList.remove('open')">확인</button>
+        <div style="display:flex; gap:7px;">
+          <button type="button" class="action-btn" style="margin:0; width:31%; padding:13px 8px; font-size:12.5px; background:var(--primary-soft, #EEF5F9); color:var(--primary-dark, #2C6786);" onclick="if(window.testMadeVocaGachaHaptic) window.testMadeVocaGachaHaptic()">진동 테스트</button>
+          <button type="button" class="action-btn" style="margin:0; width:31%; padding:13px 8px; font-size:12.5px; background:var(--surface-muted, #F3F1EC); color:var(--text-main);" onclick="document.getElementById('mvGachaRateModal').classList.remove('open'); if(window.MadeVocaSummonTutorial && typeof window.MadeVocaSummonTutorial.startManualReplay === 'function') window.MadeVocaSummonTutorial.startManualReplay();">가이드 보기</button>
+          <button type="button" class="action-btn btn-primary" style="margin:0; flex:1; padding:13px 8px; font-size:13.5px;" onclick="document.getElementById('mvGachaRateModal').classList.remove('open')">확인</button>
         </div>
       </div>
     `;
@@ -1313,12 +1314,15 @@
       <div class="mv-summon-clean-card">
         <div class="mv-summon-head-row">
           <span style="font-size:14.5px; font-weight:800; color:var(--text-main);">코스튬 소환</span>
-          <button type="button" class="mv-info-icon-btn" onclick="openGachaRateGuide()" title="규칙·확률 안내">?</button>
+          <div style="display:inline-flex; align-items:center; gap:6px;">
+            <button type="button" class="mv-haptic-test-pill" onclick="if(window.testMadeVocaGachaHaptic) window.testMadeVocaGachaHaptic()" title="소환 리듬·하이라이트 물리 진동 미리보기">진동 테스트</button>
+            <button type="button" class="mv-info-icon-btn" onclick="openGachaRateGuide()" title="규칙·확률 안내">?</button>
+          </div>
         </div>
 
         <div class="mv-summon-emblem-stage">
           <img
-            src="./assets/avatar/summon_circle.webp?v=20261211_set79"
+            src="./assets/avatar/summon_circle.webp?v=20261211_set80"
             alt="코스튬 소환진"
             class="mv-summon-emblem-img"
             width="112"
