@@ -19,7 +19,7 @@
 
   const SLOT_LABEL = { hat: '모자', outfit: '의상', hand: '소품', bg: '배경' };
   const REMOTE_MEDIA_BASE = 'https://madevoca.com/';
-  const GACHA_VIDEO_VER = '?v=20261211_set78';
+  const GACHA_VIDEO_VER = '?v=20261211_set79';
 
   // 실제 존재하는 유효 MP4 후보만 중복 없이 반환 (BGM 포함 v70 캐시 즉시 갱신)
   function getVideoCandidates(bestRarity, isTen) {
@@ -75,6 +75,145 @@
 
   function haptic(msOrPattern) {
     if (typeof window.triggerHaptic === 'function') window.triggerHaptic(msOrPattern);
+  }
+
+  // ==========================================================================
+  // [v81] 6종 소환 BGM 비트 & 마지막 하이라이트 폭발 동기화 햅틱 엔진
+  // - 각 원소: [초(video.currentTime), 진동길이(ms), 화면임팩트강도(0|1|2)]
+  // - 인트로 리본(0.07~0.90s) -> 소환문 개방·10상자 낙하(1.03~1.80s) ->
+  //   상자 들썩임·드럼롤 빌드업(1.96~3.30s) -> 마지막 하이라이트 상자 대폭발(3.40~4.43s)!
+  // ==========================================================================
+  const GACHA_BGM_HAPTIC_SCORES = {
+    'normal-1': [
+      [0.08, 16, 0], [0.31, 14, 0], [0.54, 20, 0], [0.77, 15, 0],
+      [1.03, 32, 1], [1.29, 16, 0], [1.53, 18, 0], [1.77, 16, 0],
+      [2.00, 18, 0], [2.23, 16, 0], [2.46, 20, 0], [2.69, 18, 0],
+      [2.91, 22, 0], [3.10, 25, 0], [3.26, 28, 0],
+      [3.42, 48, 2], [3.60, 26, 0], [3.78, 28, 0], [3.96, 32, 0], [4.15, 36, 0], [4.36, 56, 1]
+    ],
+    'normal-10': [
+      [0.08, 16, 0], [0.31, 15, 0], [0.54, 22, 0], [0.77, 16, 0],
+      [1.03, 34, 1], [1.23, 18, 0], [1.37, 18, 0], [1.51, 20, 0], [1.65, 22, 0], [1.80, 24, 0],
+      [2.02, 18, 0], [2.25, 18, 0], [2.48, 20, 0], [2.71, 20, 0],
+      [2.92, 24, 0], [3.11, 26, 0], [3.27, 30, 0],
+      [3.42, 54, 2], [3.58, 26, 0], [3.74, 28, 0], [3.90, 30, 0], [4.06, 34, 0], [4.22, 38, 0], [4.39, 62, 1]
+    ],
+    'elite-1': [
+      [0.08, 20, 0], [0.30, 18, 0], [0.53, 26, 0], [0.76, 20, 0],
+      [1.03, 42, 1], [1.27, 20, 0], [1.51, 22, 0], [1.75, 22, 0],
+      [1.99, 24, 0], [2.22, 20, 0], [2.45, 26, 0], [2.67, 22, 0],
+      [2.88, 26, 0], [3.04, 28, 0], [3.18, 32, 0], [3.30, 34, 0],
+      [3.42, 64, 2], [3.58, 30, 0], [3.73, 32, 0], [3.88, 34, 0], [4.03, 38, 0], [4.19, 44, 0], [4.38, 74, 1]
+    ],
+    'elite-10': [
+      [0.08, 20, 0], [0.30, 18, 0], [0.53, 26, 0], [0.76, 22, 0],
+      [1.03, 44, 1], [1.22, 22, 0], [1.36, 22, 0], [1.50, 24, 0], [1.64, 26, 0], [1.79, 28, 0],
+      [2.00, 24, 0], [2.23, 22, 0], [2.46, 26, 0], [2.68, 24, 0],
+      [2.89, 28, 0], [3.05, 30, 0], [3.19, 32, 0], [3.30, 36, 0],
+      [3.42, 68, 2], [3.57, 30, 0], [3.71, 32, 0], [3.85, 35, 0], [3.99, 38, 0], [4.13, 42, 0], [4.27, 46, 0], [4.41, 78, 1]
+    ],
+    'legend-1': [
+      [0.07, 24, 0], [0.28, 20, 0], [0.52, 30, 0], [0.75, 24, 0], [0.90, 20, 0],
+      [1.03, 52, 1], [1.27, 24, 0], [1.50, 28, 0], [1.73, 26, 0],
+      [1.96, 28, 0], [2.18, 24, 0], [2.40, 30, 0], [2.62, 26, 0],
+      [2.83, 30, 0], [2.99, 32, 0], [3.13, 35, 0], [3.26, 38, 0],
+      [3.40, 82, 2], [3.56, 34, 0], [3.70, 36, 0], [3.84, 40, 0], [3.98, 44, 0], [4.13, 48, 0], [4.28, 54, 0], [4.43, 92, 2]
+    ],
+    'legend-10': [
+      [0.07, 24, 0], [0.28, 22, 0], [0.52, 32, 0], [0.75, 24, 0], [0.90, 22, 0],
+      [1.03, 54, 1], [1.21, 24, 0], [1.35, 26, 0], [1.49, 28, 0], [1.63, 30, 0], [1.78, 34, 0],
+      [1.99, 28, 0], [2.21, 26, 0], [2.43, 30, 0], [2.65, 28, 0],
+      [2.85, 32, 0], [3.00, 34, 0], [3.14, 36, 0], [3.26, 40, 0],
+      [3.40, 86, 2], [3.55, 34, 0], [3.69, 38, 0], [3.83, 42, 0], [3.97, 46, 0], [4.11, 50, 0], [4.26, 56, 0], [4.43, 96, 2]
+    ]
+  };
+
+  let gachaHapticRafId = null;
+  let gachaHapticPunchTimer = null;
+
+  function triggerVideoBeatPunch(videoEl, punchLevel) {
+    if (!videoEl || !punchLevel) return;
+    if (gachaHapticPunchTimer) {
+      clearTimeout(gachaHapticPunchTimer);
+      gachaHapticPunchTimer = null;
+    }
+    videoEl.classList.remove('mv-vid-punch-sm', 'mv-vid-punch-lg');
+    void videoEl.offsetWidth;
+    const cls = punchLevel >= 2 ? 'mv-vid-punch-lg' : 'mv-vid-punch-sm';
+    videoEl.classList.add(cls);
+    gachaHapticPunchTimer = setTimeout(function () {
+      videoEl.classList.remove('mv-vid-punch-sm', 'mv-vid-punch-lg');
+      gachaHapticPunchTimer = null;
+    }, 170);
+  }
+
+  function stopGachaHapticTimeline(cancelMotorNow) {
+    if (gachaHapticRafId) {
+      cancelAnimationFrame(gachaHapticRafId);
+      gachaHapticRafId = null;
+    }
+    if (gachaHapticPunchTimer) {
+      clearTimeout(gachaHapticPunchTimer);
+      gachaHapticPunchTimer = null;
+    }
+    const videoEl = document.getElementById('mvGachaCutsceneVideo');
+    if (videoEl) {
+      videoEl.classList.remove('mv-vid-punch-sm', 'mv-vid-punch-lg');
+    }
+    if (cancelMotorNow) {
+      if (typeof window.cancelActiveHapticSequence === 'function') {
+        window.cancelActiveHapticSequence();
+      } else {
+        haptic(0);
+      }
+    }
+  }
+
+  function startGachaHapticTimeline(videoEl, videoKey, expectedToken) {
+    stopGachaHapticTimeline(false);
+    if (!videoEl) return;
+    const score = GACHA_BGM_HAPTIC_SCORES[videoKey] || GACHA_BGM_HAPTIC_SCORES['normal-1'];
+    let nextIdx = 0;
+    let lastTime = -1;
+
+    function stepLoop() {
+      if (!gachaSession || gachaSession.phase !== 'VIDEO' || expectedToken !== currentPlayToken) {
+        gachaHapticRafId = null;
+        return;
+      }
+      if (document.hidden) {
+        gachaHapticRafId = requestAnimationFrame(stepLoop);
+        return;
+      }
+      if (!videoEl.paused && !videoEl.ended && videoEl.readyState >= 2) {
+        const ct = Number(videoEl.currentTime) || 0;
+        if (lastTime > 0.25 && ct + 0.12 < lastTime) {
+          nextIdx = 0;
+        }
+        lastTime = ct;
+
+        let cueToFire = null;
+        while (nextIdx < score.length && ct >= score[nextIdx][0]) {
+          if (ct - score[nextIdx][0] <= 0.16) {
+            cueToFire = score[nextIdx];
+          }
+          nextIdx++;
+        }
+        if (cueToFire) {
+          haptic(cueToFire[1]);
+          if (cueToFire[2] > 0) {
+            triggerVideoBeatPunch(videoEl, cueToFire[2]);
+          }
+        }
+      }
+      if (nextIdx < score.length) {
+        gachaHapticRafId = requestAnimationFrame(stepLoop);
+      } else {
+        gachaHapticRafId = null;
+      }
+    }
+
+    gachaHapticRafId = requestAnimationFrame(stepLoop);
   }
 
   function playToneSeq(freqs, dur, waveType, stepGap) {
@@ -191,6 +330,23 @@
         object-fit: cover; background: #FAF9F6;
         display: block; opacity: 1; visibility: visible;
         transform: translateZ(0); -webkit-transform: translateZ(0);
+        will-change: transform;
+      }
+      @keyframes mvGachaBeatPunchSm {
+        0%   { transform: translateZ(0) scale(1); }
+        38%  { transform: translateZ(0) scale(1.014); }
+        100% { transform: translateZ(0) scale(1); }
+      }
+      @keyframes mvGachaBeatPunchLg {
+        0%   { transform: translateZ(0) scale(1); }
+        35%  { transform: translateZ(0) scale(1.026); }
+        100% { transform: translateZ(0) scale(1); }
+      }
+      #mvGachaCutsceneVideo.mv-vid-punch-sm {
+        animation: mvGachaBeatPunchSm 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      #mvGachaCutsceneVideo.mv-vid-punch-lg {
+        animation: mvGachaBeatPunchLg 0.18s cubic-bezier(0.22, 1, 0.36, 1);
       }
 
       /* 서버 추첨 대기(0.15~0.3초) 및 첫 프레임 디코딩 전까지 감싸주는 웜 파스텔 소환 베일 */
@@ -429,6 +585,7 @@
   // [핵심] 소환 버튼 클릭 동기 이벤트(0ms, await RPC 이전!)에서 즉시 호출해 브라우저 미디어 권한 잠금 해제
   function primeOnUserGesture(spinCount, primeOpts) {
     injectGachaStageOnce();
+    stopGachaHapticTimeline(true);
     clearAllTimers();
     getAudioCtx();
 
@@ -507,6 +664,7 @@
     ++currentPlayToken;
     primedVideoKey = '';
     primedVideoFailed = false;
+    stopGachaHapticTimeline(true);
     clearAllTimers();
     const videoEl = document.getElementById('mvGachaCutsceneVideo');
     const unmuteBtn = document.getElementById('mvGachaUnmuteBtn');
@@ -648,6 +806,7 @@
       if (transitioned || !gachaSession) return;
       transitioned = true;
       ++currentPlayToken;
+      stopGachaHapticTimeline(false);
       primedVideoKey = '';
       if (tailEndTimerId) {
         clearTimeout(tailEndTimerId);
@@ -721,6 +880,7 @@
       }
       try { videoEl.volume = 1.0; } catch (e) {}
       bindActiveVideoCompletion(keepToken);
+      startGachaHapticTimeline(videoEl, targetVideoKey, keepToken);
       videoEl.onerror = function () {
         if (keepToken !== currentPlayToken) return;
         runCandidateAt(1);
@@ -776,6 +936,7 @@
       setPrimingVeilVisible(true);
 
       bindActiveVideoCompletion(myToken);
+      startGachaHapticTimeline(videoEl, targetVideoKey, myToken);
       videoEl.onerror = function () {
         if (myToken !== currentPlayToken) return;
         runCandidateAt(idx + 1);
@@ -823,6 +984,7 @@
     if (!gachaSession) return;
     ++currentPlayToken;
     primedVideoKey = '';
+    stopGachaHapticTimeline(true);
     clearAllTimers();
     const videoEl = document.getElementById('mvGachaCutsceneVideo');
     const unmuteBtn = document.getElementById('mvGachaUnmuteBtn');
@@ -922,16 +1084,16 @@
     if (bestRank >= 5) {
       if (hasSfx) window.MadeVocaSfx.play('GACHA_LEGEND');
       else playToneSeq([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.36, 'triangle', 0.055);
-      haptic([20, 25, 35]);
+      haptic([32, 34, 46, 34, 72]);
       if (typeof window.fireConfetti === 'function') window.fireConfetti(true);
     } else if (bestRank >= 4) {
       if (hasSfx) window.MadeVocaSfx.play('GACHA_LEGEND');
       else playToneSeq([523.25, 659.25, 880.0, 1174.66], 0.30, 'triangle', 0.055);
-      haptic([16, 24]);
+      haptic([26, 34, 52]);
     } else {
       if (hasSfx) window.MadeVocaSfx.play('GACHA_CARD');
       else playToneSeq(isSingle ? [523.25, 659.25] : [440, 523.25, 659.25, 783.99], 0.22, 'triangle', 0.05);
-      haptic(12);
+      haptic(isSingle ? 22 : [18, 28, 30]);
     }
 
     scheduleTimer(revealSpecialExtrasIfNeeded, isSingle ? 400 : 520);
@@ -1117,6 +1279,7 @@
     ++currentPlayToken;
     primedVideoKey = '';
     primedVideoFailed = false;
+    stopGachaHapticTimeline(true);
     clearAllTimers();
     const videoEl = document.getElementById('mvGachaCutsceneVideo');
     const unmuteBtn = document.getElementById('mvGachaUnmuteBtn');
