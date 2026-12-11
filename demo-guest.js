@@ -1,16 +1,16 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 선생님 소개용 당일 무가입 원탭 체험 모듈 (demo-guest.js v77)
-// - 오늘(2026-12-11 KST) 자동 노출 & 자정 이후 자동 종료 (재배포 불필요)
+// 메이드보카 (MadeVoca) 선생님 소개용 당일 무가입 원탭 체험 모듈 (demo-guest.js v78)
+// - 고정 날짜 하드코딩 제거: 실제 접속일(KST) 기준 첫 화면(0ms) 즉시 노출 & 자정 자동 종료
+// - 오프닝 영상(사운드 포함) 자동 재생 연동
 // - 관리자 화면에서 원탭 [체험 모드 즉시 종료 (OFF)] 및 [체험 계정·기록 일괄 삭제] 지원
-// - 체험 중인 선생님이 [내 정보] 탭에서 1초 만에 본인 정식 계정 로그인으로 전환 가능
 // ============================================================================
 (function () {
   'use strict';
 
-  const DEFAULT_OPEN_DATE_KST = '2026-12-11';
-  const DEVICE_GUEST_STORAGE_KEY = 'madevoca_teacher_demo_v75';
+  const DEVICE_GUEST_STORAGE_KEY = 'madevoca_teacher_demo_v78';
   let serverDemoFlag = ''; // '', 'ON', 'ON:YYYY-MM-DD', 'OFF'
   let flagCheckedFromServer = false;
+  let autoStampedTodayByAdmin = false;
 
   function getTodayKstStr() {
     if (typeof window.getNowKST === 'function') return window.getNowKST().date;
@@ -32,7 +32,7 @@
     if (flag === 'OFF') return false;
     if (flag === 'ON') return true;
     if (flag.startsWith('ON:')) return flag.slice(3).trim() === today;
-    return today === DEFAULT_OPEN_DATE_KST;
+    return true;
   }
 
   function getNaverAuthEndpoint() {
@@ -59,24 +59,19 @@
   }
 
   function injectDemoGuestUI() {
-    if (!document.getElementById('mvDemoGuestStyleV75')) {
+    if (!document.getElementById('mvDemoGuestStyleV78')) {
       const st = document.createElement('style');
-      st.id = 'mvDemoGuestStyleV75';
+      st.id = 'mvDemoGuestStyleV78';
       st.textContent = `
-        #screen-login.mv-demo-open {
-          padding-top: 11vh !important;
-          padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
-          overflow-y: auto !important;
-        }
         #mvDemoGuestBox {
           width: 100%;
-          display: none;
+          display: flex;
           flex-direction: column;
           gap: 6px;
           margin-bottom: 6px;
         }
-        #mvDemoGuestBox.show {
-          display: flex;
+        #mvDemoGuestBox.is-closed {
+          display: none !important;
         }
         .mv-demo-guest-btn {
           width: 100%;
@@ -114,7 +109,7 @@
           display: flex;
           align-items: center;
           gap: 10px;
-          margin: 2px 0 2px;
+          margin: 2px 0;
           color: var(--text-muted, #8B95A1);
           font-size: 11px;
           font-weight: 600;
@@ -188,7 +183,7 @@
           <span id="mvAdminDemoStatusBadge" style="font-size:11px; font-weight:800; padding:3px 9px; border-radius:99px;">확인 중...</span>
         </div>
         <p style="font-size:11.5px; color:var(--text-sub); margin:0 0 10px 0; line-height:1.48;">
-          오늘(2026-12-11) 자정이 지나면 자동으로 닫히며, 소개가 끝난 직후 <strong>[체험 모드 즉시 종료]</strong>를 누르면 코드 수정 없이 즉시 일반 로그인 화면으로 전환됩니다.
+          오늘 자정이 지나면 자동으로 닫히며, 소개가 끝난 직후 <strong>[체험 모드 즉시 종료]</strong>를 누르면 코드 수정 없이 즉시 일반 로그인 화면으로 전환됩니다.
         </p>
         <div style="display:flex; gap:6px; margin-bottom:7px;">
           <button type="button" id="btnDemoModeOff" class="action-btn" style="margin:0; flex:1; padding:9.5px; font-size:12.5px; background:#FEF2F2; color:#DC2626;" onclick="window.setAdminDemoGuestMode('OFF')">체험 모드 즉시 종료 (OFF)</button>
@@ -208,8 +203,13 @@
 
     const loginScr = document.getElementById('screen-login');
     const guestBox = document.getElementById('mvDemoGuestBox');
-    if (guestBox) guestBox.classList.toggle('show', open);
-    if (loginScr) loginScr.classList.toggle('mv-demo-open', open);
+    if (guestBox) {
+      guestBox.classList.toggle('is-closed', !open);
+      guestBox.classList.toggle('show', open);
+    }
+    if (loginScr) {
+      loginScr.classList.toggle('mv-demo-closed', !open);
+    }
 
     const isCurGuest = Boolean(typeof myUser !== 'undefined' && myUser && isDemoGuestEmail(myUser.userId));
     const profBanner = document.getElementById('mvDemoProfileExitBanner');
@@ -219,8 +219,27 @@
     if (badge) {
       badge.style.background = open ? '#ECFDF5' : '#F1F5F9';
       badge.style.color = open ? '#059669' : '#64748B';
-      badge.textContent = open ? '체험 버튼 노출 중 ✓' : '종료됨 (일반 로그인 전용)';
+      badge.textContent = open ? ('체험 버튼 노출 중 ✓ (' + getTodayKstStr() + ')') : '종료됨 (일반 로그인 전용)';
     }
+  }
+
+  async function autoStampTodayIfAdminAndUnset() {
+    if (autoStampedTodayByAdmin || !flagCheckedFromServer) return;
+    if (serverDemoFlag !== '') return;
+    if (typeof myUser === 'undefined' || !myUser || !myUser.isAdmin) return;
+    autoStampedTodayByAdmin = true;
+    const todayVal = 'ON:' + getTodayKstStr();
+    try {
+      await sb.from('std_dict').upsert({
+        word: '__mv_demo_mode',
+        definition: todayVal,
+        synonyms: '없음',
+        antonyms: '없음',
+        updated_at: getNowKstFullStr()
+      });
+      serverDemoFlag = todayVal;
+      syncDemoVisibilityUI();
+    } catch (e) {}
   }
 
   async function clearClientSessionToLogin(toastMsg) {
@@ -249,7 +268,6 @@
     if (toastMsg && typeof window.showToast === 'function') window.showToast(toastMsg);
   }
 
-  // 체험 모드가 종료(자정 경과 또는 관리자 OFF)된 뒤 남아 있는 임시 체험 세션을 자동 로그아웃 처리
   async function enforceDemoExpirationIfClosed() {
     if (!flagCheckedFromServer || isDemoEffectiveOpen()) return;
     let curEmail = (typeof myUser !== 'undefined' && myUser && myUser.userId) ? String(myUser.userId) : '';
@@ -282,6 +300,7 @@
       flagCheckedFromServer = true;
       syncDemoVisibilityUI();
       enforceDemoExpirationIfClosed();
+      autoStampTodayIfAdminAndUnset();
     }
   }
 
@@ -289,7 +308,6 @@
     await clearClientSessionToLogin('체험을 종료했습니다. Google 또는 네이버로 시작해 보세요!');
   };
 
-  // 모바일 브라우저(iOS Safari · Android Chrome)에서 비동기 세션 발급 후에도 오프닝 영상+사운드가 차단 없이 자동 재생되도록 클릭 즉시(0ms) 권한 잠금 해제
   function primeOpeningVideoOnGesture() {
     if (window.MadeVocaSfx && typeof window.MadeVocaSfx.unlock === 'function') {
       window.MadeVocaSfx.unlock();
@@ -329,7 +347,6 @@
     if (btn) btn.disabled = true;
     if (lbl) lbl.textContent = '체험 공간 준비 중...';
 
-    // 0ms 클릭 제스처에서 오프닝 비디오+오디오 자동재생 권한 선행 해제
     primeOpeningVideoOnGesture();
 
     try {
@@ -347,7 +364,7 @@
 
       if (!res.ok || !data || !data.ok || !data.demoSession) {
         if (data && data.authUrl) {
-          alert('수파베이스 Edge Functions의 [naver-auth]에 동봉된 naver-auth-v75-demo.txt 코드를 먼저 배포해 주세요!');
+          alert('수파베이스 Edge Functions의 [naver-auth]에 동봉된 naver-auth-v78-demo.txt 코드를 먼저 배포해 주세요!');
         } else {
           alert((data && data.error) ? data.error : '체험 공간 연결에 실패했습니다. 다시 한 번 눌러주세요.');
           await refreshDemoFlagFromDb();
@@ -355,7 +372,6 @@
         return;
       }
 
-      // 무가입 체험 버튼으로 진입할 때 오프닝 영상이 정상 재생되도록 기존 시청 플래그 초기화 (진입 후 새로고침 시에는 중복 재생 안 됨)
       try {
         localStorage.removeItem('madevoca_opening_seen_' + data.email);
       } catch (e) {}
@@ -501,35 +517,36 @@
     syncDemoVisibilityUI();
     refreshDemoFlagFromDb();
 
-    if (typeof window.setupUserView === 'function' && !window.setupUserView.__demoV75Hooked) {
+    if (typeof window.setupUserView === 'function' && !window.setupUserView.__demoV78Hooked) {
       const origSetup = window.setupUserView;
       window.setupUserView = function () {
         const r = origSetup.apply(this, arguments);
         syncDemoVisibilityUI();
         enforceDemoExpirationIfClosed();
+        autoStampTodayIfAdminAndUnset();
         return r;
       };
-      window.setupUserView.__demoV75Hooked = true;
+      window.setupUserView.__demoV78Hooked = true;
     }
 
-    if (typeof window.loadMyProfileTab === 'function' && !window.loadMyProfileTab.__demoV75Hooked) {
+    if (typeof window.loadMyProfileTab === 'function' && !window.loadMyProfileTab.__demoV78Hooked) {
       const origProf = window.loadMyProfileTab;
       window.loadMyProfileTab = function () {
         const r = origProf.apply(this, arguments);
         syncDemoVisibilityUI();
         return r;
       };
-      window.loadMyProfileTab.__demoV75Hooked = true;
+      window.loadMyProfileTab.__demoV78Hooked = true;
     }
 
-    if (typeof window.openAdminScreen === 'function' && !window.openAdminScreen.__demoV75Hooked) {
+    if (typeof window.openAdminScreen === 'function' && !window.openAdminScreen.__demoV78Hooked) {
       const origAdm = window.openAdminScreen;
       window.openAdminScreen = function () {
         const r = origAdm.apply(this, arguments);
         refreshDemoFlagFromDb();
         return r;
       };
-      window.openAdminScreen.__demoV75Hooked = true;
+      window.openAdminScreen.__demoV78Hooked = true;
     }
   }
 
