@@ -1,5 +1,5 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 선생님 소개용 당일 무가입 원탭 체험 모듈 (demo-guest.js v75)
+// 메이드보카 (MadeVoca) 선생님 소개용 당일 무가입 원탭 체험 모듈 (demo-guest.js v77)
 // - 오늘(2026-12-11 KST) 자동 노출 & 자정 이후 자동 종료 (재배포 불필요)
 // - 관리자 화면에서 원탭 [체험 모드 즉시 종료 (OFF)] 및 [체험 계정·기록 일괄 삭제] 지원
 // - 체험 중인 선생님이 [내 정보] 탭에서 1초 만에 본인 정식 계정 로그인으로 전환 가능
@@ -478,8 +478,7 @@
 
   window.purgeAllDemoGuestAccounts = function () {
     if (typeof myUser === 'undefined' || !myUser || !myUser.isAdmin) return;
-    const descMsg = '선생님들이 체험하며 생성한 모든 임시 계정(@demo.madevoca.com)과 단어·리그·의상실 기록을 일괄 삭제할까요?
-(실제 가입한 교사·학생 데이터는 절대 삭제되지 않습니다.)';
+    const descMsg = '선생님들이 체험하며 생성한 모든 임시 계정(@demo.madevoca.com)과 단어·리그·의상실 기록을 일괄 삭제할까요?\n(실제 가입한 교사·학생 데이터는 절대 삭제되지 않습니다.)';
     if (typeof window.openMvActionSheet === 'function') {
       window.openMvActionSheet({
         title: '임시 체험 계정 일괄 삭제',
