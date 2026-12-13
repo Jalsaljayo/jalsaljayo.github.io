@@ -49,6 +49,15 @@
             var raw = localStorage.getItem(k);
             if (raw && raw.indexOf('access_token') !== -1) {
               document.documentElement.classList.add('mv-auth-booting');
+              try {
+                var pTok = JSON.parse(raw);
+                var bootEm = (pTok && pTok.user && pTok.user.email) || (pTok && pTok.currentSession && pTok.currentSession.user && pTok.currentSession.user.email) || '';
+                bootEm = String(bootEm || '').trim().toLowerCase();
+                var kstTodayStr = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+                if (bootEm && localStorage.getItem('madevoca_daily_welcome_v84_' + bootEm + '_' + kstTodayStr) !== '1') {
+                  document.documentElement.classList.add('mv-daily-welcome-booting');
+                }
+              } catch (eWelcome) {}
               break;
             }
           }
@@ -87,12 +96,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v83') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v84') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261213_set81', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261213_set82', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -846,8 +855,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261213_set81">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261213_set81">
+  <link rel="stylesheet" href="./theme.css?v=20261213_set82">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261213_set82">
 </head>
 <body>
 
@@ -1204,6 +1213,27 @@
 
         <div style="font-size:14px; font-weight:800; margin-bottom:8px;">성취 뱃지 도감</div>
         <div class="badge-grid" id="badgeCollection"></div>
+
+        <!-- [v84 Step 1] 대표 성취 배지 바로 아래 '오늘의 표현업' 전용 칸 -->
+        <div id="mvTodayExprUpSection" class="mv-exprup-section">
+          <div class="mv-badge-header">
+            <span style="font-size:15px; font-weight:800; color:var(--text-main);">오늘의 표현업</span>
+            <span id="mvExprUpMetaBadge" style="font-size:12px; font-weight:700; color:var(--primary);">일일 표현 챌린지</span>
+          </div>
+          <div class="mv-exprup-card" id="mvTodayExprUpCard">
+            <div class="mv-exprup-info">
+              <div class="mv-exprup-chip-row">
+                <span class="mv-exprup-chip">표현력 UP</span>
+                <span class="mv-exprup-chip subtle">오픈 예정</span>
+              </div>
+              <div class="mv-exprup-title">어휘와 문장 표현력 한 단계 높이기</div>
+              <div class="mv-exprup-desc" id="mvExprUpSubDesc">상황에 꼭 맞는 어휘·관용 표현을 고르는 오늘의 표현업이 이곳에 열립니다.</div>
+            </div>
+            <button type="button" id="btnOpenTodayExprUp" class="mv-exprup-cta-btn" onclick="if(window.openTodayExpressionUp) window.openTodayExpressionUp()">
+              <span>오늘 표현업 풀기</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- 탭 4: 실시간 명예의 전당 -->
@@ -1834,8 +1864,8 @@
 
   <div id="toast">알림</div>
 
-  <script src="./sfx-engine.js?v=20261213_set81"></script>
-  <script src="./quiz-pool-100.js?v=20261213_set81"></script>
+  <script src="./sfx-engine.js?v=20261213_set82"></script>
+  <script src="./quiz-pool-100.js?v=20261213_set82"></script>
   <script>
     // =========================================================================
     // 1. 보안 설정 및 전역 상태 (프론트엔드 API 키 완전 제거 · 서버 프록시 연동)
@@ -2018,6 +2048,9 @@
           }).catch(function() {});
         }
         appPlugin.addListener('backButton', function() {
+          if (window.MadeVocaDailyWelcome && typeof window.MadeVocaDailyWelcome.handleBackNavigation === 'function' && window.MadeVocaDailyWelcome.handleBackNavigation()) {
+            return;
+          }
           if (window.MadeVocaGacha && typeof window.MadeVocaGacha.isOpen === 'function' && window.MadeVocaGacha.isOpen()) {
             window.MadeVocaGacha.closeStage();
             return;
@@ -9686,16 +9719,17 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261213_set81"></script>
-  <script src="./avatar-25d-studio.js?v=20261213_set81"></script>
-  <script src="./avatar-gacha.js?v=20261213_set81"></script>
-  <script src="./league.js?v=20261213_set81"></script>
-  <script src="./ui-minimal.js?v=20261213_set81"></script>
-  <script src="./avatar-ui.js?v=20261213_set81"></script>
-  <script src="./achievements.js?v=20261213_set81"></script>
-  <script src="./friends.js?v=20261213_set81"></script>
-  <script src="./tutorial.js?v=20261213_set81"></script>
-  <script src="./summon-tutorial.js?v=20261213_set81"></script>
+  <script src="./avatar-parts.js?v=20261213_set82"></script>
+  <script src="./avatar-25d-studio.js?v=20261213_set82"></script>
+  <script src="./avatar-gacha.js?v=20261213_set82"></script>
+  <script src="./league.js?v=20261213_set82"></script>
+  <script src="./ui-minimal.js?v=20261213_set82"></script>
+  <script src="./avatar-ui.js?v=20261213_set82"></script>
+  <script src="./achievements.js?v=20261213_set82"></script>
+  <script src="./friends.js?v=20261213_set82"></script>
+  <script src="./tutorial.js?v=20261213_set82"></script>
+  <script src="./summon-tutorial.js?v=20261213_set82"></script>
+  <script src="./daily-welcome.js?v=20261213_set82"></script>
 
   <script>
     // =========================================================================
@@ -9892,7 +9926,7 @@
           const origShow = window.showScreen;
           window.showScreen = function (id) {
             if (id === 'screen-login') {
-              document.documentElement.classList.remove('mv-auth-booting');
+              document.documentElement.classList.remove('mv-auth-booting', 'mv-daily-welcome-booting');
             }
             return origShow.apply(this, arguments);
           };
@@ -9959,6 +9993,9 @@
 
         window.addEventListener('popstate', function (ev) {
           if (!myUser) return;
+          if (window.MadeVocaDailyWelcome && typeof window.MadeVocaDailyWelcome.handleBackNavigation === 'function' && window.MadeVocaDailyWelcome.handleBackNavigation()) {
+            return;
+          }
           if (window.MadeVocaGacha && typeof window.MadeVocaGacha.isOpen === 'function' && window.MadeVocaGacha.isOpen()) {
             window.MadeVocaGacha.closeStage();
             return;
@@ -11090,6 +11127,6 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261213_set81"></script>
+  <script src="./xp-sync-v38.js?v=20261213_set82"></script>
 </body>
 </html>
