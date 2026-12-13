@@ -19,7 +19,7 @@
 
   const SLOT_LABEL = { hat: '모자', outfit: '의상', hand: '소품', bg: '배경' };
   const REMOTE_MEDIA_BASE = 'https://madevoca.com/';
-  const GACHA_VIDEO_VER = '?v=20261211_set80';
+  const GACHA_VIDEO_VER = '?v=20261213_set81';
 
   // 실제 존재하는 유효 MP4 후보만 중복 없이 반환 (BGM 포함 v70 캐시 즉시 갱신)
   function getVideoCandidates(bestRarity, isTen) {
@@ -78,99 +78,56 @@
   }
 
   // ==========================================================================
-  // [v82] 4배 강화된 물리 진동(56~270ms) + OS 하드웨어 단일 통합 파형(Compiled Waveform) 엔진
-  // - 쪼개기 호출로 인한 브라우저 씹힘을 원천 제거하기 위해 영상 시작/재개 즉시
-  //   5초 전체 리듬 + 마지막 하이라이트 대폭발 파형을 단일 배열로 컴파일해 OS 타이머에 일괄 전달!
-  // - 각 원소: [초(video.currentTime), 진동길이(ms), 화면임팩트강도(0|1|2)]
+  // [v83] 6종 MP4 44.1kHz 실제 오디오 파형(킥·스네어·드롭) 실측 비트맵 & 실시간 동기화 엔진
+  // - 무음 인트로(0~0.88s) 및 드롭 직전 숨고르기 정적 구간(3.23~3.65s) 진동 완전 제거
+  // - 리듬 정박(36~52ms '탁!') · 중간 강박(60~88ms '쿵!') · 하이라이트 드롭(126~172ms '콰앙!') 강약 분리
+  // - 통배열 일괄 예약 대신 video.currentTime 실시간 추적 + 모터 시동 관성(22ms) 선행 보정으로 끝까지 무밀림 동기화
   // ==========================================================================
+  const MOTOR_SPINUP_LEAD_SEC = 0.022;
+
   const GACHA_BGM_HAPTIC_SCORES = {
     'normal-1': [
-      [0.05, 60, 0], [0.31, 56, 0], [0.54, 72, 0], [0.78, 58, 0],
-      [1.03, 110, 1], [1.30, 58, 0], [1.54, 64, 0], [1.78, 58, 0],
-      [2.02, 62, 0], [2.26, 58, 0], [2.50, 68, 0], [2.73, 64, 0],
-      [2.94, 74, 0], [3.11, 80, 0], [3.26, 86, 0],
-      [3.42, 160, 2], [3.66, 70, 0], [3.82, 74, 0], [3.99, 80, 0], [4.17, 90, 0], [4.36, 195, 2]
+      [0.945, 36, 0], [1.205, 40, 0], [1.419, 68, 1],
+      [1.768, 44, 0], [1.961, 38, 0], [2.247, 42, 0], [2.387, 62, 0],
+      [2.676, 44, 0], [2.896, 40, 0], [3.046, 38, 0], [3.220, 48, 0],
+      // 3.27~3.65s 드롭 직전 정적 여백 유지 후 3.655s 실제 메인 드롭 폭발!
+      [3.655, 136, 2], [3.868, 46, 0], [3.995, 44, 0], [4.460, 92, 1]
     ],
     'normal-10': [
-      [0.05, 62, 0], [0.31, 58, 0], [0.54, 74, 0], [0.78, 60, 0],
-      [1.03, 118, 1], [1.23, 58, 0], [1.37, 58, 0], [1.51, 62, 0], [1.65, 66, 0], [1.80, 76, 0],
-      [2.03, 64, 0], [2.26, 62, 0], [2.49, 70, 0], [2.72, 66, 0],
-      [2.93, 76, 0], [3.10, 82, 0], [3.26, 88, 0],
-      [3.42, 175, 2], [3.67, 70, 0], [3.83, 76, 0], [3.99, 82, 0], [4.16, 92, 0], [4.35, 215, 2]
+      [1.130, 38, 0], [1.449, 58, 0], [1.833, 78, 1],
+      [2.080, 46, 0], [2.212, 44, 0], [2.427, 48, 0], [2.761, 40, 0], [3.220, 46, 0],
+      // 3.27~3.74s 드롭 직전 정적 여백 유지 후 3.741s 10상자 메인 폭발!
+      [3.741, 152, 2], [3.975, 50, 0], [4.550, 98, 1]
     ],
     'elite-1': [
-      [0.05, 68, 0], [0.30, 60, 0], [0.53, 84, 0], [0.77, 66, 0],
-      [1.03, 132, 1], [1.29, 66, 0], [1.53, 72, 0], [1.77, 68, 0],
-      [2.00, 74, 0], [2.23, 66, 0], [2.46, 78, 0], [2.69, 70, 0],
-      [2.90, 82, 0], [3.07, 86, 0], [3.24, 94, 0],
-      [3.42, 190, 2], [3.68, 76, 0], [3.84, 82, 0], [4.01, 88, 0], [4.18, 96, 0], [4.37, 230, 2]
+      [0.945, 36, 0], [1.175, 42, 0], [1.320, 70, 1], [1.539, 66, 0],
+      [1.766, 42, 0], [1.956, 44, 0], [2.242, 42, 0], [2.402, 60, 0],
+      [2.806, 56, 0], [3.011, 40, 0], [3.290, 64, 0],
+      [3.482, 54, 0], [3.652, 52, 0], [3.839, 74, 1], [3.998, 44, 0],
+      [4.420, 162, 2], [4.729, 44, 0], [4.861, 80, 1]
     ],
     'elite-10': [
-      [0.05, 70, 0], [0.30, 62, 0], [0.53, 86, 0], [0.77, 68, 0],
-      [1.03, 138, 1], [1.24, 60, 0], [1.38, 62, 0], [1.52, 66, 0], [1.66, 72, 0], [1.81, 80, 0],
-      [2.03, 74, 0], [2.26, 68, 0], [2.49, 80, 0], [2.72, 74, 0],
-      [2.92, 84, 0], [3.09, 88, 0], [3.25, 96, 0],
-      [3.42, 200, 2], [3.69, 76, 0], [3.85, 82, 0], [4.01, 90, 0], [4.18, 98, 0], [4.37, 240, 2]
+      [0.945, 36, 0], [1.220, 64, 1], [1.385, 50, 0], [1.624, 46, 0], [1.768, 54, 0],
+      [2.080, 88, 1], [2.387, 50, 0], [2.790, 48, 0], [3.220, 52, 0], [3.450, 42, 0],
+      [3.694, 92, 2], [3.864, 134, 2], [4.078, 48, 0], [4.465, 152, 1]
     ],
     'legend-1': [
-      [0.05, 78, 0], [0.29, 68, 0], [0.52, 96, 0], [0.76, 74, 0],
-      [1.03, 150, 1], [1.30, 74, 0], [1.53, 82, 0], [1.76, 76, 0],
-      [1.99, 82, 0], [2.22, 74, 0], [2.45, 88, 0], [2.68, 80, 0],
-      [2.89, 88, 0], [3.06, 92, 0], [3.23, 98, 0],
-      [3.40, 220, 2], [3.69, 82, 0], [3.85, 88, 0], [4.02, 95, 0], [4.19, 102, 0], [4.37, 260, 2]
+      [0.885, 42, 0], [1.025, 56, 1], [1.352, 70, 0], [1.535, 50, 0], [1.754, 66, 0],
+      [1.956, 44, 0], [2.160, 40, 0], [2.388, 74, 0], [2.610, 44, 0], [2.800, 58, 0],
+      [3.028, 40, 0], [3.220, 50, 0],
+      [3.455, 104, 2], [3.638, 72, 0], [3.952, 126, 2],
+      [4.158, 44, 0], [4.310, 74, 0], [4.512, 172, 2]
     ],
     'legend-10': [
-      [0.05, 80, 0], [0.29, 70, 0], [0.52, 98, 0], [0.76, 76, 0],
-      [1.03, 155, 1], [1.26, 66, 0], [1.40, 68, 0], [1.54, 72, 0], [1.68, 78, 0], [1.83, 86, 0],
-      [2.05, 82, 0], [2.27, 76, 0], [2.49, 88, 0], [2.71, 82, 0],
-      [2.90, 88, 0], [3.07, 92, 0], [3.23, 98, 0],
-      [3.40, 230, 2], [3.70, 84, 0], [3.86, 90, 0], [4.03, 96, 0], [4.20, 104, 0], [4.38, 270, 2]
+      [0.945, 38, 0], [1.143, 74, 1], [1.295, 54, 0], [1.488, 52, 0], [1.767, 68, 0],
+      [2.062, 114, 1], [2.391, 52, 0], [2.615, 38, 0], [2.845, 48, 0], [3.220, 50, 0],
+      [3.500, 82, 2], [3.660, 68, 0], [3.875, 138, 2],
+      [4.095, 46, 0], [4.470, 76, 0], [4.630, 162, 2]
     ]
   };
 
   let gachaHapticRafId = null;
   let gachaHapticPunchTimer = null;
-  let gachaWaveformDelayTimer = null;
-  let gachaWaveformArmedAtSec = -1;
-
-  function compilePositiveGachaWaveform(score, currentSec) {
-    const nowMs = Math.max(0, Math.round((Number(currentSec) || 0) * 1000));
-    const remaining = [];
-    for (let i = 0; i < score.length; i++) {
-      const startMs = Math.round(score[i][0] * 1000);
-      const durMs = Math.round(score[i][1]);
-      if (startMs + durMs <= nowMs + 15) continue;
-      remaining.push([startMs, durMs]);
-    }
-    if (remaining.length === 0) return { delayMs: 0, pattern: [] };
-
-    const firstStart = remaining[0][0];
-    const firstDur = remaining[0][1];
-    let delayMs = 0;
-    let cursorMs = 0;
-    const pattern = [];
-
-    // 첫 원소(pattern[0])가 항상 양수(>= 45ms)가 되도록 구성하여 구형 WebView의 leading-0 취소 오작동 원천 방지
-    if (firstStart <= nowMs + 55) {
-      delayMs = 0;
-      const effFirst = firstStart >= nowMs ? firstDur : Math.max(45, (firstStart + firstDur) - nowMs);
-      pattern.push(effFirst);
-      cursorMs = Math.max(nowMs, firstStart) + effFirst;
-    } else {
-      delayMs = firstStart - nowMs;
-      pattern.push(firstDur);
-      cursorMs = firstStart + firstDur;
-    }
-
-    for (let i = 1; i < remaining.length; i++) {
-      const stMs = remaining[i][0];
-      const dMs = remaining[i][1];
-      const gapMs = Math.max(64, stMs - cursorMs);
-      pattern.push(gapMs, dMs);
-      cursorMs = Math.max(stMs, cursorMs + gapMs) + dMs;
-    }
-    return { delayMs, pattern };
-  }
 
   function triggerVideoBeatPunch(videoEl, punchLevel) {
     if (!videoEl || !punchLevel) return;
@@ -180,20 +137,14 @@
     }
     videoEl.classList.remove('mv-vid-punch-sm', 'mv-vid-punch-lg');
     void videoEl.offsetWidth;
-    const cls = punchLevel >= 2 ? 'mv-vid-punch-lg' : 'mv-vid-punch-sm';
-    videoEl.classList.add(cls);
+    videoEl.classList.add(punchLevel >= 2 ? 'mv-vid-punch-lg' : 'mv-vid-punch-sm');
     gachaHapticPunchTimer = setTimeout(function () {
       videoEl.classList.remove('mv-vid-punch-sm', 'mv-vid-punch-lg');
       gachaHapticPunchTimer = null;
-    }, 175);
+    }, 170);
   }
 
   function stopGachaHapticTimeline(cancelMotorNow) {
-    gachaWaveformArmedAtSec = -1;
-    if (gachaWaveformDelayTimer) {
-      clearTimeout(gachaWaveformDelayTimer);
-      gachaWaveformDelayTimer = null;
-    }
     if (gachaHapticRafId) {
       cancelAnimationFrame(gachaHapticRafId);
       gachaHapticRafId = null;
@@ -215,82 +166,48 @@
     }
   }
 
-  function armCompiledWaveformFromVideo(videoEl, videoKey, expectedToken) {
-    if (!videoEl || !gachaSession || gachaSession.phase !== 'VIDEO' || expectedToken !== currentPlayToken) return;
-    if (document.hidden || videoEl.paused || videoEl.ended) return;
-
-    const ct = Math.max(0, Number(videoEl.currentTime) || 0);
-    if (gachaWaveformArmedAtSec >= 0 && Math.abs(ct - gachaWaveformArmedAtSec) < 0.22) return;
-    gachaWaveformArmedAtSec = ct;
-
-    if (gachaWaveformDelayTimer) {
-      clearTimeout(gachaWaveformDelayTimer);
-      gachaWaveformDelayTimer = null;
-    }
-
-    const score = GACHA_BGM_HAPTIC_SCORES[videoKey] || GACHA_BGM_HAPTIC_SCORES['normal-1'];
-    const compiled = compilePositiveGachaWaveform(score, ct);
-    if (!compiled.pattern || compiled.pattern.length === 0) return;
-
-    if (compiled.delayMs <= 0) {
-      haptic(compiled.pattern);
-    } else {
-      gachaWaveformDelayTimer = setTimeout(function () {
-        gachaWaveformDelayTimer = null;
-        if (!gachaSession || gachaSession.phase !== 'VIDEO' || expectedToken !== currentPlayToken) return;
-        if (!videoEl.paused && !videoEl.ended && !document.hidden) {
-          haptic(compiled.pattern);
-        }
-      }, compiled.delayMs);
-    }
-  }
-
   function startGachaHapticTimeline(videoEl, videoKey, expectedToken) {
     stopGachaHapticTimeline(false);
     if (!videoEl) return;
     const score = GACHA_BGM_HAPTIC_SCORES[videoKey] || GACHA_BGM_HAPTIC_SCORES['normal-1'];
-    let nextPunchIdx = 0;
+    let nextIdx = 0;
     let lastTime = -1;
 
-    if (!videoEl.paused && videoEl.readyState >= 2) {
-      armCompiledWaveformFromVideo(videoEl, videoKey, expectedToken);
-    }
-
-    function stepVisualLoop() {
+    function stepBeatLoop() {
       if (!gachaSession || gachaSession.phase !== 'VIDEO' || expectedToken !== currentPlayToken) {
         gachaHapticRafId = null;
         return;
       }
       if (!document.hidden && !videoEl.paused && !videoEl.ended && videoEl.readyState >= 2) {
         const ct = Number(videoEl.currentTime) || 0;
-        if (gachaWaveformArmedAtSec < 0) {
-          armCompiledWaveformFromVideo(videoEl, videoKey, expectedToken);
-        } else if (lastTime > 0.25 && ct + 0.12 < lastTime) {
-          nextPunchIdx = 0;
-          gachaWaveformArmedAtSec = -1;
-          armCompiledWaveformFromVideo(videoEl, videoKey, expectedToken);
+        if (lastTime > 0.25 && ct + 0.12 < lastTime) {
+          nextIdx = 0;
         }
         lastTime = ct;
 
-        let punchLevel = 0;
-        while (nextPunchIdx < score.length && ct >= score[nextPunchIdx][0]) {
-          if (score[nextPunchIdx][2] > 0 && (ct - score[nextPunchIdx][0]) <= 0.16) {
-            punchLevel = Math.max(punchLevel, score[nextPunchIdx][2]);
+        const senseTime = ct + MOTOR_SPINUP_LEAD_SEC;
+        let firedCue = null;
+        while (nextIdx < score.length && senseTime >= score[nextIdx][0]) {
+          if (senseTime - score[nextIdx][0] <= 0.14) {
+            firedCue = score[nextIdx];
           }
-          nextPunchIdx++;
+          nextIdx++;
         }
-        if (punchLevel > 0) {
-          triggerVideoBeatPunch(videoEl, punchLevel);
+        if (firedCue) {
+          haptic(firedCue[1]);
+          if (firedCue[2] > 0) {
+            triggerVideoBeatPunch(videoEl, firedCue[2]);
+          }
         }
       }
-      if (nextPunchIdx < score.length) {
-        gachaHapticRafId = requestAnimationFrame(stepVisualLoop);
+      if (nextIdx < score.length) {
+        gachaHapticRafId = requestAnimationFrame(stepBeatLoop);
       } else {
         gachaHapticRafId = null;
       }
     }
 
-    gachaHapticRafId = requestAnimationFrame(stepVisualLoop);
+    gachaHapticRafId = requestAnimationFrame(stepBeatLoop);
   }
 
   function playToneSeq(freqs, dur, waveType, stepGap) {
@@ -701,8 +618,8 @@
     bottomBar.innerHTML = '';
     topPill.innerText = isGuarantee ? '코스튬 확정 소환 중...' : (isTen ? '10회 코스튬 소환 중...' : '1회 코스튬 소환 중...');
     ov.classList.add('open');
-    // [v82 핵심] 사용자 터치 동기 이벤트(0ms) 안에서 즉시 소환진 충전 진동을 발송해 브라우저 진동 권한 잠금 해제 & 즉각 손맛 전달!
-    haptic(isTen ? [80, 95, 65] : [70, 95, 55]);
+    // [v83] 버튼 터치 즉시 짧은 단일 탭 진동(24ms)만 발송해 무음 인트로(0~0.88s) 동안 불필요한 진동 간섭 제거
+    haptic(24);
 
     const myToken = ++currentPlayToken;
     primedVideoKey = isTen ? 'normal-10' : 'normal-1';
@@ -922,19 +839,14 @@
       videoEl.onplaying = function () {
         if (token !== currentPlayToken) return;
         armPlayingSafetyTimer();
-        armCompiledWaveformFromVideo(videoEl, targetVideoKey, token);
       };
       videoEl.onwaiting = function () {
         if (token !== currentPlayToken) return;
-        gachaWaveformArmedAtSec = -1;
         if (typeof window.cancelActiveHapticSequence === 'function') window.cancelActiveHapticSequence();
       };
-      videoEl.onseeked = function () {
+      videoEl.onpause = function () {
         if (token !== currentPlayToken) return;
-        if (!videoEl.paused) {
-          gachaWaveformArmedAtSec = -1;
-          armCompiledWaveformFromVideo(videoEl, targetVideoKey, token);
-        }
+        if (typeof window.cancelActiveHapticSequence === 'function') window.cancelActiveHapticSequence();
       };
       videoEl.ontimeupdate = function () {
         if (token !== currentPlayToken) return;
@@ -1178,16 +1090,16 @@
     if (bestRank >= 5) {
       if (hasSfx) window.MadeVocaSfx.play('GACHA_LEGEND');
       else playToneSeq([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.36, 'triangle', 0.055);
-      haptic([85, 65, 105, 65, 185]);
+      haptic([56, 52, 72, 56, 132]);
       if (typeof window.fireConfetti === 'function') window.fireConfetti(true);
     } else if (bestRank >= 4) {
       if (hasSfx) window.MadeVocaSfx.play('GACHA_LEGEND');
       else playToneSeq([523.25, 659.25, 880.0, 1174.66], 0.30, 'triangle', 0.055);
-      haptic([75, 65, 145]);
+      haptic([52, 56, 105]);
     } else {
       if (hasSfx) window.MadeVocaSfx.play('GACHA_CARD');
       else playToneSeq(isSingle ? [523.25, 659.25] : [440, 523.25, 659.25, 783.99], 0.22, 'triangle', 0.05);
-      haptic(isSingle ? 65 : [60, 68, 95]);
+      haptic(isSingle ? 46 : [42, 58, 68]);
     }
 
     scheduleTimer(revealSpecialExtrasIfNeeded, isSingle ? 400 : 520);
@@ -1401,7 +1313,6 @@
     document.__mvGachaVisHooked = true;
     document.addEventListener('visibilitychange', function () {
       if (document.hidden && gachaSession && gachaSession.phase === 'VIDEO') {
-        gachaWaveformArmedAtSec = -1;
         if (typeof window.cancelActiveHapticSequence === 'function') window.cancelActiveHapticSequence();
       }
     });
