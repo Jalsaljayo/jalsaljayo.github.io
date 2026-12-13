@@ -1,14 +1,13 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 일일 첫 로그인 랜덤 캐릭터 웰컴 & 학습 시작 모듈 (daily-welcome.js v87 · 최종 완전체: 인사말 36개 · 요일별 210개 · 시간대 코멘트 144개 · 시간대별 응원문구 360개 = 총 750개 고유 대사 탑재)
-// - 하루 첫 로그인/접속 시 바탕색(#FAF9F6) 빈 화면에 [똑끼 · 안개 · 조랭이] 중 1명 랜덤 등장
-// - 터치할 때마다 1문장씩 순차 진행:
-//   [1] 인사말 -> [2] 요일 말 -> [3] 시간대 말 -> [4] 응원문구 -> [5] "오늘은 뭐부터 시작할까?"
-// - 5번째 문구 도달 시 하단 3버튼([단어 작성하기] · [고전시가 해석하기] · [오늘 표현업 풀기]) 노출 및 즉시 이동
+// 메이드보카 (MadeVoca) 일일 첫 로그인 랜덤 캐릭터 웰컴 & 모션 애니메이션 모듈 (daily-welcome.js v88)
+// - 750개 고유 대사 완전체 + 감정·요일·시간대별 6종 투명 애니메이션(Animated WebP) 자동 매칭
+// - 영상 원본 세로 비율(316:463) 100% 보존 상단 말풍선 디자인 (가로 늘어남 제로)
+// - 5단계("오늘은 뭐부터 시작할까?") 진입 시 캐릭터가 먼저 부드럽게 축소되어 공간을 확보한 뒤 하단 3버튼 등장
 // ============================================================================
 (function () {
   'use strict';
 
-  const ASSET_VER = '?v=20261213_set85';
+  const ASSET_VER = '?v=20261214_set86';
   const DAILY_SEEN_PREFIX = 'madevoca_daily_welcome_v84_';
 
   const CHARACTER_META = {
@@ -16,14 +15,23 @@
       id: 'ttokki',
       name: '똑끼',
       img: './assets/welcome/char_ttokki.webp' + ASSET_VER,
+      motions: {
+        wave: './assets/welcome/ttokki_wave.webp' + ASSET_VER,
+        smile: './assets/welcome/ttokki_smile.webp' + ASSET_VER,
+        cozy: './assets/welcome/ttokki_cozy.webp' + ASSET_VER,
+        proud: './assets/welcome/ttokki_proud.webp' + ASSET_VER,
+        cheer: './assets/welcome/ttokki_cheer.webp' + ASSET_VER,
+        spin: './assets/welcome/ttokki_spin.webp' + ASSET_VER
+      },
       pillBg: '#FCE7F3',
       pillText: '#BE185D',
-      accentBorder: 'rgba(236, 72, 153, 0.22)'
+      accentBorder: 'rgba(236, 72, 153, 0.24)'
     },
     angae: {
       id: 'angae',
       name: '안개',
       img: './assets/welcome/char_angae.webp' + ASSET_VER,
+      motions: null, // 안개 영상 업로드 시 즉시 6종 모션 연결 가능하도록 동일 규격 준비 완료
       pillBg: '#E2E8F0',
       pillText: '#334155',
       accentBorder: 'rgba(100, 116, 139, 0.24)'
@@ -32,6 +40,7 @@
       id: 'joraengi',
       name: '조랭이',
       img: './assets/welcome/char_joraengi.webp' + ASSET_VER,
+      motions: null, // 조랭이 영상 업로드 시 즉시 6종 모션 연결 가능하도록 동일 규격 준비 완료
       pillBg: '#FEF3C7',
       pillText: '#B45309',
       accentBorder: 'rgba(245, 158, 11, 0.26)'
@@ -39,6 +48,7 @@
   };
 
   const CHARACTER_KEYS = ['ttokki', 'angae', 'joraengi'];
+  const STEP_STAGE_LABELS = ['인사말', '오늘의 요일', '지금 시간대', '오늘의 응원', '시작 선택'];
 
   // [v87 완전체 대사 DB] 인사말 36개(캐릭터별 12개) + 요일별 210개(3캐릭터×7요일×10개) +
   // 시간대 말 144개(3캐릭터×6시간대×8개) + 시간대별 응원문구 360개(3캐릭터×6시간대×20개) = 총 750개 순수 창작 대사
@@ -948,13 +958,17 @@
     userId: '',
     dateStr: '',
     charKey: 'ttokki',
+    clock: null,
     lines: [],
+    stepMotions: [],
     stepIdx: 0,
     typingTimer: null,
+    shrinkRevealTimer: null,
     isTyping: false,
     currentFullLine: '',
     typedIndex: 0,
-    bootWaitTimer: null
+    bootWaitTimer: null,
+    preloadedUrls: {}
   };
 
   function getUid() {
@@ -1067,7 +1081,6 @@
     return arr[getCryptoRandomInt(arr.length)];
   }
 
-  // 직전에 나온 대사가 연속 중복되지 않도록 최근 60% 인덱스를 기억해 골고루 추첨
   function pickNonRepeatingLine(deckKey, arr) {
     if (!Array.isArray(arr) || arr.length === 0) return '';
     if (arr.length === 1) return arr[0];
@@ -1092,6 +1105,99 @@
     return arr[chosenIdx];
   }
 
+  // ============================================================================
+  // [v88] 750개 대사 문맥·요일·시간대·키워드 기반 6종 감정 모션 자동 분류기
+  // - wave(반가운 첫인사) / smile(밝은 미소 대화) / cozy(피로·새벽·밤 다독임)
+  // - proud(기특함·칭찬·감탄) / cheer(열정 파이팅) / spin(한 바퀴 회전 & 시작 대기)
+  // ============================================================================
+  function classifyMotionForStep(stepIdx, lineText, clock) {
+    if (stepIdx === 0) return 'wave';
+    if (stepIdx >= 4) return 'spin';
+
+    const txt = String(lineText || '');
+    const proudRe = /(박수|자랑스러|대단|칭찬|인정|기특|감동|훈장|최고|일류|멋쟁이|승리자|만점|뿌듯|고수)/;
+    const cozyRe = /(피곤|지친|지치|졸린|졸릴|졸려|식곤증|나른|잠들|푹 자|꿀잠|쉬어|고생|수고|한숨|무리하|토닥|차분)/;
+    const cheerRe = /(파이팅|화이팅|힘차게|달려|정복|돌파|전진|무기|가속도|클리어|점프|불꽃|자신감|해내)/;
+
+    if (stepIdx === 1) {
+      // 요일에 대한 말 (2/5)
+      if (clock.dayIdx === 0 || clock.dayIdx === 6) {
+        return cozyRe.test(txt) ? 'cozy' : 'proud';
+      }
+      if (clock.dayIdx === 4) {
+        return proudRe.test(txt) ? 'proud' : 'cozy';
+      }
+      if (clock.dayIdx === 1) {
+        if (cozyRe.test(txt)) return 'cozy';
+        return cheerRe.test(txt) ? 'cheer' : 'smile';
+      }
+      if (clock.dayIdx === 5) {
+        if (proudRe.test(txt)) return 'proud';
+        return 'smile';
+      }
+      if (proudRe.test(txt)) return 'proud';
+      if (cozyRe.test(txt)) return 'cozy';
+      return 'smile';
+    }
+
+    if (stepIdx === 2) {
+      // 시간대에 대한 말 (3/5)
+      if (clock.slotKey === 'DAWN' || clock.slotKey === 'LATE_NIGHT') {
+        return proudRe.test(txt) ? 'proud' : 'cozy';
+      }
+      if (clock.slotKey === 'AFTERNOON' || clock.slotKey === 'EVENING') {
+        if (cozyRe.test(txt)) return 'cozy';
+        if (proudRe.test(txt)) return 'proud';
+        return 'smile';
+      }
+      // MORNING / LATE_MORNING
+      if (cheerRe.test(txt)) return 'cheer';
+      return 'smile';
+    }
+
+    // 응원문구 (4/5)
+    if (clock.slotKey === 'DAWN' || clock.slotKey === 'LATE_NIGHT') {
+      if (cheerRe.test(txt)) return 'cheer';
+      if (proudRe.test(txt)) return 'proud';
+      return 'cozy';
+    }
+    if (proudRe.test(txt) && !cheerRe.test(txt)) return 'proud';
+    if (cozyRe.test(txt) && !cheerRe.test(txt)) return 'cozy';
+    return 'cheer';
+  }
+
+  function buildStepMotionsList(lines, clock) {
+    const out = [];
+    for (let i = 0; i < lines.length; i++) {
+      let m = classifyMotionForStep(i, lines[i], clock);
+      // 바로 직전 단계와 모션이 겹치면 자연스러운 보조 모션으로 변주해 터치할 때마다 생동감 부여
+      if (i > 0 && i < 4 && m === out[i - 1]) {
+        if (m === 'smile') m = (i === 3 ? 'cheer' : 'proud');
+        else if (m === 'cozy') m = (i === 3 ? 'cheer' : 'smile');
+        else if (m === 'proud') m = (i === 3 ? 'cheer' : 'smile');
+        else if (m === 'cheer') m = 'proud';
+      }
+      out.push(m);
+    }
+    return out;
+  }
+
+  function preloadCharacterMotionAssets(charKey, motionKeys) {
+    const meta = CHARACTER_META[charKey];
+    if (!meta || !meta.motions) return;
+    const seen = {};
+    for (let i = 0; i < motionKeys.length; i++) {
+      const mk = motionKeys[i];
+      const url = meta.motions[mk];
+      if (!url || seen[url] || welcomeState.preloadedUrls[url]) continue;
+      seen[url] = true;
+      welcomeState.preloadedUrls[url] = true;
+      const preImg = new Image();
+      preImg.decoding = 'async';
+      preImg.src = url;
+    }
+  }
+
   function playPopFeedback() {
     if (typeof window.triggerHaptic === 'function') {
       window.triggerHaptic(16);
@@ -1105,7 +1211,7 @@
     if (document.getElementById('mvDailyWelcomeOverlay')) return;
 
     const st = document.createElement('style');
-    st.id = 'mvDailyWelcomeStyleV84';
+    st.id = 'mvDailyWelcomeStyleV88';
     st.textContent = `
       html.mv-daily-welcome-booting #screen-list,
       html.mv-daily-welcome-booting #screen-login {
@@ -1117,13 +1223,14 @@
         z-index: 810;
         background: var(--bg-app, #FAF9F6);
         display: none;
-        align-items: center;
+        align-items: stretch;
         justify-content: center;
-        padding: calc(16px + env(safe-area-inset-top, 0px)) 22px calc(22px + env(safe-area-inset-bottom, 0px));
+        padding: calc(14px + env(safe-area-inset-top, 0px)) 20px calc(18px + env(safe-area-inset-bottom, 0px));
         user-select: none;
         -webkit-user-select: none;
         touch-action: manipulation;
         opacity: 1;
+        overflow: hidden;
         transition: opacity 0.24s ease;
       }
       #mvDailyWelcomeOverlay.open {
@@ -1133,27 +1240,38 @@
         opacity: 0;
         pointer-events: none;
       }
+
       .mv-dw-shell {
         width: 100%;
-        max-width: 400px;
-        min-height: min(640px, 100%);
+        max-width: 396px;
+        height: 100%;
+        max-height: 760px;
+        margin: auto;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
       }
+
+      /* 상단 시간대 & 5단계 인디케이터 바 */
       .mv-dw-topbar {
         width: 100%;
+        flex-shrink: 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 2px 4px;
+        padding: 2px 4px 8px;
       }
       .mv-dw-time-chip {
-        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 11px;
+        border-radius: 99px;
+        background: rgba(25, 31, 40, 0.045);
+        font-size: 11.5px;
         font-weight: 700;
-        color: var(--text-muted, #8B95A1);
+        color: var(--text-sub, #4E5968);
         letter-spacing: -0.01em;
       }
       .mv-dw-dots {
@@ -1166,17 +1284,20 @@
         height: 6px;
         border-radius: 99px;
         background: rgba(25, 31, 40, 0.14);
-        transition: width 0.2s ease, background 0.2s ease;
+        transition: width 0.22s ease, background 0.22s ease;
       }
       .mv-dw-dot.active {
-        width: 16px;
+        width: 18px;
         background: var(--primary, #3B82A6);
       }
       .mv-dw-dot.done {
         background: rgba(59, 130, 166, 0.45);
       }
+
+      /* 중앙 무대: 상단 말풍선(꼬리 아래) + 하단 원본비율 캐릭터 */
       .mv-dw-stage-center {
-        flex: 1;
+        flex: 1 1 auto;
+        min-height: 0;
         width: 100%;
         display: flex;
         flex-direction: column;
@@ -1184,76 +1305,49 @@
         justify-content: center;
         gap: 14px;
         cursor: pointer;
+        transition: gap 0.34s cubic-bezier(0.22, 1, 0.36, 1);
       }
-      .mv-dw-char-wrap {
-        position: relative;
-        width: 196px;
-        height: 248px;
-        display: flex;
-        align-items: flex-end;
-        justify-content: center;
+      .mv-dw-shell.is-final-step .mv-dw-stage-center {
+        gap: 8px;
+        cursor: default;
       }
-      .mv-dw-char-shadow {
-        position: absolute;
-        bottom: 2px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 116px;
-        height: 16px;
-        border-radius: 50%;
-        background: radial-gradient(ellipse at center, rgba(25, 31, 40, 0.11) 0%, rgba(25, 31, 40, 0) 74%);
-        pointer-events: none;
-      }
-      @keyframes mvDwIdleFloat {
-        0%, 100% { transform: translateY(0px); }
-        50%      { transform: translateY(-4px); }
-      }
-      @keyframes mvDwTapHop {
-        0%   { transform: translateY(0) scale(1, 1); }
-        30%  { transform: translateY(-10px) scale(0.97, 1.04); }
-        68%  { transform: translateY(1px) scale(1.02, 0.98); }
-        100% { transform: translateY(0) scale(1, 1); }
-      }
-      .mv-dw-char-img {
-        position: relative;
-        z-index: 1;
-        width: 188px;
-        height: 244px;
-        object-fit: contain;
-        display: block;
-        pointer-events: none;
-        animation: mvDwIdleFloat 3.1s ease-in-out infinite;
-      }
-      .mv-dw-char-img.hop {
-        animation: mvDwTapHop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-      }
+
+      /* 상단 말풍선 카드 (영상 캐릭터 머리 위로 자연스럽게 포인팅) */
       .mv-dw-speech-card {
         position: relative;
         width: 100%;
+        flex-shrink: 0;
         background: var(--surface, #FFFFFF);
         border-radius: 24px;
-        padding: 18px 20px 16px;
-        box-shadow: 0 8px 28px rgba(25, 31, 40, 0.055);
-        border: 1.5px solid rgba(25, 31, 40, 0.04);
-        min-height: 118px;
+        padding: 16px 19px 15px;
+        box-shadow: 0 10px 28px rgba(25, 31, 40, 0.06);
+        border: 1.5px solid var(--dw-accent-border, rgba(236, 72, 153, 0.24));
+        min-height: 106px;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        gap: 10px;
-        transition: transform 0.12s ease, border-color 0.2s ease;
+        gap: 8px;
+        transition: padding 0.32s ease, min-height 0.32s ease, border-color 0.2s ease, transform 0.14s ease;
       }
-      .mv-dw-speech-card::before {
+      .mv-dw-shell.is-final-step .mv-dw-speech-card {
+        min-height: 76px;
+        padding: 13px 18px 13px;
+        gap: 5px;
+      }
+      /* 말풍선 하단 꼬리 (아래에 서 있는 캐릭터를 가리킴) */
+      .mv-dw-speech-card::after {
         content: "";
         position: absolute;
-        top: -7px;
+        bottom: -7.5px;
         left: 50%;
         width: 13px;
         height: 13px;
         background: var(--surface, #FFFFFF);
-        border-left: 1.5px solid rgba(25, 31, 40, 0.05);
-        border-top: 1.5px solid rgba(25, 31, 40, 0.05);
+        border-right: 1.5px solid var(--dw-accent-border, rgba(236, 72, 153, 0.24));
+        border-bottom: 1.5px solid var(--dw-accent-border, rgba(236, 72, 153, 0.24));
         transform: translateX(-50%) rotate(45deg);
       }
+
       .mv-dw-speech-head {
         display: flex;
         align-items: center;
@@ -1275,53 +1369,147 @@
         color: var(--text-muted, #8B95A1);
       }
       .mv-dw-text {
-        font-size: 16px;
-        font-weight: 700;
+        font-size: 15.8px;
+        font-weight: 750;
         color: var(--text-main, #191F28);
-        line-height: 1.55;
+        line-height: 1.54;
         letter-spacing: -0.02em;
         word-break: keep-all;
-        min-height: 48px;
+        min-height: 46px;
+        display: flex;
+        align-items: center;
       }
+      .mv-dw-shell.is-final-step .mv-dw-text {
+        min-height: 26px;
+        justify-content: center;
+        text-align: center;
+        font-size: 16.5px;
+        font-weight: 800;
+      }
+
+      /* 원본 세로 영상 비율(316 : 463) 그대로 유지하는 캐릭터 무대 (가로 왜곡 제로!) */
+      .mv-dw-char-wrap {
+        position: relative;
+        height: clamp(228px, 38dvh, 326px);
+        aspect-ratio: 316 / 463;
+        width: auto;
+        max-width: 78vw;
+        flex-shrink: 1;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        transition: height 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      /* 5단계("오늘은 뭐부터 시작할까?") 도달 시 버튼이 뜨기 전 캐릭터가 먼저 약 65% 크기로 쏙 축소! */
+      .mv-dw-shell.is-final-step .mv-dw-char-wrap {
+        height: clamp(134px, 22.5dvh, 196px);
+      }
+
+      .mv-dw-char-shadow {
+        position: absolute;
+        bottom: 3px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 58%;
+        height: 15px;
+        border-radius: 50%;
+        background: radial-gradient(ellipse at center, rgba(25, 31, 40, 0.11) 0%, rgba(25, 31, 40, 0) 74%);
+        pointer-events: none;
+        transition: width 0.36s ease, opacity 0.36s ease;
+      }
+      @keyframes mvDwIdleFloat {
+        0%, 100% { transform: translateY(0px); }
+        50%      { transform: translateY(-4px); }
+      }
+      @keyframes mvDwTapHop {
+        0%   { transform: translateY(0) scale(1, 1); }
+        30%  { transform: translateY(-9px) scale(0.97, 1.03); }
+        68%  { transform: translateY(1px) scale(1.02, 0.98); }
+        100% { transform: translateY(0) scale(1, 1); }
+      }
+      @keyframes mvDwMotionEnter {
+        0%   { opacity: 0.88; transform: scale(0.975); }
+        100% { opacity: 1; transform: scale(1); }
+      }
+      .mv-dw-char-img {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        object-position: center bottom;
+        display: block;
+        pointer-events: none;
+      }
+      .mv-dw-char-img.is-static-char {
+        animation: mvDwIdleFloat 3.1s ease-in-out infinite;
+      }
+      .mv-dw-char-img.is-static-char.hop {
+        animation: mvDwTapHop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .mv-dw-char-img.is-anim-webp.motion-pop {
+        animation: mvDwMotionEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      /* 하단 터치 안내 프롬프트 (1~4단계에서만 노출, 5단계에서는 접힘) */
       @keyframes mvDwHintBlink {
         0%, 100% { opacity: 0.92; transform: translateY(0); }
         50%      { opacity: 0.42; transform: translateY(2px); }
       }
-      .mv-dw-tap-hint {
-        font-size: 11.5px;
+      .mv-dw-bottom-prompt {
+        width: 100%;
+        flex-shrink: 0;
+        text-align: center;
+        font-size: 12.5px;
         font-weight: 700;
         color: var(--primary, #3B82A6);
-        text-align: right;
-        animation: mvDwHintBlink 1.5s ease-in-out infinite;
+        padding: 8px 0 4px;
+        animation: mvDwHintBlink 1.55s ease-in-out infinite;
+        transition: opacity 0.18s ease, max-height 0.24s ease, padding 0.24s ease;
+        max-height: 38px;
+        overflow: hidden;
       }
-      .mv-dw-tap-hint.hidden {
-        visibility: hidden;
+      .mv-dw-bottom-prompt.hidden {
+        opacity: 0;
+        max-height: 0;
+        padding: 0;
+        pointer-events: none;
         animation: none;
       }
+
+      /* 하단 3버튼 선택 영역: 평소 높이 0으로 공간 차지 안 함 -> 캐릭터 축소 완료 직후 부드럽게 펼쳐짐! */
       .mv-dw-actions {
         width: 100%;
-        min-height: 164px;
+        flex-shrink: 0;
+        max-height: 0;
+        overflow: hidden;
         display: flex;
         flex-direction: column;
-        justify-content: flex-end;
         gap: 8px;
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
-        transform: translateY(12px);
-        transition: opacity 0.24s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.24s ease;
+        transform: translateY(14px);
+        transition:
+          max-height 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 0.26s ease,
+          transform 0.30s cubic-bezier(0.22, 1, 0.36, 1),
+          visibility 0.26s ease;
       }
       .mv-dw-actions.show {
+        max-height: 240px;
+        padding-top: 4px;
         opacity: 1;
         visibility: visible;
         pointer-events: auto;
         transform: translateY(0);
       }
+
       .mv-dw-choice-btn {
         width: 100%;
         border: none;
         border-radius: 16px;
-        padding: 14.5px 16px;
+        padding: 13.5px 16px;
         font-size: 14.5px;
         font-weight: 800;
         letter-spacing: -0.01em;
@@ -1333,31 +1521,107 @@
         transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
       }
       .mv-dw-choice-btn:active {
-        transform: scale(0.98);
+        transform: scale(0.982);
       }
       .mv-dw-choice-left {
         display: inline-flex;
         align-items: center;
-        gap: 9px;
+        gap: 10px;
+        text-align: left;
+      }
+      .mv-dw-choice-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .mv-dw-choice-texts {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+      .mv-dw-choice-title {
+        font-size: 14.2px;
+        font-weight: 800;
+        line-height: 1.25;
+      }
+      .mv-dw-choice-sub {
+        font-size: 11px;
+        font-weight: 600;
+        opacity: 0.78;
+        line-height: 1.25;
       }
       .mv-dw-choice-btn.primary {
         background: var(--primary, #3B82A6);
         color: #FFFFFF;
         box-shadow: 0 6px 18px rgba(59, 130, 166, 0.24);
       }
+      .mv-dw-choice-btn.primary .mv-dw-choice-icon {
+        background: rgba(255, 255, 255, 0.18);
+      }
       .mv-dw-choice-btn.surface {
         background: var(--surface, #FFFFFF);
         color: var(--text-main, #191F28);
-        box-shadow: 0 4px 16px rgba(25, 31, 40, 0.045);
+        box-shadow: 0 4px 16px rgba(25, 31, 40, 0.05);
+      }
+      .mv-dw-choice-btn.surface .mv-dw-choice-icon {
+        background: var(--surface-muted, #F3F1EC);
+        color: var(--primary-dark, #2C6786);
       }
       .mv-dw-choice-btn.accent {
         background: var(--primary-soft, #EEF5F9);
         color: var(--primary-dark, #2C6786);
       }
+      .mv-dw-choice-btn.accent .mv-dw-choice-icon {
+        background: #FFFFFF;
+        color: var(--primary, #3B82A6);
+      }
       .mv-dw-choice-arrow {
-        font-size: 15px;
+        font-size: 16px;
         font-weight: 800;
         opacity: 0.75;
+      }
+
+      /* 작은 화면(높이 660px 이하 스마트폰)에서도 절대 안 잘리는 반응형 여백 보호 */
+      @media (max-height: 660px) {
+        .mv-dw-char-wrap {
+          height: clamp(190px, 34dvh, 250px);
+        }
+        .mv-dw-shell.is-final-step .mv-dw-char-wrap {
+          height: clamp(112px, 19dvh, 148px);
+        }
+        .mv-dw-choice-btn {
+          padding: 11.5px 14px;
+        }
+        .mv-dw-text {
+          font-size: 14.8px;
+          min-height: 40px;
+        }
+      }
+
+      /* 내 정보 탭 캐릭터별 빠른 미리보기 미니 칩 */
+      .mv-dw-replay-chips {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .mv-dw-replay-chip {
+        border: 1px solid rgba(25, 31, 40, 0.09);
+        background: var(--surface-muted, #F3F1EC);
+        color: var(--text-sub, #4E5968);
+        border-radius: 99px;
+        padding: 3px 8.5px;
+        font-size: 11px;
+        font-weight: 750;
+        cursor: pointer;
+      }
+      .mv-dw-replay-chip.pink {
+        background: #FCE7F3;
+        color: #BE185D;
+        border-color: rgba(236, 72, 153, 0.22);
       }
     `;
     document.head.appendChild(st);
@@ -1368,49 +1632,65 @@
     ov.setAttribute('aria-modal', 'true');
     ov.setAttribute('aria-label', '오늘의 첫 인사');
     ov.innerHTML = `
-      <div class="mv-dw-shell">
+      <div id="mvDwShell" class="mv-dw-shell">
         <div class="mv-dw-topbar">
           <span id="mvDwTimeChip" class="mv-dw-time-chip"></span>
           <div id="mvDwProgressDots" class="mv-dw-dots"></div>
         </div>
 
         <div id="mvDwTapStage" class="mv-dw-stage-center">
-          <div class="mv-dw-char-wrap">
-            <div class="mv-dw-char-shadow"></div>
-            <img id="mvDwCharImg" class="mv-dw-char-img" src="./assets/welcome/char_ttokki.webp${ASSET_VER}" alt="메이드보카 캐릭터" width="188" height="244" decoding="sync" />
-          </div>
-
           <div id="mvDwSpeechCard" class="mv-dw-speech-card">
             <div class="mv-dw-speech-head">
               <span id="mvDwNamePill" class="mv-dw-name-pill">똑끼</span>
-              <span id="mvDwStepTag" class="mv-dw-step-tag">1 / 5</span>
+              <span id="mvDwStepTag" class="mv-dw-step-tag">1 / 5 · 인사말</span>
             </div>
             <div id="mvDwDialogueText" class="mv-dw-text"></div>
-            <div id="mvDwTapHint" class="mv-dw-tap-hint">터치하여 다음 ▾</div>
+          </div>
+
+          <div id="mvDwCharWrap" class="mv-dw-char-wrap">
+            <div class="mv-dw-char-shadow"></div>
+            <img id="mvDwCharImg" class="mv-dw-char-img" src="./assets/welcome/ttokki_wave.webp${ASSET_VER}" alt="메이드보카 캐릭터" decoding="sync" />
           </div>
         </div>
+
+        <div id="mvDwTapHint" class="mv-dw-bottom-prompt">화면을 터치하면 다음으로 넘어갑니다 ›</div>
 
         <div id="mvDwActionZone" class="mv-dw-actions">
           <button type="button" class="mv-dw-choice-btn primary" data-dw-route="WORDS">
             <span class="mv-dw-choice-left">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-              <span>단어 작성하기</span>
+              <span class="mv-dw-choice-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              </span>
+              <span class="mv-dw-choice-texts">
+                <span class="mv-dw-choice-title">단어 작성하기</span>
+                <span class="mv-dw-choice-sub">문맥 의미부터 나만의 예문까지 4단계 학습</span>
+              </span>
             </span>
             <span class="mv-dw-choice-arrow">›</span>
           </button>
 
           <button type="button" class="mv-dw-choice-btn surface" data-dw-route="POEM">
             <span class="mv-dw-choice-left">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-              <span>고전시가 해석하기</span>
+              <span class="mv-dw-choice-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </span>
+              <span class="mv-dw-choice-texts">
+                <span class="mv-dw-choice-title">고전시가 해석하기</span>
+                <span class="mv-dw-choice-sub">구절을 문질러 현대어 뜻풀이 즉시 해독</span>
+              </span>
             </span>
             <span class="mv-dw-choice-arrow">›</span>
           </button>
 
           <button type="button" class="mv-dw-choice-btn accent" data-dw-route="EXPR_UP">
             <span class="mv-dw-choice-left">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M3 12h18"/><path d="m18.36 5.64-12.72 12.72"/><path d="m5.64 5.64 12.72 12.72"/></svg>
-              <span>오늘 표현업 풀기</span>
+              <span class="mv-dw-choice-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M3 12h18"/><path d="m18.36 5.64-12.72 12.72"/><path d="m5.64 5.64 12.72 12.72"/></svg>
+              </span>
+              <span class="mv-dw-choice-texts">
+                <span class="mv-dw-choice-title">오늘 표현업 풀기</span>
+                <span class="mv-dw-choice-sub">상황에 딱 맞는 국어 어휘·관용 표현 챌린지</span>
+              </span>
             </span>
             <span class="mv-dw-choice-arrow">›</span>
           </button>
@@ -1419,7 +1699,6 @@
     `;
     document.body.appendChild(ov);
 
-    // 화면 빈 공간 또는 캐릭터/말풍선 터치 시 다음 문장으로 진행
     ov.addEventListener('click', function (ev) {
       const routeBtn = ev.target.closest('[data-dw-route]');
       if (routeBtn) {
@@ -1440,12 +1719,46 @@
     welcomeState.isTyping = false;
   }
 
-  function triggerCharacterHop() {
+  function clearShrinkRevealTimer() {
+    if (welcomeState.shrinkRevealTimer) {
+      clearTimeout(welcomeState.shrinkRevealTimer);
+      welcomeState.shrinkRevealTimer = null;
+    }
+  }
+
+  function applyCharacterVisualForCurrentStep(withFeedback) {
     const imgEl = document.getElementById('mvDwCharImg');
     if (!imgEl) return;
-    imgEl.classList.remove('hop');
-    void imgEl.offsetWidth;
-    imgEl.classList.add('hop');
+
+    const meta = CHARACTER_META[welcomeState.charKey] || CHARACTER_META.ttokki;
+    const motionKey = welcomeState.stepMotions[welcomeState.stepIdx] || 'wave';
+
+    if (meta.motions && meta.motions[motionKey]) {
+      const targetSrc = meta.motions[motionKey];
+      imgEl.classList.remove('is-static-char', 'hop', 'motion-pop');
+      imgEl.classList.add('is-anim-webp');
+      // 동일 파일이 아닌 새 모션으로 바뀔 때 0프레임부터 산뜻하게 재생
+      if (imgEl.getAttribute('data-cur-motion') !== targetSrc) {
+        imgEl.setAttribute('data-cur-motion', targetSrc);
+        imgEl.src = targetSrc;
+      }
+      if (withFeedback) {
+        void imgEl.offsetWidth;
+        imgEl.classList.add('motion-pop');
+      }
+    } else {
+      imgEl.classList.remove('is-anim-webp', 'motion-pop');
+      imgEl.classList.add('is-static-char');
+      if (imgEl.getAttribute('data-cur-motion') !== meta.img) {
+        imgEl.setAttribute('data-cur-motion', meta.img);
+        imgEl.src = meta.img;
+      }
+      if (withFeedback) {
+        imgEl.classList.remove('hop');
+        void imgEl.offsetWidth;
+        imgEl.classList.add('hop');
+      }
+    }
   }
 
   function updateProgressDotsUI() {
@@ -1453,9 +1766,12 @@
     const stepTag = document.getElementById('mvDwStepTag');
     const total = welcomeState.lines.length || 5;
     const cur = welcomeState.stepIdx;
+    const stageName = STEP_STAGE_LABELS[cur] || '';
 
     if (stepTag) {
-      stepTag.textContent = `${Math.min(total, cur + 1)} / ${total}`;
+      stepTag.textContent = stageName
+        ? `${Math.min(total, cur + 1)} / ${total} · ${stageName}`
+        : `${Math.min(total, cur + 1)} / ${total}`;
     }
     if (dotsBox) {
       let html = '';
@@ -1467,33 +1783,57 @@
     }
   }
 
-  function revealButtonsIfFinalStep() {
-    const isFinal = (welcomeState.stepIdx >= welcomeState.lines.length - 1);
+  // [핵심 연출] 5번째("오늘은 뭐부터 시작할까?") 진입 시:
+  // 1) 먼저 shell에 .is-final-step을 켜서 하단 터치 문구를 접고 캐릭터를 65% 크기로 부드럽게 축소
+  // 2) 캐릭터가 줄어들며 공간을 확보한 직후(260ms) 하단 3개 선택 버튼이 겹침 없이 올라옴!
+  function scheduleFinalButtonsAfterShrink(immediate) {
+    clearShrinkRevealTimer();
+    const shell = document.getElementById('mvDwShell');
     const actZone = document.getElementById('mvDwActionZone');
     const tapHint = document.getElementById('mvDwTapHint');
-    const stageEl = document.getElementById('mvDwTapStage');
 
-    if (tapHint) tapHint.classList.toggle('hidden', isFinal);
-    if (actZone) actZone.classList.toggle('show', isFinal);
-    if (stageEl) stageEl.style.cursor = isFinal ? 'default' : 'pointer';
+    if (tapHint) tapHint.classList.add('hidden');
+    if (shell) shell.classList.add('is-final-step');
+
+    const delayMs = immediate ? 140 : 260;
+    welcomeState.shrinkRevealTimer = setTimeout(function () {
+      welcomeState.shrinkRevealTimer = null;
+      if (!welcomeState.isOpen || welcomeState.isClosing) return;
+      if (welcomeState.stepIdx >= welcomeState.lines.length - 1 && actZone) {
+        actZone.classList.add('show');
+      }
+    }, delayMs);
   }
 
   function renderCurrentDialogueStep(withHop) {
     clearTypingTimer();
+    clearShrinkRevealTimer();
+
+    const shell = document.getElementById('mvDwShell');
     const txtEl = document.getElementById('mvDwDialogueText');
     const tapHint = document.getElementById('mvDwTapHint');
     const actZone = document.getElementById('mvDwActionZone');
     if (!txtEl) return;
 
+    const isFinal = (welcomeState.stepIdx >= welcomeState.lines.length - 1);
+
     if (withHop) {
-      triggerCharacterHop();
       playPopFeedback();
     }
-
+    applyCharacterVisualForCurrentStep(withHop);
     updateProgressDotsUI();
-    const isFinal = (welcomeState.stepIdx >= welcomeState.lines.length - 1);
-    if (!isFinal && actZone) actZone.classList.remove('show');
-    if (tapHint) tapHint.classList.toggle('hidden', isFinal);
+
+    if (actZone) actZone.classList.remove('show');
+
+    if (isFinal) {
+      // 5단계 시작과 동시에 캐릭터 먼저 축소 시작 -> 이어서 버튼 칸 슬라이드 업!
+      if (tapHint) tapHint.classList.add('hidden');
+      if (shell) shell.classList.add('is-final-step');
+      scheduleFinalButtonsAfterShrink(false);
+    } else {
+      if (shell) shell.classList.remove('is-final-step');
+      if (tapHint) tapHint.classList.remove('hidden');
+    }
 
     const fullLine = String(welcomeState.lines[welcomeState.stepIdx] || '');
     welcomeState.currentFullLine = fullLine;
@@ -1506,7 +1846,6 @@
       txtEl.textContent = fullLine.slice(0, welcomeState.typedIndex);
       if (welcomeState.typedIndex >= fullLine.length) {
         clearTypingTimer();
-        revealButtonsIfFinalStep();
       }
     }, 20);
   }
@@ -1515,13 +1854,14 @@
     clearTypingTimer();
     const txtEl = document.getElementById('mvDwDialogueText');
     if (txtEl) txtEl.textContent = welcomeState.currentFullLine;
-    revealButtonsIfFinalStep();
+    if (welcomeState.stepIdx >= welcomeState.lines.length - 1) {
+      scheduleFinalButtonsAfterShrink(true);
+    }
   }
 
   function onTapAdvanceDialogue() {
     if (!welcomeState.isOpen || welcomeState.isClosing) return;
 
-    // 타이핑 중 터치하면 현재 문장을 즉시 완성해 주고, 완성된 상태에서 터치하면 다음 문장으로 전환
     if (welcomeState.isTyping) {
       completeCurrentLineInstantly();
       return;
@@ -1550,6 +1890,8 @@
   function openDailyWelcomeScreen(opts) {
     const options = opts || {};
     injectWelcomeDomOnce();
+    clearTypingTimer();
+    clearShrinkRevealTimer();
 
     const uid = getUid() || 'guest';
     const clock = getKstClockInfo();
@@ -1558,19 +1900,27 @@
       : (options.isManualReplay ? pickNonRepeatingLine('manual_char_cycle', CHARACTER_KEYS) : pickRandomItem(CHARACTER_KEYS));
     const meta = CHARACTER_META[pickedKey] || CHARACTER_META.ttokki;
 
+    const lines = buildFiveDialogueLines(pickedKey, clock);
+    const stepMotions = buildStepMotionsList(lines, clock);
+
     welcomeState.isOpen = true;
     welcomeState.isClosing = false;
     welcomeState.userId = uid;
     welcomeState.dateStr = clock.dateStr;
     welcomeState.charKey = pickedKey;
-    welcomeState.lines = buildFiveDialogueLines(pickedKey, clock);
+    welcomeState.clock = clock;
+    welcomeState.lines = lines;
+    welcomeState.stepMotions = stepMotions;
     welcomeState.stepIdx = 0;
 
-    // 1회 노출 즉시 오늘 시청 기록도 함께 저장해 두어 도중 새로고침 루프 방지 (수동 다시보기는 언제든 실행 가능)
+    // 선택된 캐릭터의 이번 5단계 모션 WebP를 백그라운드 즉시 프리로드 (터치 시 0ms 무지연 전환)
+    preloadCharacterMotionAssets(pickedKey, stepMotions);
+
     if (!options.isManualReplay && uid !== 'guest') {
       markDailyWelcomeSeenToday(uid, clock.dateStr);
     }
 
+    const shell = document.getElementById('mvDwShell');
     const timeChip = document.getElementById('mvDwTimeChip');
     const charImg = document.getElementById('mvDwCharImg');
     const namePill = document.getElementById('mvDwNamePill');
@@ -1578,10 +1928,11 @@
     const actZone = document.getElementById('mvDwActionZone');
     const ov = document.getElementById('mvDailyWelcomeOverlay');
 
+    if (shell) shell.classList.remove('is-final-step');
     if (timeChip) timeChip.textContent = `${clock.dayLabel} · ${clock.slotLabel}`;
     if (charImg) {
-      charImg.src = meta.img;
       charImg.alt = meta.name;
+      charImg.removeAttribute('data-cur-motion'); // 첫 모션 0프레임부터 강제 초기화
     }
     if (namePill) {
       namePill.textContent = meta.name;
@@ -1589,6 +1940,7 @@
       namePill.style.color = meta.pillText;
     }
     if (speechCard) {
+      speechCard.style.setProperty('--dw-accent-border', meta.accentBorder);
       speechCard.style.borderColor = meta.accentBorder;
     }
     if (actZone) actZone.classList.remove('show');
@@ -1606,6 +1958,7 @@
     if (!welcomeState.isOpen || welcomeState.isClosing) return;
     welcomeState.isClosing = true;
     clearTypingTimer();
+    clearShrinkRevealTimer();
 
     if (welcomeState.userId && welcomeState.userId !== 'guest') {
       markDailyWelcomeSeenToday(welcomeState.userId, welcomeState.dateStr || getKstClockInfo().dateStr);
@@ -1689,7 +2042,6 @@
 
     if (welcomeState.bootWaitTimer) clearInterval(welcomeState.bootWaitTimer);
 
-    // checkAndPlayFirstOpening()이 먼저 오프닝 영상을 열 수 있도록 45ms 뒤에 확인
     setTimeout(function () {
       if (welcomeState.isOpen) return;
       const openVid = document.getElementById('openingVideoOverlay');
@@ -1705,7 +2057,6 @@
         return;
       }
 
-      // 최초 가입 오프닝 영상 또는 프로필 동의 모달이 열려 있다면 닫히는 즉시 웰컴 화면 오픈
       document.documentElement.classList.remove('mv-daily-welcome-booting');
       let waited = 0;
       welcomeState.bootWaitTimer = setInterval(function () {
@@ -1734,21 +2085,33 @@
     const settingsGrp = profPane.querySelector('.mv-settings-group');
     if (!settingsGrp) return;
 
-    const row = document.createElement('button');
-    row.type = 'button';
+    const row = document.createElement('div');
     row.id = 'mvBtnReplayDailyWelcome';
     row.className = 'mv-setting-row';
+    row.style.cursor = 'pointer';
     row.onclick = function () {
       openDailyWelcomeScreen({ isManualReplay: true });
     };
     row.innerHTML = `
       <span>오늘의 첫 인사 다시보기</span>
-      <span class="mv-setting-chevron">똑끼 · 안개 · 조랭이 ›</span>
+      <span class="mv-dw-replay-chips">
+        <button type="button" class="mv-dw-replay-chip pink" data-dw-replay-char="ttokki">똑끼</button>
+        <button type="button" class="mv-dw-replay-chip" data-dw-replay-char="angae">안개</button>
+        <button type="button" class="mv-dw-replay-chip" data-dw-replay-char="joraengi">조랭이</button>
+      </span>
     `;
+    row.querySelectorAll('[data-dw-replay-char]').forEach(function (btn) {
+      btn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        openDailyWelcomeScreen({
+          isManualReplay: true,
+          forceCharKey: btn.getAttribute('data-dw-replay-char')
+        });
+      });
+    });
     settingsGrp.insertBefore(row, settingsGrp.firstElementChild);
   }
 
-  // 활동·기록 탭 대표 성취 배지 아래 '오늘의 표현업' 클릭 핸들러 (추후 본 기능 생성 시 바로 연결)
   window.openTodayExpressionUp = function () {
     if (typeof window.triggerHaptic === 'function') window.triggerHaptic(18);
     if (window.MadeVocaSfx && typeof window.MadeVocaSfx.play === 'function') {
@@ -1780,12 +2143,10 @@
     injectWelcomeDomOnce();
     ensureProfileReplayRow();
 
-    // 부팅 안전 타이머: 비로그인 상태 등 어떤 경우에도 2.2초 후에는 부팅 커튼 자동 해제
     setTimeout(function () {
       document.documentElement.classList.remove('mv-daily-welcome-booting');
     }, 2200);
 
-    // 0ms prehydrate로 이미 myUser가 복원되어 있다면 즉시 체크
     if (getUid()) {
       tryScheduleTodayFirstWelcome();
     }

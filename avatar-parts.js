@@ -14,7 +14,7 @@
   'use strict';
 
   const ASSET_BASE = './assets/avatar/';
-  const ASSET_VER = '?v=20261213_set85';
+  const ASSET_VER = '?v=20261214_set86';
 
   const AVATAR_CHARACTERS = [
     {
