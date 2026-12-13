@@ -307,7 +307,7 @@
     const link = document.createElement('link');
     link.id = 'mvAvatarUiExternalCss';
     link.rel = 'stylesheet';
-    link.href = './avatar-ui.css?v=20261214_set86';
+    link.href = './avatar-ui.css?v=20261214_set87';
     document.head.appendChild(link);
   }
 
@@ -1322,7 +1322,7 @@
 
         <div class="mv-summon-emblem-stage">
           <img
-            src="./assets/avatar/summon_circle.webp?v=20261214_set86"
+            src="./assets/avatar/summon_circle.webp?v=20261214_set87"
             alt="코스튬 소환진"
             class="mv-summon-emblem-img"
             width="112"

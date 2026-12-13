@@ -1,5 +1,5 @@
 // ============================================================================
-// 메이드보카 (MadeVoca) 일일 첫 로그인 랜덤 캐릭터 웰컴 & 모션 애니메이션 모듈 (daily-welcome.js v88)
+// 메이드보카 (MadeVoca) 일일 첫 로그인 랜덤 캐릭터 웰컴 & 모션 애니메이션 모듈 (daily-welcome.js v89 · 똑끼 6종 + 안개 6종 투명 애니메이션 통합)
 // - 750개 고유 대사 완전체 + 감정·요일·시간대별 6종 투명 애니메이션(Animated WebP) 자동 매칭
 // - 영상 원본 세로 비율(316:463) 100% 보존 상단 말풍선 디자인 (가로 늘어남 제로)
 // - 5단계("오늘은 뭐부터 시작할까?") 진입 시 캐릭터가 먼저 부드럽게 축소되어 공간을 확보한 뒤 하단 3버튼 등장
@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const ASSET_VER = '?v=20261214_set86';
+  const ASSET_VER = '?v=20261214_set87';
   const DAILY_SEEN_PREFIX = 'madevoca_daily_welcome_v84_';
 
   const CHARACTER_META = {
@@ -31,7 +31,14 @@
       id: 'angae',
       name: '안개',
       img: './assets/welcome/char_angae.webp' + ASSET_VER,
-      motions: null, // 안개 영상 업로드 시 즉시 6종 모션 연결 가능하도록 동일 규격 준비 완료
+      motions: {
+        wave: './assets/welcome/angae_wave.webp' + ASSET_VER,
+        smile: './assets/welcome/angae_smile.webp' + ASSET_VER,
+        cozy: './assets/welcome/angae_cozy.webp' + ASSET_VER,
+        proud: './assets/welcome/angae_proud.webp' + ASSET_VER,
+        cheer: './assets/welcome/angae_cheer.webp' + ASSET_VER,
+        spin: './assets/welcome/angae_spin.webp' + ASSET_VER
+      },
       pillBg: '#E2E8F0',
       pillText: '#334155',
       accentBorder: 'rgba(100, 116, 139, 0.24)'
@@ -1623,6 +1630,11 @@
         color: #BE185D;
         border-color: rgba(236, 72, 153, 0.22);
       }
+      .mv-dw-replay-chip.slate {
+        background: #E2E8F0;
+        color: #334155;
+        border-color: rgba(100, 116, 139, 0.24);
+      }
     `;
     document.head.appendChild(st);
 
@@ -2096,7 +2108,7 @@
       <span>오늘의 첫 인사 다시보기</span>
       <span class="mv-dw-replay-chips">
         <button type="button" class="mv-dw-replay-chip pink" data-dw-replay-char="ttokki">똑끼</button>
-        <button type="button" class="mv-dw-replay-chip" data-dw-replay-char="angae">안개</button>
+        <button type="button" class="mv-dw-replay-chip slate" data-dw-replay-char="angae">안개</button>
         <button type="button" class="mv-dw-replay-chip" data-dw-replay-char="joraengi">조랭이</button>
       </span>
     `;
