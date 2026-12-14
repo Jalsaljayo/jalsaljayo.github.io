@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const ASSET_VER = '?v=20261214_set88';
+  const ASSET_VER = '?v=20261214_set89';
   const DAILY_SEEN_PREFIX = 'madevoca_daily_welcome_v84_';
 
   const CHARACTER_META = {
@@ -1998,7 +1998,22 @@
     }
     document.documentElement.classList.remove('mv-daily-welcome-booting');
 
-    renderCurrentDialogueStep(false);
+    // [v91] 스케치 로딩 화면이 아직 드로잉 중이면 배경에서 캐릭터만 미리 준비해 두고,
+    // 로딩 화면이 걷히는 바로 그 순간 0프레임 손인사 + 첫 문장 타이핑을 시작!
+    if (!options.isManualReplay && window.MadeVocaLoader && typeof window.MadeVocaLoader.isVisible === 'function' && window.MadeVocaLoader.isVisible()) {
+      applyCharacterVisualForCurrentStep(false);
+      updateProgressDotsUI();
+      const txtEl = document.getElementById('mvDwDialogueText');
+      if (txtEl) txtEl.textContent = '';
+      window.MadeVocaLoader.whenHidden(function () {
+        if (!welcomeState.isOpen || welcomeState.isClosing || welcomeState.stepIdx !== 0) return;
+        const cImg = document.getElementById('mvDwCharImg');
+        if (cImg) cImg.removeAttribute('data-cur-motion');
+        renderCurrentDialogueStep(false);
+      });
+    } else {
+      renderCurrentDialogueStep(false);
+    }
   }
 
   function closeWelcomeAndRun(afterCloseFn) {
@@ -2157,6 +2172,27 @@
       });
     });
     settingsGrp.insertBefore(row, settingsGrp.firstElementChild);
+
+    if (!document.getElementById('mvBtnPreviewSketchLoader')) {
+      const loaderRow = document.createElement('button');
+      loaderRow.type = 'button';
+      loaderRow.id = 'mvBtnPreviewSketchLoader';
+      loaderRow.className = 'mv-setting-row';
+      loaderRow.onclick = function () {
+        if (window.MadeVocaLoader && typeof window.MadeVocaLoader.preview === 'function') {
+          window.MadeVocaLoader.preview();
+        }
+      };
+      loaderRow.innerHTML = `
+        <span>로딩 드로잉 화면 보기</span>
+        <span class="mv-setting-chevron">조랭 · 안개 · 똑끼 ›</span>
+      `;
+      if (row.nextSibling) {
+        settingsGrp.insertBefore(loaderRow, row.nextSibling);
+      } else {
+        settingsGrp.appendChild(loaderRow);
+      }
+    }
   }
 
   window.openTodayExpressionUp = function () {

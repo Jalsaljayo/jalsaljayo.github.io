@@ -72,9 +72,9 @@
   </script>
 
   <link rel="stylesheet" as="style" crossorigin="anonymous" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
 
   <!-- 웹 접속 시에만 웹 애드센스 로드 / 네이티브 앱(Capacitor)에서는 Google AdMob SDK 자동 사용 -->
   <script>
@@ -96,12 +96,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v90') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v91') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261214_set88', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261214_set89', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -855,10 +855,379 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261214_set88">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261214_set88">
+  <link rel="stylesheet" href="./theme.css?v=20261214_set89">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261214_set89">
 </head>
 <body>
+
+  <!-- [v91] 조랭 · 안개 · 똑끼 순차 펜선 드로잉 & 한 글자씩 뜨는 로딩 화면 (0ms 즉시 렌더링) -->
+  <style id="mvSketchLoaderStyleV91">
+    #mvSketchLoaderOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: var(--bg-app, #FAF9F6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 24px;
+      user-select: none;
+      -webkit-user-select: none;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.34s ease, transform 0.34s ease, visibility 0.34s ease;
+    }
+    #mvSketchLoaderOverlay.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: scale(1.025);
+    }
+
+    .mv-sk-stage {
+      width: min(92vw, 356px);
+      aspect-ratio: 360 / 156;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mv-sk-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      display: block;
+    }
+
+    .mv-sk-pop {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+    }
+    .mv-sk-line {
+      stroke: #191F28;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 104;
+      stroke-dashoffset: 104;
+    }
+    .mv-sk-fill {
+      opacity: 0;
+    }
+
+    /* 3.4초 주기 순차 드로잉: ① 조랭(0~23%) -> ② 안개(25~49%) -> ③ 똑끼(51~76%) -> 완성 유지 후 리셋 */
+    @keyframes mvDrawJoraengiOutline {
+      0%, 2%    { stroke-dashoffset: 104; opacity: 1; }
+      14%, 88%  { stroke-dashoffset: 0; opacity: 1; }
+      96%, 100% { stroke-dashoffset: 0; opacity: 0; }
+    }
+    @keyframes mvDrawJoraengiFace {
+      0%, 10%   { stroke-dashoffset: 104; opacity: 1; }
+      20%, 88%  { stroke-dashoffset: 0; opacity: 1; }
+      96%, 100% { stroke-dashoffset: 0; opacity: 0; }
+    }
+    @keyframes mvFillJoraengi {
+      0%, 16%   { opacity: 0; }
+      23%, 88%  { opacity: 1; }
+      96%, 100% { opacity: 0; }
+    }
+    @keyframes mvPopJoraengi {
+      0%, 17%   { transform: translateY(0) scale(1); }
+      21%       { transform: translateY(-4px) scale(1.035); }
+      25%, 100% { transform: translateY(0) scale(1); }
+    }
+
+    @keyframes mvDrawAngaeOutline {
+      0%, 24%   { stroke-dashoffset: 104; opacity: 1; }
+      37%, 88%  { stroke-dashoffset: 0; opacity: 1; }
+      96%, 100% { stroke-dashoffset: 0; opacity: 0; }
+    }
+    @keyframes mvDrawAngaeFace {
+      0%, 33%   { stroke-dashoffset: 104; opacity: 1; }
+      45%, 88%  { stroke-dashoffset: 0; opacity: 1; }
+      96%, 100% { stroke-dashoffset: 0; opacity: 0; }
+    }
+    @keyframes mvFillAngae {
+      0%, 40%   { opacity: 0; }
+      48%, 88%  { opacity: 1; }
+      96%, 100% { opacity: 0; }
+    }
+    @keyframes mvPopAngae {
+      0%, 41%   { transform: translateY(0) scale(1); }
+      45%       { transform: translateY(-4px) scale(1.035); }
+      49%, 100% { transform: translateY(0) scale(1); }
+    }
+
+    @keyframes mvDrawTtokkiOutline {
+      0%, 50%   { stroke-dashoffset: 104; opacity: 1; }
+      64%, 88%  { stroke-dashoffset: 0; opacity: 1; }
+      96%, 100% { stroke-dashoffset: 0; opacity: 0; }
+    }
+    @keyframes mvDrawTtokkiFace {
+      0%, 60%   { stroke-dashoffset: 104; opacity: 1; }
+      72%, 88%  { stroke-dashoffset: 0; opacity: 1; }
+      96%, 100% { stroke-dashoffset: 0; opacity: 0; }
+    }
+    @keyframes mvFillTtokki {
+      0%, 67%   { opacity: 0; }
+      75%, 88%  { opacity: 1; }
+      96%, 100% { opacity: 0; }
+    }
+    @keyframes mvPopTtokki {
+      0%, 68%   { transform: translateY(0) scale(1); }
+      72%       { transform: translateY(-4px) scale(1.035); }
+      76%, 100% { transform: translateY(0) scale(1); }
+    }
+
+    .mv-sk-g-joraengi .mv-sk-pop   { animation: mvPopJoraengi 3.4s ease-in-out infinite; }
+    .mv-sk-g-joraengi .sk-out      { animation: mvDrawJoraengiOutline 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .mv-sk-g-joraengi .sk-feat     { animation: mvDrawJoraengiFace 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .mv-sk-g-joraengi .mv-sk-fill  { animation: mvFillJoraengi 3.4s ease-out infinite; }
+
+    .mv-sk-g-angae .mv-sk-pop      { animation: mvPopAngae 3.4s ease-in-out infinite; }
+    .mv-sk-g-angae .sk-out         { animation: mvDrawAngaeOutline 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .mv-sk-g-angae .sk-feat        { animation: mvDrawAngaeFace 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .mv-sk-g-angae .mv-sk-fill     { animation: mvFillAngae 3.4s ease-out infinite; }
+
+    .mv-sk-g-ttokki .mv-sk-pop     { animation: mvPopTtokki 3.4s ease-in-out infinite; }
+    .mv-sk-g-ttokki .sk-out        { animation: mvDrawTtokkiOutline 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .mv-sk-g-ttokki .sk-feat       { animation: mvDrawTtokkiFace 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .mv-sk-g-ttokki .mv-sk-fill    { animation: mvFillTtokki 3.4s ease-out infinite; }
+
+    /* 하단 '로딩중...' 한 글자씩 순차 등장 애니메이션 */
+    .mv-sk-text-row {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 2.5px;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text-main, #1E293B);
+      letter-spacing: 0.02em;
+      height: 24px;
+    }
+    .mv-sk-ch {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(5px) scale(0.92);
+      animation: mvSkCharStep 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      animation-delay: calc(var(--i) * 0.22s);
+    }
+    .mv-sk-ch.dot {
+      color: var(--primary, #3B82A6);
+      font-weight: 900;
+    }
+    @keyframes mvSkCharStep {
+      0%, 4%    { opacity: 0; transform: translateY(5px) scale(0.92); }
+      16%, 76%  { opacity: 1; transform: translateY(0) scale(1); }
+      90%, 100% { opacity: 0; transform: translateY(-2px) scale(0.96); }
+    }
+  </style>
+
+  <div id="mvSketchLoaderOverlay" role="status" aria-live="polite" aria-label="메이드보카 로딩중">
+    <div class="mv-sk-stage">
+      <svg class="mv-sk-svg" viewBox="0 0 360 156" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <!-- 1. 조랭이 얼굴 (동글 말랑 모찌) -->
+        <g class="mv-sk-g-joraengi" transform="translate(8, 38)">
+          <g class="mv-sk-pop">
+            <path class="mv-sk-fill" fill="#FEEED6" d="M 49 17.6 C 21 17.6, 0.2 38.5, 0.2 64.5 C 0.2 85.5, 17 99.5, 50 99.5 C 83 99.5, 99.8 85.5, 99.8 64.5 C 99.8 38.5, 78 17.6, 49 17.6 Z"/>
+            <path class="mv-sk-fill" fill="#EBD7BC" d="M 73 21.5 C 90 31.0, 99.5 47.0, 99.5 64.5 C 99.5 83.5, 85.0 97.2, 61.0 99.2 C 81.5 92.5, 91.5 77.5, 91.2 60.5 C 90.8 42.5, 83.5 29.0, 73 21.5 Z"/>
+            <ellipse class="mv-sk-fill" cx="27.7" cy="31.2" rx="8.2" ry="4.4" transform="rotate(-30 27.7 31.2)" fill="#FFFFFF"/>
+            <circle class="mv-sk-fill" cx="16.2" cy="41.5" r="2.5" fill="#FFFFFF"/>
+            <ellipse class="mv-sk-fill" cx="19.2" cy="73.0" rx="9.0" ry="6.4" fill="#FCC2BA"/>
+            <ellipse class="mv-sk-fill" cx="75.2" cy="74.2" rx="9.2" ry="6.5" fill="#FCC2BA"/>
+
+            <path class="mv-sk-line sk-out" pathLength="100" stroke-width="5.2" d="M 49 17.6 C 21 17.6, 0.2 38.5, 0.2 64.5 C 0.2 85.5, 17 99.5, 50 99.5 C 83 99.5, 99.8 85.5, 99.8 64.5 C 99.8 38.5, 78 17.6, 49 17.6 Z"/>
+            <path class="mv-sk-line sk-feat" pathLength="100" stroke-width="3.8" d="M 21 52.0 Q 28.6 46.2 36.5 50.2"/>
+            <path class="mv-sk-line sk-feat" pathLength="100" stroke-width="3.8" d="M 59.8 50.4 Q 67.8 46.4 75.8 52.4"/>
+            <path class="mv-sk-line sk-feat" pathLength="100" stroke-width="3.8" d="M 23.8 64.9 a 7.2 7.8 0 1 0 14.4 0 a 7.2 7.8 0 1 0 -14.4 0"/>
+            <path class="mv-sk-line sk-feat" pathLength="100" stroke-width="3.8" d="M 57.7 65.4 a 7.3 7.9 0 1 0 14.6 0 a 7.3 7.9 0 1 0 -14.6 0"/>
+            <ellipse class="mv-sk-fill" cx="31.0" cy="64.9" rx="7.2" ry="7.8" fill="#191F28"/>
+            <ellipse class="mv-sk-fill" cx="65.0" cy="65.4" rx="7.3" ry="7.9" fill="#191F28"/>
+            <circle class="mv-sk-fill" cx="28.8" cy="61.8" r="2.5" fill="#FFFFFF"/>
+            <circle class="mv-sk-fill" cx="33.6" cy="67.4" r="1.4" fill="#FFFFFF"/>
+            <circle class="mv-sk-fill" cx="62.8" cy="62.3" r="2.5" fill="#FFFFFF"/>
+            <circle class="mv-sk-fill" cx="67.8" cy="67.9" r="1.4" fill="#FFFFFF"/>
+            <ellipse class="mv-sk-fill" cx="47.4" cy="68.4" rx="2.2" ry="1.6" fill="#191F28"/>
+            <path class="mv-sk-line sk-feat" pathLength="100" stroke-width="3.6" d="M 41.0 74.2 Q 44.2 79.4 47.6 74.0 Q 51.0 79.4 54.4 74.2"/>
+          </g>
+        </g>
+
+        <!-- 2. 안개 얼굴 (시크 반눈 고양이) -->
+        <g class="mv-sk-g-angae" transform="translate(130, 38)">
+          <g class="mv-sk-pop">
+            <path class="mv-sk-fill" fill="#AEB5D1" d="M 33 17.5 C 25 11.0, 16 5.5, 9.5 4.2 C 4.2 12.5, 3.5 28.0, 5.2 42.5 C -0.5 52.5, -0.5 68.5, 5.0 82.0 C 12.0 94.5, 28.0 99.5, 50.0 99.5 C 72.0 99.5, 88.0 94.5, 95.0 81.5 C 100.5 68.0, 100.5 51.5, 94.6 40.5 C 96.2 27.0, 95.2 12.0, 89.5 4.3 C 82.5 6.0, 72.5 12.5, 64.2 18.8 C 55.0 17.0, 42.5 17.0, 33 17.5 Z"/>
+            <path class="mv-sk-fill" fill="#98A0BF" d="M 88.5 7.5 C 94.5 16.0, 95.5 28.5, 94.4 40.5 C 100.2 51.5, 100.2 68.0, 94.8 81.5 C 88.5 93.0, 75.5 98.5, 58.0 99.3 C 78.5 94.0, 90.8 81.0, 91.5 63.0 C 92.0 51.5, 89.5 43.0, 87.8 39.5 C 89.8 26.5, 89.8 15.5, 88.5 7.5 Z"/>
+            <path class="mv-sk-fill" fill="#B8727E" d="M 9.8 36.5 C 9.2 25.0, 10.2 15.8, 13.5 10.8 C 18.5 14.2, 23.2 19.5, 25.8 24.5 C 19.5 28.0, 14.0 31.8, 9.8 36.5 Z"/>
+            <path class="mv-sk-fill" fill="#B8727E" d="M 90.0 36.5 C 90.6 25.0, 89.6 15.8, 86.2 10.8 C 81.2 14.2, 76.5 19.5, 73.8 24.5 C 80.2 28.0, 85.8 31.8, 90.0 36.5 Z"/>
+            <ellipse class="mv-sk-fill" cx="27.7" cy="30.9" rx="8.2" ry="4.4" transform="rotate(-30 27.7 30.9)" fill="#FFFFFF"/>
+            <circle class="mv-sk-fill" cx="16.2" cy="41.3" r="2.5" fill="#FFFFFF"/>
+            <ellipse class="mv-sk-fill" cx="19.2" cy="72.5" rx="9.1" ry="6.5" fill="#F5B4B9"/>
+            <ellipse class="mv-sk-fill" cx="74.8" cy="74.2" rx="9.2" ry="6.5" fill="#F5B4B9"/>
+
+            <path class="mv-sk-line sk-out" pathLength="100" stroke-width="5.2" d="M 33 17.5 C 25 11.0, 16 5.5, 9.5 4.2 C 4.2 12.5, 3.5 28.0, 5.2 42.5 C -0.5 52.5, -0.5 68.5, 5.0 82.0 C 12.0 94.5, 28.0 99.5, 50.0 99.5 C 72.0 99.5, 88.0 94.5, 95.0 81.5 C 100.5 68.0, 100.5 51.5, 94.6 40.5 C 96.2 27.0, 95.2 12.0, 89.5 4.3 C 82.5 6.0, 72.5 12.5, 64.2 18.8 C 55.0 17.0, 42.5 17.0, 33 17.5 Z"/>
+            <path class="mv-sk-line sk-feat" pathLength="100" stroke-width="3.2" d="M 9.8 36.5 C 9.2 25.0, 10.2 15.8, 13.5 10.8 C 18.5 14.2, 23.2 19.5, 25.8 24.5"/>
+            <path class="mv-sk-line sk-feat" pathLength="100" stroke-width="3.2" d="M 90.0 36.5 C 90.6 25.0, 89.6 15.8, 86.2 10.8 C 81.2 14.2, 76.5 19.5, 73.8 24.5"/>
+            <path class="mv-sk-line sk-feat" pathLength="100" stroke-width="3.8" d="M 22.8 49.1 L 37.2 49.1"/>
+            <path class="mv-sk-line sk-feat" pathLength="100" stroke-width="3.8" d="M 59.3 49.4 L 73.4 49.4"/>
+            <path class="mv-sk-fill" fill="#191F28" d="M 22.6 61.5 L 37.4 61.5 C 37.6 69.2, 34.2 72.2, 30.2 72.2 C 26.2 72.2, 22.4 69.2, 22.6 61.5 Z"/>
+            <path class="mv-sk-fill" fill="#191F28" d="M 58.8 61.8 L 73.6 61.8 C 73.8 69.5, 70.4 72.5, 66.4 72.5 C 62.4 72.5, 58.6 69.5, 58.8 61.8 Z"/>
+            <path class="mv-sk-line sk-feat" pathLength="100" stroke-width="3.8" d="M 20.6 61.5 L 38.6 61.5 M 22.6 61.6 C 22.4 69.2, 26.2 72.2, 30.2 72.2 C 34.2 72.2, 37.6 69.2, 37.4 61.6"/>
+            <path class="mv-sk-line sk-feat" pathLength="100" stroke-width="3.8" d="M 57.0 61.8 L 75.2 61.8 M 58.8 61.9 C 58.6 69.5, 62.4 72.5, 66.4 72.5 C 70.4 72.5, 73.8 69.5, 73.6 61.9"/>
+            <ellipse class="mv-sk-fill" cx="26.6" cy="64.4" rx="2.1" ry="1.5" fill="#FFFFFF"/>
+            <ellipse class="mv-sk-fill" cx="62.6" cy="64.7" rx="2.1" ry="1.5" fill="#FFFFFF"/>
+            <ellipse class="mv-sk-fill" cx="47.4" cy="68.4" rx="2.2" ry="1.6" fill="#191F28"/>
+            <path class="mv-sk-line sk-feat" pathLength="100" stroke-width="3.6" d="M 40.9 74.2 Q 44.2 79.3 47.6 73.8 Q 51.0 79.3 54.5 74.2"/>
+            <path class="mv-sk-line sk-feat" pathLength="100" stroke-width="3.2" d="M 5.2 70.2 L 13.0 71.4 M 6.2 77.4 L 13.2 75.2"/>
+            <path class="mv-sk-line sk-feat" pathLength="100" stroke-width="3.2" d="M 93.6 70.1 L 85.8 71.3 M 92.6 77.4 L 85.6 75.2"/>
+          </g>
+        </g>
+
+        <!-- 3. 똑끼 얼굴 (쫑긋 긴 귀 핑크 토끼) -->
+        <g class="mv-sk-g-ttokki" transform="translate(252, 38)">
+          <g class="mv-sk-pop">
+            <path class="mv-sk-fill" fill="#FFD1DC" d="M 40.5 17.6 C 38.0 1.0, 31.0 -26.5, 15.5 -27.6 C 1.5 -26.5, 0.5 0.0, 16.4 23.2 C 3.5 36.5, 0.0 52.0, 0.2 66.0 C 0.5 86.5, 18.0 99.5, 50.0 99.5 C 82.0 99.5, 99.5 86.5, 99.8 66.0 C 100.0 52.0, 96.5 36.5, 83.5 23.4 C 99.5 0.0, 98.5 -26.2, 85.0 -27.2 C 69.5 -26.2, 61.5 1.0, 57.5 17.7 C 52.0 17.2, 46.0 17.2, 40.5 17.6 Z"/>
+            <path class="mv-sk-fill" fill="#EDB5C4" d="M 85.0 -25.0 C 96.8 -22.0, 98.0 1.0, 83.2 23.4 C 96.2 36.5, 99.8 52.0, 99.5 66.0 C 99.0 85.5, 83.0 98.5, 58.0 99.3 C 80.5 93.5, 91.5 79.0, 91.2 62.5 C 91.0 47.5, 86.2 34.5, 76.8 24.5 C 90.2 3.0, 91.2 -17.0, 85.0 -25.0 Z"/>
+            <ellipse class="mv-sk-fill" cx="21.5" cy="-1.5" rx="7.2" ry="17.5" transform="rotate(-15 21.5 -1.5)" fill="#E28C94"/>
+            <ellipse class="mv-sk-fill" cx="78.2" cy="-1.2" rx="7.2" ry="17.5" transform="rotate(15 78.2 -1.2)" fill="#E28C94"/>
+            <ellipse class="mv-sk-fill" cx="27.6" cy="30.8" rx="8.2" ry="4.4" transform="rotate(-30 27.6 30.8)" fill="#FFFFFF"/>
+            <circle class="mv-sk-fill" cx="16.2" cy="41.2" r="2.5" fill="#FFFFFF"/>
+            <ellipse class="mv-sk-fill" cx="19.2" cy="72.5" rx="9.1" ry="6.5" fill="#FDADB4"/>
+            <ellipse class="mv-sk-fill" cx="75.2" cy="74.2" rx="9.3" ry="6.5" fill="#FDADB4"/>
+
+            <path class="mv-sk-line sk-out" pathLength="100" stroke-width="5.2" d="M 40.5 17.6 C 38.0 1.0, 31.0 -26.5, 15.5 -27.6 C 1.5 -26.5, 0.5 0.0, 16.4 23.2 C 3.5 36.5, 0.0 52.0, 0.2 66.0 C 0.5 86.5, 18.0 99.5, 50.0 99.5 C 82.0 99.5, 99.5 86.5, 99.8 66.0 C 100.0 52.0, 96.5 36.5, 83.5 23.4 C 99.5 0.0, 98.5 -26.2, 85.0 -27.2 C 69.5 -26.2, 61.5 1.0, 57.5 17.7 C 52.0 17.2, 46.0 17.2, 40.5 17.6 Z"/>
+            <path class="mv-sk-line sk-feat" pathLength="100" stroke-width="3.8" d="M 20.5 52.0 Q 28.5 46.2 36.6 50.0"/>
+            <path class="mv-sk-line sk-feat" pathLength="100" stroke-width="3.8" d="M 59.6 50.2 Q 67.9 46.4 76.0 52.4"/>
+            <path class="mv-sk-line sk-feat" pathLength="100" stroke-width="3.8" d="M 23.8 64.7 a 7.2 7.9 0 1 0 14.4 0 a 7.2 7.9 0 1 0 -14.4 0"/>
+            <path class="mv-sk-line sk-feat" pathLength="100" stroke-width="3.8" d="M 57.9 65.2 a 7.3 8.0 0 1 0 14.6 0 a 7.3 8.0 0 1 0 -14.6 0"/>
+            <ellipse class="mv-sk-fill" cx="31.0" cy="64.7" rx="7.2" ry="7.9" fill="#191F28"/>
+            <ellipse class="mv-sk-fill" cx="65.2" cy="65.2" rx="7.3" ry="8.0" fill="#191F28"/>
+            <circle class="mv-sk-fill" cx="28.8" cy="61.7" r="2.5" fill="#FFFFFF"/>
+            <circle class="mv-sk-fill" cx="33.6" cy="67.4" r="1.4" fill="#FFFFFF"/>
+            <circle class="mv-sk-fill" cx="62.9" cy="62.3" r="2.5" fill="#FFFFFF"/>
+            <circle class="mv-sk-fill" cx="67.9" cy="67.9" r="1.4" fill="#FFFFFF"/>
+            <path class="mv-sk-line sk-feat" pathLength="100" stroke-width="3.5" d="M 47.5 72.2 L 47.5 74.4 M 40.9 74.6 Q 44.2 79.6 47.5 74.3 Q 50.8 79.6 54.4 74.6"/>
+            <path class="mv-sk-fill" fill="#FF9BB0" d="M 44.0 68.4 Q 47.5 67.2 51.0 68.4 Q 49.4 72.0 47.5 72.3 Q 45.6 72.0 44.0 68.4 Z"/>
+            <path class="mv-sk-line sk-feat" pathLength="100" stroke-width="2.0" d="M 44.0 68.4 Q 47.5 67.2 51.0 68.4 Q 49.4 72.0 47.5 72.3 Q 45.6 72.0 44.0 68.4 Z"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="mv-sk-text-row" aria-hidden="true">
+      <span class="mv-sk-ch" style="--i:0">로</span>
+      <span class="mv-sk-ch" style="--i:1">딩</span>
+      <span class="mv-sk-ch" style="--i:2">중</span>
+      <span class="mv-sk-ch dot" style="--i:3">.</span>
+      <span class="mv-sk-ch dot" style="--i:4">.</span>
+      <span class="mv-sk-ch dot" style="--i:5">.</span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var bootAt = Date.now();
+      var MIN_SHOW_MS = 1850; // 조랭 -> 안개 -> 똑끼 3인방 드로잉 연출을 끊김 없이 보여준 뒤 부드럽게 전환
+      var hideTimer = null;
+      var safetyTimer = null;
+      var closed = false;
+      var hiddenCallbacks = [];
+
+      function flushHiddenCallbacks() {
+        while (hiddenCallbacks.length > 0) {
+          var cb = hiddenCallbacks.shift();
+          try { cb(); } catch (e) {}
+        }
+      }
+
+      function hideNow() {
+        if (closed) return;
+        closed = true;
+        if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+        if (safetyTimer) { clearTimeout(safetyTimer); safetyTimer = null; }
+        var el = document.getElementById('mvSketchLoaderOverlay');
+        if (el) el.classList.add('is-hidden');
+        flushHiddenCallbacks();
+      }
+
+      function dismissWhenReady(forceImmediate) {
+        if (closed) return;
+        if (hideTimer) clearTimeout(hideTimer);
+        var remain = forceImmediate ? 0 : Math.max(0, MIN_SHOW_MS - (Date.now() - bootAt));
+        hideTimer = setTimeout(hideNow, remain);
+      }
+
+      function restartSketchAnimations() {
+        var ov = document.getElementById('mvSketchLoaderOverlay');
+        if (!ov) return;
+        var svg = ov.querySelector('.mv-sk-svg');
+        var row = ov.querySelector('.mv-sk-text-row');
+        if (svg) {
+          var cloneSvg = svg.cloneNode(true);
+          svg.parentNode.replaceChild(cloneSvg, svg);
+        }
+        if (row) {
+          var cloneRow = row.cloneNode(true);
+          row.parentNode.replaceChild(cloneRow, row);
+        }
+      }
+
+      var watcher = setInterval(function () {
+        if (closed) { clearInterval(watcher); return; }
+        var dw = document.getElementById('mvDailyWelcomeOverlay');
+        var fp = document.getElementById('firstProfileModal');
+        var ov = document.getElementById('openingVideoOverlay');
+        var booting = document.documentElement.classList.contains('mv-auth-booting') ||
+                      document.documentElement.classList.contains('mv-daily-welcome-booting');
+
+        if ((dw && dw.classList.contains('open')) ||
+            (fp && fp.classList.contains('open')) ||
+            (ov && ov.classList.contains('open'))) {
+          clearInterval(watcher);
+          dismissWhenReady(false);
+          return;
+        }
+        if (!booting && document.readyState === 'complete') {
+          clearInterval(watcher);
+          dismissWhenReady(false);
+        }
+      }, 85);
+
+      safetyTimer = setTimeout(function () {
+        clearInterval(watcher);
+        hideNow();
+      }, 4800);
+
+      window.MadeVocaLoader = {
+        isVisible: function () {
+          return !closed;
+        },
+        whenHidden: function (cb) {
+          if (typeof cb !== 'function') return;
+          if (closed) {
+            cb();
+          } else {
+            hiddenCallbacks.push(cb);
+          }
+        },
+        show: function () {
+          if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+          closed = false;
+          bootAt = Date.now();
+          restartSketchAnimations();
+          var el = document.getElementById('mvSketchLoaderOverlay');
+          if (el) el.classList.remove('is-hidden');
+        },
+        hide: function (immediate) {
+          dismissWhenReady(Boolean(immediate));
+        },
+        preview: function () {
+          this.show();
+          hideTimer = setTimeout(hideNow, 3350);
+        }
+      };
+    })();
+  </script>
 
   <!-- 오프닝 영상(opening.mp4) 플레이어 오버레이 -->
   <div id="openingVideoOverlay" class="opening-overlay">
@@ -1864,8 +2233,8 @@
 
   <div id="toast">알림</div>
 
-  <script src="./sfx-engine.js?v=20261214_set88"></script>
-  <script src="./quiz-pool-100.js?v=20261214_set88"></script>
+  <script src="./sfx-engine.js?v=20261214_set89"></script>
+  <script src="./quiz-pool-100.js?v=20261214_set89"></script>
   <script>
     // =========================================================================
     // 1. 보안 설정 및 전역 상태 (프론트엔드 API 키 완전 제거 · 서버 프록시 연동)
@@ -4431,33 +4800,30 @@
       const nvDefault = sanitizeAuthNicknameEarly(metaName, email);
       const defaultName = nvDefault.ok ? nvDefault.value : nvDefault.fallback;
 
-      const { data: existing } = await sb.from('students').select('*').eq('user_id', email).maybeSingle();
-      const isAdmin = (await checkIsAdminEmail(email)); // 닉네임 우회 완전 제거
+      // [v91 병렬 부팅 최적화 1단계] 회원 프로필 조회와 관리자 권한 검증 동시 병렬 실행
+      const [{ data: existing }, isAdmin] = await Promise.all([
+        sb.from('students').select('*').eq('user_id', email).maybeSingle(),
+        checkIsAdminEmail(email) // 닉네임 우회 완전 제거
+      ]);
 
       if (existing) {
         const kstBoot = getNowKST();
-        const streakSync = await syncStudentStreak(existing);
-        lastAttendanceSyncedDateKst = kstBoot.date;
-        streakFreezeProtectedToday = streakSync.freezeUsed || 0;
-        const rawFreezeDate = existing.last_freeze_used_date ? String(existing.last_freeze_used_date).slice(0, 10) : '';
-        if (rawFreezeDate === kstBoot.date && streakFreezeProtectedToday === 0) {
-          streakFreezeProtectedToday = 1;
-        }
         let localChanged = 0;
         try {
           if (localStorage.getItem('madevoca_name_changed_v1_' + email) === '1') localChanged = 1;
         } catch (e) {}
         const resolvedNameChanges = Math.max(0, Number(existing.name_change_count) || 0, metaChangeCnt, localChanged);
 
+        // 병렬 로더(그룹·오답노트·일일사용량)가 myUser.userId를 즉시 참조할 수 있도록 선초기화
         myUser = {
           userId: existing.user_id, name: existing.user_name, provider: existing.provider || provider,
           schoolInfo: '', nameChangeCount: resolvedNameChanges, isAdmin,
-          streak: Math.max(1, Number(streakSync.streak) || 1),
-          streakFreezes: Math.max(0, Math.min(2, Number(streakSync.freezes != null ? streakSync.freezes : 1))),
+          streak: Math.max(1, Number(existing.streak) || 1),
+          streakFreezes: Math.max(0, Math.min(2, Number(existing.streak_freezes != null ? existing.streak_freezes : 1))),
           bonusXp: Math.max(0, Number(existing.bonus_xp) || 0),
           spentXp: Math.max(0, Number(existing.avatar_spent_xp) || 0),
           leagueTier: Math.max(0, Math.min(9, Number(existing.league_tier) || 0)),
-          bestStreak: Math.max(1, Number(existing.best_streak) || 0, Number(streakSync.streak) || 1),
+          bestStreak: Math.max(1, Number(existing.best_streak) || 0, Number(existing.streak) || 1),
           bestQuizStreak: Math.max(0, Number(existing.best_quiz_streak) || 0),
           timeHabitDays: Math.max(0, Number(existing.time_habit_days) || 0),
           repBadge: (existing.rep_badge_id && Number(existing.rep_badge_tier) >= 1)
@@ -4465,10 +4831,31 @@
             : null,
           publicCode: existing.public_code ? String(existing.public_code).toUpperCase() : ''
         };
-        myWords = await fetchUserWords(email, isAdmin);
-        await loadUserGroupsAndMap();
-        await loadUserWrongNotes();
-        await syncDailyQuizUsageFromDb();
+
+        // [v91 병렬 부팅 최적화 2단계] 출석동기화 · 단어장 · 그룹 · 오답노트 · 일일퀴즈 5개 DB 작업 동시 병렬 처리 (7 RTT -> 2 RTT)
+        const [streakSync, fetchedWords] = await Promise.all([
+          syncStudentStreak(existing),
+          fetchUserWords(email, isAdmin),
+          loadUserGroupsAndMap(),
+          loadUserWrongNotes(),
+          syncDailyQuizUsageFromDb()
+        ]);
+
+        lastAttendanceSyncedDateKst = kstBoot.date;
+        streakFreezeProtectedToday = streakSync.freezeUsed || 0;
+        const rawFreezeDate = existing.last_freeze_used_date ? String(existing.last_freeze_used_date).slice(0, 10) : '';
+        if (rawFreezeDate === kstBoot.date && streakFreezeProtectedToday === 0) {
+          streakFreezeProtectedToday = 1;
+        }
+        myUser.streak = Math.max(1, Number(streakSync.streak) || 1);
+        myUser.streakFreezes = Math.max(0, Math.min(2, Number(streakSync.freezes != null ? streakSync.freezes : 1)));
+        myUser.bestStreak = Math.max(1, Number(existing.best_streak) || 0, myUser.streak);
+
+        myWords = fetchedWords;
+        bindGroupsToLoadedWords();
+        if (typeof window.__syncFastSnapWithGroups === 'function') {
+          window.__syncFastSnapWithGroups();
+        }
 
         // [v73 교차 검증] 어제 실제 단어 학습 기록이 있거나, 오늘 이미 공부를 마쳤거나, 배너를 닫은 경우 방어권 발동 배너 숨김
         const studiedYesterdayLocal = Array.isArray(myWords) && myWords.some(
@@ -9719,17 +10106,17 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261214_set88"></script>
-  <script src="./avatar-25d-studio.js?v=20261214_set88"></script>
-  <script src="./avatar-gacha.js?v=20261214_set88"></script>
-  <script src="./league.js?v=20261214_set88"></script>
-  <script src="./ui-minimal.js?v=20261214_set88"></script>
-  <script src="./avatar-ui.js?v=20261214_set88"></script>
-  <script src="./achievements.js?v=20261214_set88"></script>
-  <script src="./friends.js?v=20261214_set88"></script>
-  <script src="./tutorial.js?v=20261214_set88"></script>
-  <script src="./summon-tutorial.js?v=20261214_set88"></script>
-  <script src="./daily-welcome.js?v=20261214_set88"></script>
+  <script src="./avatar-parts.js?v=20261214_set89"></script>
+  <script src="./avatar-25d-studio.js?v=20261214_set89"></script>
+  <script src="./avatar-gacha.js?v=20261214_set89"></script>
+  <script src="./league.js?v=20261214_set89"></script>
+  <script src="./ui-minimal.js?v=20261214_set89"></script>
+  <script src="./avatar-ui.js?v=20261214_set89"></script>
+  <script src="./achievements.js?v=20261214_set89"></script>
+  <script src="./friends.js?v=20261214_set89"></script>
+  <script src="./tutorial.js?v=20261214_set89"></script>
+  <script src="./summon-tutorial.js?v=20261214_set89"></script>
+  <script src="./daily-welcome.js?v=20261214_set89"></script>
 
   <script>
     // =========================================================================
@@ -11127,6 +11514,6 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261214_set88"></script>
+  <script src="./xp-sync-v38.js?v=20261214_set89"></script>
 </body>
 </html>

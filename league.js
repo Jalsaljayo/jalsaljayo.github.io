@@ -6,7 +6,7 @@
   'use strict';
 
   const LEAGUE_ASSET_BASE = './assets/league/';
-  const LEAGUE_ASSET_VER = '?v=20261214_set88';
+  const LEAGUE_ASSET_VER = '?v=20261214_set89';
 
   const LEAGUE_TIERS = [
     { id: 0, name: '루키',         short: '루키',    group: 'ROOKIE',  asset: 'badge_01_rookie',    accent: '#4D7C0F', bg: '#F4FCE3', glow: 'rgba(101, 163, 13, 0.24)' },
@@ -1054,6 +1054,7 @@
     if (typeof window.isAchievementHallOpen === 'function' && window.isAchievementHallOpen()) return false;
     if (window.MadeVocaGacha && typeof window.MadeVocaGacha.isOpen === 'function' && window.MadeVocaGacha.isOpen()) return false;
     if (window.MadeVocaDailyWelcome && typeof window.MadeVocaDailyWelcome.isOpen === 'function' && window.MadeVocaDailyWelcome.isOpen()) return false;
+    if (window.MadeVocaLoader && typeof window.MadeVocaLoader.isVisible === 'function' && window.MadeVocaLoader.isVisible()) return false;
 
     // 반드시 단어 학습(#screen-builder)이 아닌 일반 메인 화면(#screen-list)일 때만 재생
     const listScr = document.getElementById('screen-list');
