@@ -72,7 +72,7 @@
   </script>
 
   <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
-  <script defer src="./tabular-parser-local.js?v=20261215_set93"></script>
+  <script defer src="./tabular-parser-local.js?v=20261215_set98"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1" crossorigin="anonymous"></script>
 
   <!-- 웹 접속 시에만 웹 애드센스 로드 / 네이티브 앱(Capacitor)에서는 Google AdMob SDK 자동 사용 -->
@@ -95,12 +95,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v95') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v97-final') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261215_set93', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261215_set98', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -854,8 +854,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261215_set93">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261215_set93">
+  <link rel="stylesheet" href="./theme.css?v=20261215_set98">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261215_set98">
 </head>
 <body>
 
@@ -1623,44 +1623,53 @@
           </button>
         </div>
 
-        <!-- [v72 Step 1] 활동·기록 탭 슬림 퀴즈 진입 카드 (실전 / 오답 복습 전용 화면 분리) -->
-        <div class="mv-quiz-entry-card" id="mvQuizEntryCard">
-          <div class="mv-qentry-head">
-            <span class="mv-qentry-title">퀴즈</span>
-            <span class="mv-qentry-meta" id="mvQuizEntryMeta">오늘 남은 10문제</span>
-          </div>
-          <div class="mv-qentry-btn-row">
-            <button type="button" id="btnOpenQuizNormal" class="mv-qentry-btn normal" onclick="openDedicatedQuizScreen('NORMAL')">
-              <span>실전</span>
-            </button>
-            <button type="button" id="btnOpenQuizReview" class="mv-qentry-btn review" onclick="openDedicatedQuizScreen('REVIEW')">
-              <span>오답 복습</span>
-              <span id="mvEntryWrongCountPill" class="mv-qentry-count-pill" style="display:none;">0</span>
-            </button>
-          </div>
-        </div>
-
         <div style="font-size:14px; font-weight:800; margin-bottom:8px;">성취 뱃지 도감</div>
         <div class="badge-grid" id="badgeCollection"></div>
 
-        <!-- [v84 Step 1] 대표 성취 배지 바로 아래 '오늘의 표현업' 전용 칸 -->
+        <!-- [v96] 대표 성취 배지 바로 아래 '오늘의 표현업' (수능 5대 분야 1,000선 챌린지) -->
         <div id="mvTodayExprUpSection" class="mv-exprup-section">
           <div class="mv-badge-header">
             <span style="font-size:15px; font-weight:800; color:var(--text-main);">오늘의 표현업</span>
-            <span id="mvExprUpMetaBadge" style="font-size:12px; font-weight:700; color:var(--primary);">일일 표현 챌린지</span>
+            <span id="mvExprUpMetaBadge" style="font-size:12px; font-weight:700; color:var(--primary);">오늘 무료 1세트 가능</span>
           </div>
           <div class="mv-exprup-card" id="mvTodayExprUpCard">
             <div class="mv-exprup-info">
               <div class="mv-exprup-chip-row">
-                <span class="mv-exprup-chip">표현력 UP</span>
-                <span class="mv-exprup-chip subtle">오픈 예정</span>
+                <span class="mv-exprup-chip">독서 기초 어휘 · 서술어</span>
+                <span class="mv-exprup-chip subtle">1세트 10문제</span>
               </div>
-              <div class="mv-exprup-title">어휘와 문장 표현력 한 단계 높이기</div>
-              <div class="mv-exprup-desc" id="mvExprUpSubDesc">상황에 꼭 맞는 어휘·관용 표현을 고르는 오늘의 표현업이 이곳에 열립니다.</div>
+              <div class="mv-exprup-title">5대 분야 독서 기본 어휘 · 동사 · 형용사</div>
+              <div class="mv-exprup-desc" id="mvExprUpSubDesc">기출·수능특강·수능완성 필수 어휘를 지문 문맥 속에서 정복하세요.</div>
             </div>
-            <button type="button" id="btnOpenTodayExprUp" class="mv-exprup-cta-btn is-upcoming" disabled aria-disabled="true">
-              <span>오픈 준비 중</span>
+            <button type="button" id="btnOpenTodayExprUp" class="mv-exprup-cta-btn" onclick="if(window.openTodayExpressionUp) window.openTodayExpressionUp()">
+              <span>오늘 표현업 풀기</span>
             </button>
+          </div>
+        </div>
+
+        <!-- [v96] 오늘의 표현업 바로 아래 '퀴즈' (외부 헤더 통일 + 내 단어 20개 잠금 해제형) -->
+        <div id="mvQuizEntrySection" class="mv-quiz-entry-section">
+          <div class="mv-badge-header">
+            <span style="font-size:15px; font-weight:800; color:var(--text-main);">퀴즈</span>
+            <span class="mv-qentry-meta" id="mvQuizEntryMeta">잠금 · 0/20</span>
+          </div>
+          <div class="mv-quiz-entry-card" id="mvQuizEntryCard">
+            <button type="button" id="mvQuizLockedBox" class="mv-qentry-locked-box" onclick="onLockedMyQuizClick()" aria-label="내 단어 20개 달성 시 퀴즈 잠금 해제">
+              <span class="mv-qentry-lock-icon-ring" id="mvQuizLockIconRing" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </span>
+              <span id="mvQuizLockProgressText" class="mv-qentry-lock-count">0/20</span>
+            </button>
+
+            <div id="mvQuizUnlockedRow" class="mv-qentry-btn-row" style="display:none;">
+              <button type="button" id="btnOpenQuizNormal" class="mv-qentry-btn normal" onclick="openDedicatedQuizScreen('NORMAL')">
+                <span>실전</span>
+              </button>
+              <button type="button" id="btnOpenQuizReview" class="mv-qentry-btn review" onclick="openDedicatedQuizScreen('REVIEW')">
+                <span>오답 복습</span>
+                <span id="mvEntryWrongCountPill" class="mv-qentry-count-pill" style="display:none;">0</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -2293,8 +2302,8 @@
 
   <div id="toast">알림</div>
 
-  <script src="./sfx-engine.js?v=20261215_set93"></script>
-  <script src="./quiz-pool-100.js?v=20261215_set93"></script>
+  <script src="./sfx-engine.js?v=20261215_set98"></script>
+  <script src="./quiz-pool-100.js?v=20261215_set98"></script>
   <script>
     // =========================================================================
     // 1. 보안 설정 및 전역 상태 (프론트엔드 API 키 완전 제거 · 서버 프록시 연동)
@@ -2614,6 +2623,11 @@
           const adminScr = document.getElementById('screen-admin');
           if ((builderScr && builderScr.classList.contains('active')) || (adminScr && adminScr.classList.contains('active'))) {
             goToList();
+            return;
+          }
+          const exprPlayScr = document.getElementById('screen-expr-up-play');
+          if (exprPlayScr && exprPlayScr.classList.contains('active') && typeof window.closeExprUpPlayScreen === 'function') {
+            window.closeExprUpPlayScreen();
             return;
           }
           const quizPlayScr = document.getElementById('screen-quiz-play');
@@ -6949,6 +6963,7 @@
         }
       }
       renderStreakFreezeCard();
+      if (typeof syncQuizEntryCardUI === 'function') syncQuizEntryCardUI();
 
       renderSmartFilterBar();
       renderGroupFilterBar();
@@ -9097,13 +9112,61 @@
     let wrongNoteDrawerExpanded = false;
     let justGraduatedLastWrongNote = false;
 
+    const MY_QUIZ_UNLOCK_THRESHOLD = 20;
+
+    function getValidMyQuizWordsPool() {
+      if (!Array.isArray(myWords) || myWords.length === 0) return [];
+      return myWords
+        .map(w => ({ ...normalizeQuizPoolItem(w), isMyWord: true, isCsatPool: false }))
+        .filter(p => p.word && p.meaning);
+    }
+    window.getValidMyQuizWordsPool = getValidMyQuizWordsPool;
+
+    function onLockedMyQuizClick() {
+      if (typeof triggerHaptic === 'function') triggerHaptic([14, 24, 14]);
+      const ring = document.getElementById('mvQuizLockIconRing');
+      if (ring) {
+        ring.classList.remove('is-shaking');
+        void ring.offsetWidth;
+        ring.classList.add('is-shaking');
+      }
+      showToast('단어 20개를 모으면 퀴즈가 열려요!');
+    }
+    window.onLockedMyQuizClick = onLockedMyQuizClick;
+
     function syncQuizEntryCardUI() {
+      const myPool = getValidMyQuizWordsPool();
+      const myCount = myPool.length;
+      const isUnlocked = (myCount >= MY_QUIZ_UNLOCK_THRESHOLD);
+
+      const lockedBox = document.getElementById('mvQuizLockedBox');
+      const unlockedRow = document.getElementById('mvQuizUnlockedRow');
+      const lockProgEl = document.getElementById('mvQuizLockProgressText');
+      const metaEl = document.getElementById('mvQuizEntryMeta');
+
+      if (lockProgEl) {
+        lockProgEl.innerText = `${Math.min(MY_QUIZ_UNLOCK_THRESHOLD, myCount)}/${MY_QUIZ_UNLOCK_THRESHOLD}`;
+      }
+      if (lockedBox) {
+        lockedBox.style.display = isUnlocked ? 'none' : 'flex';
+      }
+      if (unlockedRow) {
+        unlockedRow.style.display = isUnlocked ? 'grid' : 'none';
+      }
+
+      if (!isUnlocked) {
+        if (metaEl) metaEl.innerText = `잠금 · ${myCount}/${MY_QUIZ_UNLOCK_THRESHOLD}`;
+        return;
+      }
+
       const qState = dailyQuizCache || { used: 0, adWatched: 0 };
       const maxAllowed = DAILY_BASE_QUIZ_LIMIT + (Math.min(Number(qState.adWatched) || 0, MAX_DAILY_ADS) * QUIZ_REWARD_PER_AD);
       const remaining = Math.max(0, maxAllowed - (Number(qState.used) || 0));
-      const wCnt = Array.isArray(myWrongNotes) ? myWrongNotes.length : 0;
+      const myWordNormSet = new Set(myPool.map(p => p.word.replace(/\s+/g, '')));
+      const wCnt = Array.isArray(myWrongNotes)
+        ? myWrongNotes.filter(n => myWordNormSet.has(String((n && n.word) || '').replace(/\s+/g, ''))).length
+        : 0;
 
-      const metaEl = document.getElementById('mvQuizEntryMeta');
       if (metaEl) {
         if (remaining > 0) {
           metaEl.innerText = `오늘 남은 ${remaining}문제`;
@@ -9150,6 +9213,11 @@
     window.toggleWrongNoteDrawerInReview = toggleWrongNoteDrawerInReview;
 
     async function openDedicatedQuizScreen(mode, opts) {
+      if (getValidMyQuizWordsPool().length < MY_QUIZ_UNLOCK_THRESHOLD) {
+        onLockedMyQuizClick();
+        syncQuizEntryCardUI();
+        return;
+      }
       const options = opts || {};
       if (typeof triggerHaptic === 'function') triggerHaptic(10);
       const nextMode = (mode === 'REVIEW') ? 'REVIEW' : 'NORMAL';
@@ -9391,55 +9459,45 @@
       limitArea.style.display = 'none';
       document.getElementById('btnNextQuiz').style.display = 'none';
 
-      // [v64] 내 단어 30개 미만 하이브리드 출제 엔진 (내 단어 + 수능 비문학 100선 랜덤 혼합 & 25문제 중복 방지 큐)
-      const HYBRID_QUIZ_WORD_THRESHOLD = 30;
-      const validMyPool = myWords
-        .map(w => ({ ...normalizeQuizPoolItem(w), isMyWord: true, isCsatPool: false }))
-        .filter(p => p.word && p.meaning);
+      // [v96] 100% 내가 만든 단어 전용 실전·오답 퀴즈 엔진 (20개 이상 달성 시에만 진입)
+      const validMyPool = getValidMyQuizWordsPool();
+      if (validMyPool.length < MY_QUIZ_UNLOCK_THRESHOLD) {
+        closeDedicatedQuizScreen();
+        onLockedMyQuizClick();
+        return;
+      }
       const myWordNormSet = new Set(validMyPool.map(p => p.word.replace(/\s+/g, '')));
-
-      const csatOnlyPool = FALLBACK_VOCAB
-        .filter(fb => !myWordNormSet.has(String((fb && fb.word) || '').replace(/\s+/g, '')))
-        .map(fb => ({ ...normalizeQuizPoolItem(fb), isMyWord: false, isCsatPool: true }))
-        .filter(p => p.word && p.meaning);
-
-      const fullPool = [...validMyPool, ...csatOnlyPool];
+      const fullPool = validMyPool;
 
       let targetPool = [];
       if (quizPlayMode === 'REVIEW') {
         targetPool = myWrongNotes
           .map(n => {
             const normW = String((n && n.word) || '').replace(/\s+/g, '');
-            const owned = myWordNormSet.has(normW);
-            return { ...normalizeQuizPoolItem(n), isMyWord: owned, isCsatPool: !owned };
+            const ownedMatch = validMyPool.find(p => p.word.replace(/\s+/g, '') === normW);
+            return ownedMatch ? { ...ownedMatch, isMyWord: true, isCsatPool: false } : null;
           })
-          .filter(p => p.word && p.meaning);
+          .filter(Boolean);
+        if (targetPool.length === 0) {
+          playArea.style.display = 'none';
+          limitArea.style.display = 'none';
+          if (limitBarEl) limitBarEl.style.display = 'none';
+          if (revEmptyArea) {
+            revEmptyArea.style.display = 'block';
+            const empTitle = document.getElementById('reviewEmptyTitle');
+            const empDesc = document.getElementById('reviewEmptyDesc');
+            if (empTitle) empTitle.innerText = '현재 복습할 내 단어 오답이 없어요';
+            if (empDesc) empDesc.innerHTML = '내가 만든 단어 퀴즈에서 틀린 어휘가 생기면 이곳에 기록되어<br>횟수 차감 없이 외울 때까지 복습할 수 있어요.';
+          }
+          return;
+        }
       } else {
         const recentWords = getRecentQuizWordsQueue();
-        if (validMyPool.length < HYBRID_QUIZ_WORD_THRESHOLD) {
-          // 초창기(내 단어 0~29개): 이미 출제된 단어를 25문제 동안 제외하면서 내 단어와 수능 100선을 균형 혼합
-          const recentSet = new Set(recentWords);
-          const unseenMy = validMyPool.filter(p => !recentSet.has(p.word));
-          let unseenCsat = csatOnlyPool.filter(p => !recentSet.has(p.word));
-          if (unseenCsat.length === 0) unseenCsat = csatOnlyPool;
-
-          if (unseenMy.length > 0 && unseenCsat.length > 0) {
-            const myPickProb = Math.min(0.65, Math.max(0.38, validMyPool.length / HYBRID_QUIZ_WORD_THRESHOLD));
-            targetPool = (Math.random() < myPickProb) ? unseenMy : unseenCsat;
-          } else if (unseenMy.length > 0) {
-            targetPool = unseenMy;
-          } else {
-            targetPool = unseenCsat;
-          }
-        } else {
-          // 내 단어 30개 이상 달성 시: 100% 내 단어장 실전 출제 (25문제 순환 중복 방지 유지)
-          const windowCap = Math.min(25, Math.max(0, validMyPool.length - 1));
-          const recentSet = new Set(recentWords.slice(0, windowCap));
-          const unseenMy = validMyPool.filter(p => !recentSet.has(p.word));
-          targetPool = unseenMy.length > 0 ? unseenMy : validMyPool;
-        }
+        const windowCap = Math.min(25, Math.max(0, validMyPool.length - 1));
+        const recentSet = new Set(recentWords.slice(0, windowCap));
+        const unseenMy = validMyPool.filter(p => !recentSet.has(p.word));
+        targetPool = unseenMy.length > 0 ? unseenMy : validMyPool;
       }
-      if (targetPool.length === 0) targetPool = fullPool;
 
       // 유형별 출제 가능 후보 분류 (1: 뜻 고르기 / 2: 출처 문장 빈칸 / 3: 유의어 매칭 / 4: 반의어 매칭)
       const clozeCandidates = targetPool.filter(p => Boolean(buildClozeMaskedSentence(p.word, p.sourceSentence)));
@@ -10187,17 +10245,17 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261215_set93"></script>
-  <script src="./avatar-25d-studio.js?v=20261215_set93"></script>
-  <script src="./avatar-gacha.js?v=20261215_set93"></script>
-  <script src="./league.js?v=20261215_set93"></script>
-  <script src="./ui-minimal.js?v=20261215_set93"></script>
-  <script src="./avatar-ui.js?v=20261215_set93"></script>
-  <script src="./achievements.js?v=20261215_set93"></script>
-  <script src="./friends.js?v=20261215_set93"></script>
-  <script src="./tutorial.js?v=20261215_set93"></script>
-  <script src="./summon-tutorial.js?v=20261215_set93"></script>
-  <script src="./daily-welcome.js?v=20261215_set93"></script>
+  <script src="./avatar-parts.js?v=20261215_set98"></script>
+  <script src="./avatar-25d-studio.js?v=20261215_set98"></script>
+  <script src="./avatar-gacha.js?v=20261215_set98"></script>
+  <script src="./league.js?v=20261215_set98"></script>
+  <script src="./ui-minimal.js?v=20261215_set98"></script>
+  <script src="./avatar-ui.js?v=20261215_set98"></script>
+  <script src="./achievements.js?v=20261215_set98"></script>
+  <script src="./friends.js?v=20261215_set98"></script>
+  <script src="./tutorial.js?v=20261215_set98"></script>
+  <script src="./summon-tutorial.js?v=20261215_set98"></script>
+  <script src="./daily-welcome.js?v=20261215_set98"></script>
 
   <script>
     // =========================================================================
@@ -11597,7 +11655,12 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261215_set93"></script>
-  <script src="./qa-vocab-guard-v93.js?v=20261215_set93"></script>
+  <script src="./xp-sync-v38.js?v=20261215_set98"></script>
+  <script src="./qa-vocab-guard-v93.js?v=20261215_set98"></script>
+  <script src="./expr-up-pool-1.js?v=20261215_set98"></script>
+  <script src="./expr-up-pool-2.js?v=20261215_set98"></script>
+  <script src="./expr-up-pool-3.js?v=20261215_set98"></script>
+  <script src="./expr-up-pool-4.js?v=20261215_set98"></script>
+  <script src="./expr-up.js?v=20261215_set98"></script>
 </body>
 </html>

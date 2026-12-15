@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const ASSET_VER = '?v=20261215_set93';
+  const ASSET_VER = '?v=20261215_set98';
   const DAILY_SEEN_PREFIX = 'madevoca_daily_welcome_v84_';
 
   const CHARACTER_META = {
@@ -1737,16 +1737,17 @@
             <span class="mv-dw-choice-arrow">›</span>
           </button>
 
-          <button type="button" class="mv-dw-choice-btn accent is-upcoming" disabled aria-disabled="true" style="opacity:0.64; cursor:not-allowed; background:var(--surface-muted, #F3F1EC); color:var(--text-sub, #64748B);">
+          <button type="button" class="mv-dw-choice-btn accent" data-dw-route="EXPR_UP">
             <span class="mv-dw-choice-left">
-              <span class="mv-dw-choice-icon" style="background:rgba(25,31,40,0.06); color:var(--text-sub, #64748B);">
+              <span class="mv-dw-choice-icon">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M3 12h18"/><path d="m18.36 5.64-12.72 12.72"/><path d="m5.64 5.64 12.72 12.72"/></svg>
               </span>
               <span class="mv-dw-choice-texts">
-                <span class="mv-dw-choice-title">오늘의 표현업 <span style="font-size:11px; font-weight:800; padding:2px 7px; border-radius:99px; background:rgba(25,31,40,0.08); margin-left:4px;">준비 중</span></span>
-                <span class="mv-dw-choice-sub">상황에 꼭 맞는 어휘·관용 표현 챌린지 오픈 예정</span>
+                <span class="mv-dw-choice-title">오늘 표현업 풀기</span>
+                <span class="mv-dw-choice-sub">5대 분야 독서 기본 어휘 · 동사 · 형용사 챌린지</span>
               </span>
             </span>
+            <span class="mv-dw-choice-arrow">›</span>
           </button>
         </div>
       </div>
@@ -2058,8 +2059,14 @@
         if (typeof window.showScreen === 'function') window.showScreen('screen-list');
         if (typeof window.switchMainTab === 'function') {
           Promise.resolve(window.switchMainTab('quiz', 2)).finally(function () {
-            focusTodayExprUpSection();
+            if (window.MadeVocaExprUp && typeof window.MadeVocaExprUp.open === 'function') {
+              window.MadeVocaExprUp.open();
+            } else {
+              focusTodayExprUpSection();
+            }
           });
+        } else if (window.MadeVocaExprUp && typeof window.MadeVocaExprUp.open === 'function') {
+          window.MadeVocaExprUp.open();
         } else {
           focusTodayExprUpSection();
         }

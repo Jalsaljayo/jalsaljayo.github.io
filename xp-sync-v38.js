@@ -173,6 +173,7 @@
       sourceTag === 'poem_add_all' ||
       sourceTag === 'quiz_word_add' ||
       sourceTag === 'quiz_attempt' ||
+      sourceTag === 'expr_up' ||
       sourceTag === 'daily_quest'
     );
     if (isStudyAction && typeof window.ensureTodayStudyAttendanceSynced === 'function') {
@@ -195,6 +196,9 @@
       let xp = Math.max(0, Number(typeof myUser !== 'undefined' && myUser && myUser.bonusXp ? myUser.bonusXp : 0));
       if (typeof window.getUnpersistedAchievementXp === 'function') {
         xp += Math.max(0, Number(window.getUnpersistedAchievementXp()) || 0);
+      }
+      if (typeof window.getUnpersistedExprUpXp === 'function') {
+        xp += Math.max(0, Number(window.getUnpersistedExprUpXp()) || 0);
       }
       if (typeof myWords !== 'undefined' && Array.isArray(myWords)) {
         for (let i = 0; i < myWords.length; i++) {
