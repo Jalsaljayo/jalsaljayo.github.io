@@ -308,7 +308,7 @@
     const link = document.createElement('link');
     link.id = 'mvAvatarUiExternalCss';
     link.rel = 'stylesheet';
-    link.href = './avatar-ui.css?v=20261215_set92';
+    link.href = './avatar-ui.css?v=20261215_set93';
     document.head.appendChild(link);
   }
 
@@ -1328,7 +1328,7 @@
 
         <div class="mv-summon-emblem-stage">
           <img
-            src="./assets/avatar/summon_circle.webp?v=20261215_set92"
+            src="./assets/avatar/summon_circle.webp?v=20261215_set93"
             alt="코스튬 소환진"
             class="mv-summon-emblem-img"
             width="112"
@@ -1409,7 +1409,7 @@
   window.watchAdForDailySummonTicket = async function () {
     if (avatarState.isBusy) return;
     if (!avatarState.sqlReady) {
-      alert('수파베이스 SQL Editor에서 의상실 통합 SQL이 먼저 실행되어 있는지 확인해 주세요.');
+      if (typeof window.showToast === 'function') window.showToast('의상실 정보를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.');
       return;
     }
 
@@ -1440,7 +1440,7 @@
         const errTxt = String(preErr.message || preErr.code || '');
         if (errTxt.includes('PGRST202') || errTxt.includes('get_my_daily_ad_ticket_status')) {
           avatarState.adTicketSqlReady = false;
-          alert('수파베이스 SQL Editor에서 동봉된 [madevoca-supabase-daily-ad-ticket-v65.sql]을 1회 실행해 주시면 일일 광고 소환권 기능이 활성화됩니다!');
+          console.warn('[MadeVoca Daily Ad Ticket RPC]', errTxt); if (typeof window.showToast === 'function') window.showToast('무료 광고 소환권 서버와 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.');
           return;
         }
         throw preErr;
@@ -1506,7 +1506,7 @@
       }
     } catch (err) {
       console.warn('[MadeVoca] 일일 광고 소환권 지급 오류:', err);
-      alert('광고 소환권 지급 처리 중 오류가 발생했습니다: ' + ((err && err.message) || err));
+      if (typeof window.showToast === 'function') window.showToast('광고 소환권 지급 중 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
     } finally {
       avatarState.isBusy = false;
       refreshAllAvatarWidgets();
@@ -1517,7 +1517,7 @@
   window.buyRouletteTickets = async function (packCount) {
     if (avatarState.isBusy) return;
     if (!avatarState.sqlReady) {
-      alert('수파베이스 SQL Editor에서 [7_부위별3파츠뽑기_도감배경무료해금_개편패치.sql]을 먼저 실행해 주세요.');
+      if (typeof window.showToast === 'function') window.showToast('의상실 정보를 동기화하는 중입니다. 잠시 후 다시 시도해 주세요.');
       return;
     }
     const cost = packCount === 10 ? 400 : 50;
@@ -1547,7 +1547,7 @@
         }
       }
     } catch (err) {
-      alert('티켓 교환 중 오류가 발생했습니다: ' + (err.message || err));
+      console.warn('[MadeVoca Ticket Exchange]', err); if (typeof window.showToast === 'function') window.showToast('티켓 교환 중 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
     } finally {
       avatarState.isBusy = false;
       refreshAllAvatarWidgets();
@@ -1561,7 +1561,7 @@
   window.spinMascotRoulette = async function (spinCount) {
     if (avatarState.isBusy) return;
     if (!avatarState.sqlReady) {
-      alert('수파베이스 SQL Editor에서 [7_부위별3파츠뽑기_도감배경무료해금_개편패치.sql]을 먼저 실행해 주세요.');
+      if (typeof window.showToast === 'function') window.showToast('의상실 정보를 동기화하는 중입니다. 잠시 후 다시 시도해 주세요.');
       return;
     }
     if ((Number(avatarState.tickets) || 0) < spinCount) {
@@ -1590,7 +1590,7 @@
         }
         await syncAvatarStateFromServer(true);
         renderStudioActivePane();
-        alert('수파베이스에 아직 이전 조각 퍼즐 SQL이 적용되어 있습니다.\nSQL Editor에서 [7_부위별3파츠뽑기_도감배경무료해금_개편패치.sql]을 1회 실행해 주시면 3파츠 뽑기로 즉시 전환됩니다!');
+        console.warn('[MadeVoca Legacy Roulette Format]'); if (typeof window.showToast === 'function') window.showToast('소환 정보를 갱신했습니다. 다시 시도해 주세요.');
         return;
       }
 
@@ -1677,7 +1677,7 @@
         window.MadeVocaGacha.cancelPendingStage();
       }
       renderStudioActivePane();
-      alert('소환 처리 중 오류가 발생했습니다: ' + (err.message || err));
+      console.warn('[MadeVoca Roulette Spin]', err); if (typeof window.showToast === 'function') window.showToast('소환 처리 중 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
     }
   };
 
@@ -1685,7 +1685,7 @@
   window.spinGuaranteeRoulette = async function () {
     if (avatarState.isBusy) return;
     if (!avatarState.sqlReady) {
-      alert('수파베이스 SQL Editor에서 [madevoca-supabase-update-v51.sql]을 먼저 실행해 주세요.');
+      if (typeof window.showToast === 'function') window.showToast('의상실 정보를 동기화하는 중입니다. 잠시 후 다시 시도해 주세요.');
       return;
     }
     if ((Number(avatarState.guaranteeTickets) || 0) < 1) {
@@ -1797,10 +1797,9 @@
       }
       renderStudioActivePane();
       const msg = String((err && err.message) || err || '');
-      if (msg.includes('spin_guarantee_ticket') || msg.includes('PGRST202')) {
-        alert('수파베이스 SQL Editor에서 [madevoca-supabase-update-v51.sql]을 1회 실행해 주시면 확정 티켓 소환이 활성화됩니다!');
-      } else {
-        alert('확정 티켓 소환 중 오류가 발생했습니다: ' + msg);
+      console.warn('[MadeVoca Guarantee Spin]', msg);
+      if (typeof window.showToast === 'function') {
+        window.showToast('확정 소환 처리 중 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
       }
     }
   };

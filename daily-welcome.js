@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const ASSET_VER = '?v=20261215_set92';
+  const ASSET_VER = '?v=20261215_set93';
   const DAILY_SEEN_PREFIX = 'madevoca_daily_welcome_v84_';
 
   const CHARACTER_META = {

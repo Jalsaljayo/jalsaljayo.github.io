@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self' https://accounts.google.com https://nid.naver.com; worker-src 'self' blob:; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://*.googlesyndication.com https://*.google.com https://*.google.co.kr https://*.doubleclick.net https://*.adtrafficquality.google https://*.googletagservices.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' blob: https://madevoca.com; frame-src 'self' https://*.googlesyndication.com https://*.google.com https://*.doubleclick.net https://*.adtrafficquality.google; connect-src 'self' https://madevoca.com https://reerlnjgvhxikcoewpsh.supabase.co https://cdn.jsdelivr.net https://*.googlesyndication.com https://*.google.com https://*.google.co.kr https://*.doubleclick.net https://*.adtrafficquality.google;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self' https://accounts.google.com https://nid.naver.com; worker-src 'self' blob:; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdn.sheetjs.com https://*.googlesyndication.com https://*.google.com https://*.google.co.kr https://*.doubleclick.net https://*.adtrafficquality.google https://*.googletagservices.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' blob: https://madevoca.com; frame-src 'self' https://*.googlesyndication.com https://*.google.com https://*.doubleclick.net https://*.adtrafficquality.google; connect-src 'self' https://madevoca.com https://reerlnjgvhxikcoewpsh.supabase.co https://cdn.jsdelivr.net https://*.googlesyndication.com https://*.google.com https://*.google.co.kr https://*.doubleclick.net https://*.adtrafficquality.google;">
   <meta id="metaViewport" name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -72,8 +72,8 @@
   </script>
 
   <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
-  <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
+  <script defer src="./tabular-parser-local.js?v=20261215_set93"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1" crossorigin="anonymous"></script>
 
   <!-- 웹 접속 시에만 웹 애드센스 로드 / 네이티브 앱(Capacitor)에서는 Google AdMob SDK 자동 사용 -->
   <script>
@@ -95,12 +95,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v94') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v95') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261215_set92', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261215_set93', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -854,8 +854,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261215_set92">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261215_set92">
+  <link rel="stylesheet" href="./theme.css?v=20261215_set93">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261215_set93">
 </head>
 <body>
 
@@ -2293,8 +2293,8 @@
 
   <div id="toast">알림</div>
 
-  <script src="./sfx-engine.js?v=20261215_set92"></script>
-  <script src="./quiz-pool-100.js?v=20261215_set92"></script>
+  <script src="./sfx-engine.js?v=20261215_set93"></script>
+  <script src="./quiz-pool-100.js?v=20261215_set93"></script>
   <script>
     // =========================================================================
     // 1. 보안 설정 및 전역 상태 (프론트엔드 API 키 완전 제거 · 서버 프록시 연동)
@@ -2304,8 +2304,47 @@
     const SUPABASE_KEY = 'sb_publishable_twGcUbujfgWFtajD5uDigg_80mLxmvQ';
     const GEMINI_PROXY_URL = `${SUPABASE_URL}/functions/v1/gemini-proxy`;
     const NAVER_AUTH_URL = `${SUPABASE_URL}/functions/v1/naver-auth`;
+    function toSafeUserErrorMessage(err, fallbackMsg = '일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.') {
+      const raw = String((err && (err.message || err.error_description || err.details)) || err || '').trim();
+      if (raw) {
+        console.warn('[MadeVoca Diagnostic]', raw);
+      }
+      if (!raw) return fallbackMsg;
+      const lower = raw.toLowerCase();
+      if (/jwt|token|401|session|not authenticated|refresh_token/.test(lower)) {
+        return '로그인 세션이 만료되었습니다. 다시 로그인한 뒤 이용해 주세요.';
+      }
+      if (/429|rate.?limit|quota|too many/.test(lower)) {
+        return '요청이 일시적으로 집중되었습니다. 잠시 후 다시 시도해 주세요.';
+      }
+      if (/row-level security|permission denied|403|unauthorized/.test(lower)) {
+        return '해당 작업에 대한 접근 권한이 없거나 세션 확인이 필요합니다.';
+      }
+      if (/abort|timeout|시간 초과/.test(lower)) {
+        return '서버 응답이 지연되고 있습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.';
+      }
+      if (/failed to fetch|networkerror|load failed|cors|502|503|504/.test(lower)) {
+        return '네트워크 연결이 불안정합니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
+      }
+      const hasTechLeak = /(sql|pgrst|supabase|postgres|gemini-proxy|naver-auth|relation|column|violates|syntax|constraint|http\s*\d{3}|edge function)/i.test(raw);
+      if (/[가-힣]/.test(raw) && !hasTechLeak && raw.length <= 160) {
+        return raw;
+      }
+      return fallbackMsg;
+    }
+    window.toSafeUserErrorMessage = toSafeUserErrorMessage;
+
     const ADMIN_EMAIL_SHA256 = '667879abc18ea485070e44468f2cdc2d0aa463ff3c68b67fbd04ec97fbc970e2';
     async function checkIsAdminEmail(rawEmail) {
+      // 서버 측 public.is_admin() 보안 RPC가 배포되어 있으면 서버 권위 판정을 최우선 신뢰
+      if (typeof sb !== 'undefined' && sb && typeof sb.rpc === 'function') {
+        try {
+          const { data: srvIsAdmin, error: rpcErr } = await sb.rpc('is_admin');
+          if (!rpcErr && typeof srvIsAdmin === 'boolean') {
+            return srvIsAdmin;
+          }
+        } catch (eRpc) {}
+      }
       const norm = String(rawEmail || '').trim().toLowerCase();
       if (!norm || !window.crypto || !window.crypto.subtle) return false;
       try {
@@ -2464,7 +2503,7 @@
           if (data && data.user) await handleAuthenticatedUser(data.user);
         }
       } catch (err) {
-        alert('소셜 로그인 세션 연결 중 오류가 발생했습니다: ' + (err.message || err));
+        showLoginAuthNotice((err && err.message) || err);
       }
     }
 
@@ -2791,13 +2830,46 @@
     const SYN_ANT_REWARD_PER_AD = 5;
 
     let cachedAccessToken = '';
+    const __mvAuthLockQueues = new Map();
+    async function safeBoundedSupabaseLock(name, acquireTimeout, fn) {
+      const prev = __mvAuthLockQueues.get(name) || Promise.resolve();
+      let releaseLocal;
+      const next = new Promise((resolve) => { releaseLocal = resolve; });
+      __mvAuthLockQueues.set(name, prev.then(() => next, () => next));
+      await prev.catch(() => {});
+      try {
+        if (typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function' && typeof AbortController !== 'undefined') {
+          const ctrl = new AbortController();
+          const waitMs = Math.min(2500, Math.max(800, Number(acquireTimeout) > 0 ? Number(acquireTimeout) : 2200));
+          const timer = setTimeout(() => ctrl.abort(), waitMs);
+          try {
+            return await navigator.locks.request(name, { signal: ctrl.signal }, async () => {
+              clearTimeout(timer);
+              return await fn();
+            });
+          } catch (lockErr) {
+            clearTimeout(timer);
+            if (lockErr && lockErr.name === 'AbortError') {
+              return await fn();
+            }
+            throw lockErr;
+          }
+        }
+        return await fn();
+      } finally {
+        releaseLocal();
+        if (__mvAuthLockQueues.get(name) === next) {
+          __mvAuthLockQueues.delete(name);
+        }
+      }
+    }
+
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
-        // 브라우저 탭 전환·동시 호출 시 발생하는 navigator.locks 무한 대기(데드락) 원천 차단
-        lock: async (_name, _acquireTimeout, fn) => await fn()
+        lock: safeBoundedSupabaseLock
       }
     });
 
@@ -4472,7 +4544,7 @@
         closeAiReportModal();
         showToast('신고가 접수되었습니다. 검토 후 개선하겠습니다.');
       } catch (err) {
-        alert('신고 접수 중 오류가 발생했습니다: ' + err.message);
+        showToast(toSafeUserErrorMessage(err, '신고 접수 중 일시적인 오류가 발생했습니다.'));
       } finally {
         btn.disabled = false; btn.innerText = '신고 접수하기';
       }
@@ -4570,7 +4642,7 @@
         syncAdminGoogleBrandUI();
         showToast('저장 완료! 이제 madevoca.com 구글 로그인 창에 메이드보카가 직접 표시됩니다.');
       } catch (err) {
-        alert('저장 중 오류가 발생했습니다: ' + (err.message || err));
+        showToast(toSafeUserErrorMessage(err, '설정 저장 중 오류가 발생했습니다. 관리자 권한 정책을 확인해 주세요.'));
       } finally {
         if (btn) { btn.disabled = false; btn.innerText = '클라이언트 ID 저장하기'; }
       }
@@ -4610,7 +4682,7 @@
           }
         });
         if (error) {
-          alert(`Google 로그인 연동 중 오류가 발생했습니다: ${error.message}`);
+          showLoginAuthNotice(error && error.message ? error.message : 'google_oauth_error');
           return;
         }
         if (data && data.url) {
@@ -4671,7 +4743,7 @@
 
       const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: redirectUrl } });
       if (error) {
-        alert(`Google 로그인 연동 중 오류가 발생했습니다: ${error.message}`);
+        showLoginAuthNotice(error && error.message ? error.message : 'google_oauth_error');
       }
     }
 
@@ -4692,18 +4764,16 @@
           body: JSON.stringify({ action: 'init', returnTo })
         });
 
-        if (res.status === 401) {
-          alert('수파베이스 Edge Functions의 [naver-auth] 설정(Settings)에서 [Enforce JWT Verification] 스위치를 꺼주세요.');
-          return;
-        }
-        if (res.status === 404) {
-          alert('수파베이스 Edge Functions에 [naver-auth] 함수를 먼저 배포해 주세요. (동봉된 6_naver_auth_엣지함수코드.ts 참고)');
+        if (res.status === 401 || res.status === 404) {
+          console.warn('[MadeVoca Naver Auth] HTTP status:', res.status);
+          showLoginAuthNotice('네이버 로그인 인증 서버를 점검하고 있습니다. 잠시 후 다시 시도해 주세요.');
           return;
         }
 
         const data = await res.json().catch(() => null);
         if (!res.ok || !data || !data.ok || !data.authUrl) {
-          alert((data && data.error) ? data.error : '네이버 로그인 준비 중 오류가 발생했습니다.');
+          console.warn('[MadeVoca Naver Auth] Invalid payload:', data);
+          showLoginAuthNotice((data && data.error) ? data.error : '네이버 로그인 준비 중 일시적인 오류가 발생했습니다.');
           return;
         }
 
@@ -4716,7 +4786,8 @@
         }
         window.location.href = data.authUrl;
       } catch (err) {
-        alert('네이버 로그인 서버에 연결할 수 없습니다. 수파베이스 [naver-auth] 배포 상태를 확인해 주세요.');
+        console.warn('[MadeVoca Naver Auth] Network error:', err);
+        showLoginAuthNotice('네이버 로그인 서버에 연결할 수 없습니다. 네트워크 상태를 확인해 주세요.');
       } finally {
         setTimeout(() => {
           if (btn) btn.disabled = false;
@@ -5123,7 +5194,7 @@
         showScreen('screen-login');
         alert('회원 탈퇴 및 모든 개인정보·학습 데이터 파기가 완료되었습니다.');
       } catch (err) {
-        alert('회원 탈퇴 처리 중 오류가 발생했습니다: ' + err.message);
+        showToast(toSafeUserErrorMessage(err, '회원 탈퇴 처리 중 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.'));
       }
     }
 // [PART 2 끝 - 바로 아래 줄에 PART 3 코드를 이어서 붙여넣으세요]
@@ -5443,57 +5514,36 @@
       saveOrShareCsvFile('메이드보카_단어등록_양식.csv', '\uFEFF' + csvLines.join('\r\n'), 'CSV 기본 양식이 준비되었습니다.');
     }
 
-    let __mvXlsxLoadPromise = null;
-    window.ensureXlsxLoaded = function () {
-      if (typeof window.XLSX !== 'undefined' && window.XLSX && typeof window.XLSX.read === 'function') {
-        return Promise.resolve(window.XLSX);
+    async function parseUploadedTabularMatrix(file) {
+      if (window.MadeVocaTabular && typeof window.MadeVocaTabular.parseFileToMatrix === 'function') {
+        return await window.MadeVocaTabular.parseFileToMatrix(file);
       }
-      if (__mvXlsxLoadPromise) return __mvXlsxLoadPromise;
-      __mvXlsxLoadPromise = new Promise(function (resolve, reject) {
-        const sc = document.createElement('script');
-        sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
-        sc.crossOrigin = 'anonymous';
-        sc.onload = function () {
-          if (window.XLSX) resolve(window.XLSX);
-          else { __mvXlsxLoadPromise = null; reject(new Error('엑셀/CSV 파서를 불러오지 못했습니다.')); }
-        };
-        sc.onerror = function () {
-          __mvXlsxLoadPromise = null;
-          reject(new Error('네트워크 연결을 확인한 뒤 다시 CSV/엑셀 불러오기를 시도해 주세요.'));
-        };
-        document.head.appendChild(sc);
-      });
-      return __mvXlsxLoadPromise;
-    };
+      throw new Error('파일 파서를 준비하는 중입니다. 잠시 후 다시 시도해 주세요.');
+    }
+
+    async function parseUploadedTabularObjects(file) {
+      if (window.MadeVocaTabular && typeof window.MadeVocaTabular.parseFileToObjects === 'function') {
+        return await window.MadeVocaTabular.parseFileToObjects(file);
+      }
+      throw new Error('파일 파서를 준비하는 중입니다. 잠시 후 다시 시도해 주세요.');
+    }
 
     async function handleUserCsvImport(inputEl) {
       const file = inputEl.files && inputEl.files[0];
       if (!file || !myUser) return;
       if (file.size > 5 * 1024 * 1024) {
-        alert('5MB 이하의 CSV/엑셀 파일만 등록할 수 있습니다.');
+        showToast('5MB 이하의 CSV/엑셀 파일만 등록할 수 있습니다.');
         inputEl.value = '';
         return;
       }
 
       const statusEl = document.getElementById('userCsvStatus');
       const importBtn = document.getElementById('btnImportCsv');
-      statusEl.style.display = 'block'; statusEl.innerText = 'CSV 파일을 읽는 중...';
+      statusEl.style.display = 'block'; statusEl.innerText = '파일을 읽는 중...';
       importBtn.disabled = true;
 
       try {
-        await window.ensureXlsxLoaded();
-        const buffer = await file.arrayBuffer();
-        let wb = null;
-        if (file.name.toLowerCase().endsWith('.csv')) {
-          let text = new TextDecoder('utf-8').decode(buffer);
-          if (text.includes('\uFFFD')) text = new TextDecoder('euc-kr').decode(buffer);
-          wb = XLSX.read(text, { type: 'string' });
-        } else {
-          wb = XLSX.read(buffer, { type: 'array' });
-        }
-
-        const firstSheet = wb.Sheets[wb.SheetNames[0]];
-        const matrix = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+        const matrix = await parseUploadedTabularMatrix(file);
         if (!matrix || matrix.length === 0) throw new Error('파일 안에 데이터가 없습니다.');
 
         const firstRow = matrix[0].map(c => String(c || '').trim());
@@ -5575,8 +5625,9 @@
         statusEl.innerText = `총 ${dbRecords.length}개의 단어가 암기·퀴즈용(0 XP)으로 등록되었습니다. 직접 3·4단계를 학습하면 XP가 적립됩니다.`;
         showToast(`CSV 단어 ${dbRecords.length}개 등록 완료 (암기·퀴즈용 · 0 XP)`);
       } catch (err) {
-        statusEl.innerText = `오류: ${err.message}`;
-        alert('CSV 등록 중 오류가 발생했습니다: ' + err.message);
+        const safeCsvMsg = toSafeUserErrorMessage(err, 'CSV 파일을 읽는 중 오류가 발생했습니다.');
+        statusEl.innerText = safeCsvMsg;
+        showToast(safeCsvMsg);
       } finally {
         inputEl.value = ''; importBtn.disabled = false;
       }
@@ -6007,7 +6058,7 @@
           showToast(`❄️ 방어권 장착 완료! (${myUser.streakFreezes}/${MAX_STREAK_FREEZES}개)`);
         }
       } catch (err) {
-        alert('방어권 충전 처리 중 오류가 발생했습니다. 2단계 SQL 패치가 실행되었는지 확인해 주세요.\n(' + (err.message || err) + ')');
+        console.warn('[MadeVoca Freeze Buy]', err); showToast('방어권 장착 중 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
       } finally {
         renderMyList();
         renderStreakFreezeCard();
@@ -6042,7 +6093,7 @@
           showToast(`🎁 퀴즈 5정답 보상! 무료 방어권 +1개 획득 (${myUser.streakFreezes}/${MAX_STREAK_FREEZES})`);
         }
       } catch (err) {
-        alert('무료 방어권 수령 중 오류가 발생했습니다. 2단계 SQL 패치 적용 여부를 확인해 주세요.\n(' + (err.message || err) + ')');
+        console.warn('[MadeVoca Freeze Claim]', err); showToast('무료 방어권 수령 중 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
       } finally {
         renderStreakFreezeCard();
       }
@@ -6063,7 +6114,7 @@
       try {
         const { data: res, error } = await sb.rpc('claim_daily_quest_bonus');
         if (error) {
-          if (!silentAuto) alert('보너스 수령 중 오류가 발생했습니다: ' + (error.message || error));
+          console.warn('[MadeVoca Quest Claim]', error); if (!silentAuto) showToast('보너스 수령 중 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
           return;
         }
         if (res) {
@@ -6524,10 +6575,11 @@
         });
       } catch (fetchErr) {
         clearTimeout(timerId);
+        console.warn('[MadeVoca AI Proxy Fetch Error]', fetchErr);
         if (fetchErr && fetchErr.name === 'AbortError') {
-          throw new Error(`응답 시간 초과(${timeoutMs / 1000}초): 수파베이스 gemini-proxy 코드를 최신 타임아웃 버전으로 교체 후 다시 배포해 주세요.`);
+          throw new Error('AI 분석 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.');
         }
-        throw new Error(`네트워크/CORS 연결 실패(${fetchErr.message || fetchErr}): gemini-proxy 이름 확인 및 Details 탭의 JWT 검증 OFF 설정을 확인해 주세요.`);
+        throw new Error('AI 분석 서버와 연결할 수 없습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.');
       }
       clearTimeout(timerId);
 
@@ -6539,7 +6591,14 @@
         return json.data;
       }
       const errDetail = (json && (json.error || json.message)) ? (json.error || json.message) : rawText.slice(0, 180);
-      throw new Error(`HTTP ${res.status}: ${errDetail || '응답 본문 없음'}`);
+      console.warn('[MadeVoca AI Proxy HTTP Error]', res.status, errDetail);
+      if (res.status === 401 || res.status === 403) {
+        throw new Error('로그인 인증 확인이 필요합니다. 다시 로그인한 뒤 이용해 주세요.');
+      }
+      if (res.status === 429) {
+        throw new Error('AI 분석 요청이 일시적으로 많습니다. 잠시 후 다시 시도해 주세요.');
+      }
+      throw new Error('AI 분석 처리 중 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
     }
 
     // [핵심 개선] 문장 맥락·조사 결합·동음이의어를 정밀 판별하는 문맥 의미 추출 엔진
@@ -9804,7 +9863,7 @@
         showToast(`광고 시청 완료! +${QUIZ_REWARD_PER_AD}문제 충전 (${dailyQuizCache.adWatched}/${MAX_DAILY_ADS}회)`);
         generateQuiz();
       } catch (err) {
-        alert('광고 충전 처리 중 오류가 발생했습니다: ' + err.message);
+        console.warn('[MadeVoca Ad Refill]', err); showToast('충전 처리 중 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
       }
     }
 
@@ -9851,7 +9910,7 @@
           `;
         }).join('');
       } catch (err) {
-        box.innerHTML = `<div style="text-align:center; padding:30px 0; color:#B91C1C; font-size:12px;">순위를 불러오지 못했습니다 (${escapeHtml(err.message)})</div>`;
+        console.warn('[MadeVoca Ranking]', err); box.innerHTML = `<div style="text-align:center; padding:30px 0; color:var(--text-sub); font-size:13px;">순위 정보를 불러오지 못했습니다. 잠시 후 새로고침을 눌러 주세요.</div>`;
       }
     }
 
@@ -9953,14 +10012,10 @@
       const wordMap = new Map();
 
       try {
-        await window.ensureXlsxLoaded();
         for (let fIdx = 0; fIdx < files.length; fIdx++) {
           const file = files[fIdx];
           statusBox.innerText = `파일 읽는 중 (${fIdx + 1}/${files.length}): ${file.name}...`;
-          const buffer = await file.arrayBuffer();
-          const wb = XLSX.read(buffer, { type: 'array' });
-          const firstSheet = wb.Sheets[wb.SheetNames[0]];
-          const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+          const rows = await parseUploadedTabularObjects(file);
           if (!rows || rows.length === 0) continue;
 
           const keys = Object.keys(rows[0]);
@@ -10032,8 +10087,9 @@
         refreshStdDictCount(); fireConfetti(true);
         showToast(`사전 어휘 ${allItems.length.toLocaleString()}개 업로드 완료`);
       } catch (err) {
-        btn.disabled = false; statusBox.innerText = `오류 발생: ${err.message}`;
-        alert('업로드 중 오류가 발생했습니다: ' + err.message);
+        const safeUpMsg = toSafeUserErrorMessage(err, '사전 파일 업로드 중 오류가 발생했습니다. 관리자 쓰기 권한을 확인해 주세요.');
+        btn.disabled = false; statusBox.innerText = safeUpMsg;
+        showToast(safeUpMsg);
       }
     }
 
@@ -10131,17 +10187,17 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261215_set92"></script>
-  <script src="./avatar-25d-studio.js?v=20261215_set92"></script>
-  <script src="./avatar-gacha.js?v=20261215_set92"></script>
-  <script src="./league.js?v=20261215_set92"></script>
-  <script src="./ui-minimal.js?v=20261215_set92"></script>
-  <script src="./avatar-ui.js?v=20261215_set92"></script>
-  <script src="./achievements.js?v=20261215_set92"></script>
-  <script src="./friends.js?v=20261215_set92"></script>
-  <script src="./tutorial.js?v=20261215_set92"></script>
-  <script src="./summon-tutorial.js?v=20261215_set92"></script>
-  <script src="./daily-welcome.js?v=20261215_set92"></script>
+  <script src="./avatar-parts.js?v=20261215_set93"></script>
+  <script src="./avatar-25d-studio.js?v=20261215_set93"></script>
+  <script src="./avatar-gacha.js?v=20261215_set93"></script>
+  <script src="./league.js?v=20261215_set93"></script>
+  <script src="./ui-minimal.js?v=20261215_set93"></script>
+  <script src="./avatar-ui.js?v=20261215_set93"></script>
+  <script src="./achievements.js?v=20261215_set93"></script>
+  <script src="./friends.js?v=20261215_set93"></script>
+  <script src="./tutorial.js?v=20261215_set93"></script>
+  <script src="./summon-tutorial.js?v=20261215_set93"></script>
+  <script src="./daily-welcome.js?v=20261215_set93"></script>
 
   <script>
     // =========================================================================
@@ -10870,7 +10926,7 @@
                 showScreen('screen-login');
                 showToast('회원 탈퇴 및 모든 데이터 파기가 완료되었습니다.');
               } catch (err) {
-                showToast('회원 탈퇴 처리 중 오류가 발생했습니다: ' + (err.message || err));
+                showToast(toSafeUserErrorMessage(err, '회원 탈퇴 처리 중 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.'));
               }
             }
           });
@@ -11413,19 +11469,7 @@
             if (importBtn) importBtn.disabled = true;
 
             try {
-              await window.ensureXlsxLoaded();
-              const buffer = await file.arrayBuffer();
-              let wb = null;
-              if (file.name.toLowerCase().endsWith('.csv')) {
-                let text = new TextDecoder('utf-8').decode(buffer);
-                if (text.includes('\uFFFD')) text = new TextDecoder('euc-kr').decode(buffer);
-                wb = XLSX.read(text, { type: 'string' });
-              } else {
-                wb = XLSX.read(buffer, { type: 'array' });
-              }
-
-              const firstSheet = wb.Sheets[wb.SheetNames[0]];
-              const matrix = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+              const matrix = await parseUploadedTabularMatrix(file);
               if (!matrix || matrix.length === 0) throw new Error('파일 안에 데이터가 없습니다.');
 
               const firstRow = matrix[0].map((c) => String(c || '').trim());
@@ -11521,8 +11565,9 @@
               if (statusEl) statusEl.innerText = `총 ${dbRecords.length}개 한글 어휘 등록 완료${skipNote}`;
               showToast(`CSV 단어 ${dbRecords.length}개가 등록되었습니다!${skipNote}`);
             } catch (err) {
-              if (statusEl) statusEl.innerText = err.message || 'CSV 불러오기 실패';
-              showToast(err.message || 'CSV 파일을 읽는 중 오류가 발생했습니다.');
+              const safeMsg = toSafeUserErrorMessage(err, 'CSV 파일을 읽는 중 오류가 발생했습니다.');
+              if (statusEl) statusEl.innerText = safeMsg;
+              showToast(safeMsg);
             } finally {
               if (importBtn) importBtn.disabled = false;
               inputEl.value = '';
@@ -11552,7 +11597,7 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261215_set92"></script>
-  <script src="./qa-vocab-guard-v93.js?v=20261215_set92"></script>
+  <script src="./xp-sync-v38.js?v=20261215_set93"></script>
+  <script src="./qa-vocab-guard-v93.js?v=20261215_set93"></script>
 </body>
 </html>

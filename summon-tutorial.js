@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const ASSET_VER = '?v=20261215_set92';
+  const ASSET_VER = '?v=20261215_set93';
   const DONE_KEY_PREFIX = 'madevoca_summon_tut_done_v74_';
   const FREE_KEY_PREFIX = 'madevoca_summon_tut_free_v74_';
 
@@ -567,7 +567,7 @@
       if (error) {
         const msg = String(error.message || error.code || '');
         if (msg.includes('PGRST202') || msg.includes('claim_free_tutorial_summon_ticket')) {
-          alert('수파베이스 SQL Editor에서 [madevoca-supabase-summon-tutorial-v74.sql]을 1회 실행해 주시면 첫 1회 무료 티켓 교환이 활성화됩니다!');
+          console.warn('[MadeVoca Summon Tutorial RPC]', msg); if (typeof window.showToast === 'function') window.showToast('무료 티켓 지급을 준비하고 있어요. 잠시 후 다시 시도해 주세요.');
           return;
         }
         throw error;
@@ -594,7 +594,7 @@
         );
       }
     } catch (err) {
-      alert('무료 티켓 지급 중 오류가 발생했습니다: ' + ((err && err.message) || err));
+      console.warn('[MadeVoca Summon Tutorial Error]', err); if (typeof window.showToast === 'function') window.showToast('무료 티켓 지급 중 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
     } finally {
       stState.claimingFree = false;
       scheduleRender();

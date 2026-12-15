@@ -987,7 +987,7 @@
         friendState.searchResult = {
           found: false,
           errorMsg: (msg.includes('search_member_by_public_code') || msg.includes('PGRST202'))
-            ? '수파베이스 SQL Editor에서 통합 SQL(v57)을 1회 실행해 주세요.'
+            ? '친구 검색 서버와 일시적으로 연결할 수 없어요. 잠시 후 다시 시도해 주세요.'
             : '검색 중 일시적인 통신 오류가 발생했어요.'
         };
       } else if (data && data.ok) {
@@ -1027,7 +1027,7 @@
       if (error) {
         const msg = String(error.message || '');
         if (msg.includes('send_friend_request') || msg.includes('PGRST202')) {
-          if (typeof window.showToast === 'function') window.showToast('수파베이스에서 통합 SQL(v57)을 1회 실행해 주세요.');
+          console.warn('[MadeVoca Friends RPC]', msg); if (typeof window.showToast === 'function') window.showToast('친구 신청 서버 연결이 지연되고 있어요. 잠시 후 다시 시도해 주세요.');
         } else {
           if (typeof window.showToast === 'function') window.showToast('친구 신청 처리 중 오류가 발생했어요.');
         }

@@ -6,7 +6,7 @@
   'use strict';
 
   const LEAGUE_ASSET_BASE = './assets/league/';
-  const LEAGUE_ASSET_VER = '?v=20261215_set92';
+  const LEAGUE_ASSET_VER = '?v=20261215_set93';
 
   const LEAGUE_TIERS = [
     { id: 0, name: '루키',         short: '루키',    group: 'ROOKIE',  asset: 'badge_01_rookie',    accent: '#4D7C0F', bg: '#F4FCE3', glow: 'rgba(101, 163, 13, 0.24)' },
@@ -991,11 +991,11 @@
       }
     } catch (err) {
       if (box) {
+        console.warn('[MadeVoca League Load]', err);
         box.innerHTML = `
-          <div style="text-align:center; padding:28px 16px; background:var(--surface); border-radius:18px; box-shadow:var(--shadow-card); color:#DC2626; font-size:13px; line-height:1.6;">
-            <strong>주간 리그 서버 패치 대기 중</strong><br>
-            수파베이스 SQL Editor에서 통합 패치 SQL을 실행해 주세요.<br>
-            <span style="font-size:11px; color:var(--text-muted);">(${safeEsc(err.message || err)})</span>
+          <div style="text-align:center; padding:28px 16px; background:var(--surface); border-radius:18px; box-shadow:var(--shadow-card); color:var(--text-sub); font-size:13px; line-height:1.6;">
+            <strong style="color:var(--text-main);">주간 리그 정보를 불러오지 못했어요</strong><br>
+            네트워크 연결을 확인한 뒤 우측 상단 <strong>새로고침</strong>을 눌러 주세요.
           </div>
         `;
       }
