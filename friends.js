@@ -751,7 +751,7 @@
               </div>
             </div>
             <div class="mv-fr-member-right">
-              <span class="mv-fr-xp-txt">${Number(f.weeklyXp) || 0} XP</span>
+              <span class="mv-fr-xp-txt" title="연속 학습 보너스를 포함한 이번 주 총 획득 경험치">주간 총 ${Number(f.weeklyXp) || 0} XP</span>
               <button type="button" class="mv-fr-del-icon-btn" title="친구 끊기" onclick="event.stopPropagation(); window.confirmRemoveFriendByKey('${fKey}')">✕</button>
             </div>
           </div>
@@ -841,7 +841,7 @@
                 <div class="mv-fr-sub-line">
                   <span>연속 ${Number(m.streak) || 1}일</span>
                   <span>·</span>
-                  <span>이번 주 ${Number(m.weeklyXp) || 0} XP</span>
+                  <span title="연속 학습 보너스를 포함한 이번 주 총 획득 경험치">주간 총 ${Number(m.weeklyXp) || 0} XP</span>
                 </div>
               </div>
             </div>

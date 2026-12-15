@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="base-uri 'self'; object-src 'none'; form-action 'self'; worker-src 'self' blob:;">
-  <meta id="metaViewport" name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self' https://accounts.google.com https://nid.naver.com; worker-src 'self' blob:; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://*.googlesyndication.com https://*.google.com https://*.google.co.kr https://*.doubleclick.net https://*.adtrafficquality.google https://*.googletagservices.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' blob: https://madevoca.com; frame-src 'self' https://*.googlesyndication.com https://*.google.com https://*.doubleclick.net https://*.adtrafficquality.google; connect-src 'self' https://madevoca.com https://reerlnjgvhxikcoewpsh.supabase.co https://cdn.jsdelivr.net https://*.googlesyndication.com https://*.google.com https://*.google.co.kr https://*.doubleclick.net https://*.adtrafficquality.google;">
+  <meta id="metaViewport" name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="메이드보카">
@@ -71,10 +71,9 @@
     }
   </script>
 
-  <link rel="stylesheet" as="style" crossorigin="anonymous" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
   <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
 
   <!-- 웹 접속 시에만 웹 애드센스 로드 / 네이티브 앱(Capacitor)에서는 Google AdMob SDK 자동 사용 -->
   <script>
@@ -96,12 +95,12 @@
           if (window.caches && typeof window.caches.keys === 'function') {
             window.caches.keys().then(function(keys) {
               keys.forEach(function(k) {
-                if (k !== 'madevoca-pwa-v91') window.caches.delete(k).catch(function() {});
+                if (k !== 'madevoca-pwa-v94') window.caches.delete(k).catch(function() {});
               });
             }).catch(function() {});
           }
           window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js?v=20261214_set89', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./sw.js?v=20261215_set92', { updateViaCache: 'none' })
               .then(function(reg) { reg.update().catch(function() {}); })
               .catch(function() {});
           });
@@ -855,8 +854,8 @@
     }
     #toast.show { visibility: visible; }
   </style>
-  <link rel="stylesheet" href="./theme.css?v=20261214_set89">
-  <link rel="stylesheet" href="./avatar-ui.css?v=20261214_set89">
+  <link rel="stylesheet" href="./theme.css?v=20261215_set92">
+  <link rel="stylesheet" href="./avatar-ui.css?v=20261215_set92">
 </head>
 <body>
 
@@ -979,20 +978,34 @@
       76%, 100% { transform: translateY(0) scale(1); }
     }
 
-    .mv-sk-g-joraengi .mv-sk-pop   { animation: mvPopJoraengi 3.4s ease-in-out infinite; }
-    .mv-sk-g-joraengi .sk-out      { animation: mvDrawJoraengiOutline 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-    .mv-sk-g-joraengi .sk-feat     { animation: mvDrawJoraengiFace 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-    .mv-sk-g-joraengi .mv-sk-fill  { animation: mvFillJoraengi 3.4s ease-out infinite; }
+    .mv-sk-g-joraengi .mv-sk-pop   { animation: mvPopJoraengi 2.2s ease-in-out infinite; }
+    .mv-sk-g-joraengi .sk-out      { animation: mvDrawJoraengiOutline 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .mv-sk-g-joraengi .sk-feat     { animation: mvDrawJoraengiFace 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .mv-sk-g-joraengi .mv-sk-fill  { animation: mvFillJoraengi 2.2s ease-out infinite; }
 
-    .mv-sk-g-angae .mv-sk-pop      { animation: mvPopAngae 3.4s ease-in-out infinite; }
-    .mv-sk-g-angae .sk-out         { animation: mvDrawAngaeOutline 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-    .mv-sk-g-angae .sk-feat        { animation: mvDrawAngaeFace 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-    .mv-sk-g-angae .mv-sk-fill     { animation: mvFillAngae 3.4s ease-out infinite; }
+    .mv-sk-g-angae .mv-sk-pop      { animation: mvPopAngae 2.2s ease-in-out infinite; }
+    .mv-sk-g-angae .sk-out         { animation: mvDrawAngaeOutline 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .mv-sk-g-angae .sk-feat        { animation: mvDrawAngaeFace 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .mv-sk-g-angae .mv-sk-fill     { animation: mvFillAngae 2.2s ease-out infinite; }
 
-    .mv-sk-g-ttokki .mv-sk-pop     { animation: mvPopTtokki 3.4s ease-in-out infinite; }
-    .mv-sk-g-ttokki .sk-out        { animation: mvDrawTtokkiOutline 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-    .mv-sk-g-ttokki .sk-feat       { animation: mvDrawTtokkiFace 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-    .mv-sk-g-ttokki .mv-sk-fill    { animation: mvFillTtokki 3.4s ease-out infinite; }
+    .mv-sk-g-ttokki .mv-sk-pop     { animation: mvPopTtokki 2.2s ease-in-out infinite; }
+    .mv-sk-g-ttokki .sk-out        { animation: mvDrawTtokkiOutline 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .mv-sk-g-ttokki .sk-feat       { animation: mvDrawTtokkiFace 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .mv-sk-g-ttokki .mv-sk-fill    { animation: mvFillTtokki 2.2s ease-out infinite; }
+
+    .mv-sk-preview-tip {
+      display: none;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-sub, #64748B);
+      margin-top: -8px;
+    }
+    #mvSketchLoaderOverlay.is-preview .mv-sk-preview-tip {
+      display: block;
+    }
+    #mvSketchLoaderOverlay.is-preview {
+      cursor: pointer;
+    }
 
     /* 하단 '로딩중...' 한 글자씩 순차 등장 애니메이션 */
     .mv-sk-text-row {
@@ -1122,16 +1135,41 @@
       <span class="mv-sk-ch dot" style="--i:4">.</span>
       <span class="mv-sk-ch dot" style="--i:5">.</span>
     </div>
+    <div class="mv-sk-preview-tip">화면을 터치하면 바로 닫힙니다</div>
   </div>
 
   <script>
     (function () {
+      var SESSION_BOOT_KEY = 'mv_sketch_boot_shown_v92';
+      var alreadyShownInSession = false;
+      try {
+        alreadyShownInSession = (sessionStorage.getItem(SESSION_BOOT_KEY) === '1');
+        sessionStorage.setItem(SESSION_BOOT_KEY, '1');
+      } catch (e) {}
+
+      var isAuthBootingAtStart = document.documentElement.classList.contains('mv-auth-booting') ||
+                                 document.documentElement.classList.contains('mv-daily-welcome-booting');
       var bootAt = Date.now();
-      var MIN_SHOW_MS = 1850; // 조랭 -> 안개 -> 똑끼 3인방 드로잉 연출을 끊김 없이 보여준 뒤 부드럽게 전환
+      // [U-1 · I-U5 반영] 첫 방문은 최소 0.85초만 노출 후 준비 완료 즉시 해제, 세션 내 재방문은 인위적 대기 0초(비로그인 재방문은 즉시 생략)
+      var MIN_SHOW_MS = alreadyShownInSession ? 0 : 850;
       var hideTimer = null;
       var safetyTimer = null;
       var closed = false;
       var hiddenCallbacks = [];
+
+      var overlayEl = document.getElementById('mvSketchLoaderOverlay');
+      if (alreadyShownInSession && !isAuthBootingAtStart && overlayEl) {
+        closed = true;
+        overlayEl.classList.add('is-hidden');
+      }
+
+      if (overlayEl) {
+        overlayEl.addEventListener('click', function () {
+          if (overlayEl.classList.contains('is-preview')) {
+            hideNow();
+          }
+        });
+      }
 
       function flushHiddenCallbacks() {
         while (hiddenCallbacks.length > 0) {
@@ -1146,6 +1184,7 @@
         if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
         if (safetyTimer) { clearTimeout(safetyTimer); safetyTimer = null; }
         var el = document.getElementById('mvSketchLoaderOverlay');
+        if (el) el.classList.remove('is-preview');
         if (el) el.classList.add('is-hidden');
         flushHiddenCallbacks();
       }
@@ -1154,7 +1193,11 @@
         if (closed) return;
         if (hideTimer) clearTimeout(hideTimer);
         var remain = forceImmediate ? 0 : Math.max(0, MIN_SHOW_MS - (Date.now() - bootAt));
-        hideTimer = setTimeout(hideNow, remain);
+        if (remain <= 0) {
+          hideNow();
+        } else {
+          hideTimer = setTimeout(hideNow, remain);
+        }
       }
 
       function restartSketchAnimations() {
@@ -1172,31 +1215,34 @@
         }
       }
 
-      var watcher = setInterval(function () {
-        if (closed) { clearInterval(watcher); return; }
-        var dw = document.getElementById('mvDailyWelcomeOverlay');
-        var fp = document.getElementById('firstProfileModal');
-        var ov = document.getElementById('openingVideoOverlay');
-        var booting = document.documentElement.classList.contains('mv-auth-booting') ||
-                      document.documentElement.classList.contains('mv-daily-welcome-booting');
+      if (!closed) {
+        var watcher = setInterval(function () {
+          if (closed) { clearInterval(watcher); return; }
+          var dw = document.getElementById('mvDailyWelcomeOverlay');
+          var fp = document.getElementById('firstProfileModal');
+          var ov = document.getElementById('openingVideoOverlay');
+          var booting = document.documentElement.classList.contains('mv-auth-booting') ||
+                        document.documentElement.classList.contains('mv-daily-welcome-booting');
 
-        if ((dw && dw.classList.contains('open')) ||
-            (fp && fp.classList.contains('open')) ||
-            (ov && ov.classList.contains('open'))) {
-          clearInterval(watcher);
-          dismissWhenReady(false);
-          return;
-        }
-        if (!booting && document.readyState === 'complete') {
-          clearInterval(watcher);
-          dismissWhenReady(false);
-        }
-      }, 85);
+          if ((dw && dw.classList.contains('open')) ||
+              (fp && fp.classList.contains('open')) ||
+              (ov && ov.classList.contains('open'))) {
+            clearInterval(watcher);
+            dismissWhenReady(false);
+            return;
+          }
+          // 외부 광고 스크립트(window.load)를 기다리지 않고 DOM과 인증 준비가 끝나는 즉시 해제
+          if (!booting && document.readyState !== 'loading') {
+            clearInterval(watcher);
+            dismissWhenReady(false);
+          }
+        }, 65);
 
-      safetyTimer = setTimeout(function () {
-        clearInterval(watcher);
-        hideNow();
-      }, 4800);
+        safetyTimer = setTimeout(function () {
+          clearInterval(watcher);
+          hideNow();
+        }, 3200);
+      }
 
       window.MadeVocaLoader = {
         isVisible: function () {
@@ -1210,20 +1256,23 @@
             hiddenCallbacks.push(cb);
           }
         },
-        show: function () {
+        show: function (isPreviewMode) {
           if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
           closed = false;
           bootAt = Date.now();
           restartSketchAnimations();
           var el = document.getElementById('mvSketchLoaderOverlay');
-          if (el) el.classList.remove('is-hidden');
+          if (el) {
+            el.classList.toggle('is-preview', Boolean(isPreviewMode));
+            el.classList.remove('is-hidden');
+          }
         },
         hide: function (immediate) {
           dismissWhenReady(Boolean(immediate));
         },
         preview: function () {
-          this.show();
-          hideTimer = setTimeout(hideNow, 3350);
+          this.show(true);
+          hideTimer = setTimeout(hideNow, 2200);
         }
       };
     })();
@@ -1232,7 +1281,7 @@
   <!-- 오프닝 영상(opening.mp4) 플레이어 오버레이 -->
   <div id="openingVideoOverlay" class="opening-overlay">
     <div class="opening-inner-wrap">
-      <video id="openingVideoPlayer" src="./opening.mp4" playsinline webkit-playsinline preload="auto"></video>
+      <video id="openingVideoPlayer" data-src="./opening.mp4" playsinline webkit-playsinline preload="none"></video>
       <button type="button" id="btnSkipOpening" class="btn-skip-opening" onclick="finishOpeningVideo()">건너뛰기 ✕</button>
       <button type="button" id="btnUnmuteOpening" class="btn-unmute-opening" onclick="unmuteOpeningVideo()">소리 켜기</button>
     </div>
@@ -1267,6 +1316,11 @@
       </div>
 
       <div class="social-btn-group">
+        <div id="mvLoginNoticeBox" class="mv-login-notice-box" role="alert" aria-live="assertive" style="display:none;">
+          <span id="mvLoginNoticeText" class="mv-login-notice-text"></span>
+          <button type="button" class="mv-login-notice-close" aria-label="안내 닫기" onclick="hideLoginAuthNotice()">✕</button>
+        </div>
+
         <button type="button" id="btnGoogleOAuth" class="social-login-btn google-btn" onclick="signInWithRealOAuth('google')">
           <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
             <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
@@ -1328,10 +1382,10 @@
 
       <!-- 탭 1: 내 단어장 -->
       <div id="tab-words" class="tab-pane">
-        <div class="reward-summary">
-          <div class="reward-pill" id="filterB" onclick="toggleStarFilter('BRONZE')"><span id="sumB"></span><span id="cntB">0</span></div>
-          <div class="reward-pill" id="filterS" onclick="toggleStarFilter('SILVER')"><span id="sumS"></span><span id="cntS">0</span></div>
-          <div class="reward-pill" id="filterG" onclick="toggleStarFilter('GOLD')"><span id="sumG"></span><span id="cntG">0</span></div>
+        <div class="reward-summary" role="group" aria-label="학습 단계별 별 등급 필터">
+          <div class="reward-pill" id="filterB" role="button" tabindex="0" title="동별 (1·2단계 완료) 어휘만 보기" aria-label="동별 1·2단계 필터" onclick="toggleStarFilter('BRONZE')"><span id="sumB"></span><span class="mv-star-tier-lbl">동별</span><span id="cntB">0</span></div>
+          <div class="reward-pill" id="filterS" role="button" tabindex="0" title="은별 (3단계 완료) 어휘만 보기" aria-label="은별 3단계 필터" onclick="toggleStarFilter('SILVER')"><span id="sumS"></span><span class="mv-star-tier-lbl">은별</span><span id="cntS">0</span></div>
+          <div class="reward-pill" id="filterG" role="button" tabindex="0" title="금별 (4단계 마스터) 어휘만 보기" aria-label="금별 4단계 필터" onclick="toggleStarFilter('GOLD')"><span id="sumG"></span><span class="mv-star-tier-lbl">금별</span><span id="cntG">0</span></div>
         </div>
 
         <div class="search-box-wrap">
@@ -1340,9 +1394,15 @@
           <button id="btnClearSearch" class="search-clear-btn" onclick="clearWordSearch()">✕</button>
         </div>
 
-        <div id="smartFilterBar" class="mv-smart-filter-bar"></div>
+        <div class="mv-chip-scroll-wrap" id="smartFilterScrollWrap">
+          <div id="smartFilterBar" class="mv-smart-filter-bar"></div>
+          <button type="button" class="mv-chip-scroll-cue" id="smartFilterScrollCue" aria-label="필터 더 보기" onclick="scrollChipBarRight('smartFilterBar')">›</button>
+        </div>
 
-        <div id="groupFilterBar" class="group-chip-bar" style="display:none;"></div>
+        <div class="mv-chip-scroll-wrap" id="groupFilterScrollWrap">
+          <div id="groupFilterBar" class="group-chip-bar" style="display:none;"></div>
+          <button type="button" class="mv-chip-scroll-cue" id="groupFilterScrollCue" aria-label="그룹 더 보기" onclick="scrollChipBarRight('groupFilterBar')">›</button>
+        </div>
 
         <div id="wordListToolbar" class="mv-word-list-toolbar">
           <div class="mv-wlt-left">
@@ -1598,8 +1658,8 @@
               <div class="mv-exprup-title">어휘와 문장 표현력 한 단계 높이기</div>
               <div class="mv-exprup-desc" id="mvExprUpSubDesc">상황에 꼭 맞는 어휘·관용 표현을 고르는 오늘의 표현업이 이곳에 열립니다.</div>
             </div>
-            <button type="button" id="btnOpenTodayExprUp" class="mv-exprup-cta-btn" onclick="if(window.openTodayExpressionUp) window.openTodayExpressionUp()">
-              <span>오늘 표현업 풀기</span>
+            <button type="button" id="btnOpenTodayExprUp" class="mv-exprup-cta-btn is-upcoming" disabled aria-disabled="true">
+              <span>오픈 준비 중</span>
             </button>
           </div>
         </div>
@@ -2233,8 +2293,8 @@
 
   <div id="toast">알림</div>
 
-  <script src="./sfx-engine.js?v=20261214_set89"></script>
-  <script src="./quiz-pool-100.js?v=20261214_set89"></script>
+  <script src="./sfx-engine.js?v=20261215_set92"></script>
+  <script src="./quiz-pool-100.js?v=20261215_set92"></script>
   <script>
     // =========================================================================
     // 1. 보안 설정 및 전역 상태 (프론트엔드 API 키 완전 제거 · 서버 프록시 연동)
@@ -2284,15 +2344,65 @@
       return (window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins[pluginName] : null;
     }
 
-    function sanitizeSafeAuthErrorText(rawErr) {
+    function sanitizeSafeAuthErrorText(rawErr, rawCode = '') {
+      let decoded = '';
+      let codeDecoded = '';
       try {
-        return decodeURIComponent(String(rawErr || ''))
+        decoded = decodeURIComponent(String(rawErr || '').replace(/\+/g, ' '))
           .replace(/[\u0000-\u001F\u007F<>]/g, ' ')
-          .trim()
-          .slice(0, 160);
+          .trim();
       } catch (e) {
-        return '소셜 인증 처리 중 오류가 발생했습니다.';
+        decoded = String(rawErr || '').trim();
       }
+      try {
+        codeDecoded = decodeURIComponent(String(rawCode || '').replace(/\+/g, ' ')).trim();
+      } catch (e2) {
+        codeDecoded = String(rawCode || '').trim();
+      }
+      if (decoded || codeDecoded) {
+        console.warn('[MadeVoca Auth Notice]', codeDecoded || '-', decoded || '-');
+      }
+      const combined = (codeDecoded + ' ' + decoded).toLowerCase();
+      if (/access_denied|user_cancelled|user_canceled|cancelled|canceled|consent_required|login_required/.test(combined)) {
+        return '로그인이 취소되었습니다. 다시 시작하려면 아래 로그인 버튼을 눌러 주세요.';
+      }
+      if (/invalid login credentials|invalid_credentials/.test(combined)) {
+        return '이메일 또는 비밀번호가 올바르지 않습니다. 다시 확인해 주세요.';
+      }
+      if (/email not confirmed/.test(combined)) {
+        return '이메일 인증이 완료되지 않은 계정입니다. 메일함을 확인해 주세요.';
+      }
+      if (/too many requests|rate_limit|over_request_rate_limit/.test(combined)) {
+        return '인증 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.';
+      }
+      if (/invalid_grant|expired|bad_oauth_state|flow_state_expired|state/.test(combined)) {
+        return '로그인 인증 유효 시간이 만료되었습니다. 다시 시도해 주세요.';
+      }
+      if (/temporarily_unavailable|server_error|502|503|504|network|fetch/.test(combined)) {
+        return '인증 서버 연결이 일시적으로 지연되었습니다. 잠시 후 다시 시도해 주세요.';
+      }
+      // 이미 한국어 안내 문구인 경우(영문 전용 코드가 아닌 경우) 그대로 전달
+      if (/[가-힣]/.test(decoded) && !/invalid|error|denied|failed|exception|unauthorized/i.test(decoded)) {
+        return decoded.slice(0, 160);
+      }
+      return '로그인 연결 중 일시적인 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.';
+    }
+
+    function showLoginAuthNotice(rawErr, rawCode = '') {
+      const msg = sanitizeSafeAuthErrorText(rawErr, rawCode);
+      const box = document.getElementById('mvLoginNoticeBox');
+      const txt = document.getElementById('mvLoginNoticeText');
+      if (box && txt) {
+        txt.innerText = msg;
+        box.style.display = 'flex';
+      } else if (typeof showToast === 'function') {
+        showToast(msg);
+      }
+    }
+
+    function hideLoginAuthNotice() {
+      const box = document.getElementById('mvLoginNoticeBox');
+      if (box) box.style.display = 'none';
     }
 
     function sanitizeAuthNicknameEarly(rawName, fallbackEmail = '') {
@@ -2332,9 +2442,10 @@
         const hashParams = new URLSearchParams(parsedUrl.hash ? parsedUrl.hash.substring(1) : '');
         const queryParams = parsedUrl.searchParams;
 
-        const authErr = hashParams.get('auth_error') || queryParams.get('auth_error') || queryParams.get('error_description');
-        if (authErr) {
-          alert(sanitizeSafeAuthErrorText(authErr));
+        const authErrCode = hashParams.get('error') || queryParams.get('error') || hashParams.get('auth_error') || queryParams.get('auth_error') || '';
+        const authErrDesc = hashParams.get('error_description') || queryParams.get('error_description') || authErrCode;
+        if (authErrCode || authErrDesc) {
+          showLoginAuthNotice(authErrDesc, authErrCode);
           return;
         }
         const accessToken = hashParams.get('access_token') || queryParams.get('access_token');
@@ -2808,7 +2919,6 @@
       })();
       return attendanceSyncInFlight;
     };
-    let lastPwResetReqAt = 0;
     const MAX_DAILY_SYN_ADS = 5;
     const FREE_DAILY_POEM_LIMIT = 1;
     const POEM_REWARD_PER_AD = 1;
@@ -3029,8 +3139,8 @@
         case 'trophy': return `<svg ${s}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`;
         case 'user': return `<svg ${s}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
         case 'search': return `<svg ${s}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`;
-        case 'soundOn': return `<svg ${s}><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`;
-        case 'soundOff': return `<svg ${s}><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>`;
+        case 'soundOn': return `<svg ${s}><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+        case 'soundOff': return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="line-icon"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15" stroke="#DC2626" stroke-width="2.2"/><line x1="16" y1="9" x2="22" y2="15" stroke="#DC2626" stroke-width="2.2"/></svg>`;
         case 'target': return `<svg ${s}><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>`;
         case 'flame': return `<svg ${s}><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`;
         case 'shield': return `<svg ${s}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v8"/><path d="m8.5 10 7 4"/><path d="m15.5 10-7 4"/></svg>`;
@@ -3081,11 +3191,15 @@
       const unmuteBtn = document.getElementById('btnUnmuteOpening');
       if (!overlay || !video) return;
 
+      if (!video.getAttribute('src')) {
+        video.src = video.getAttribute('data-src') || './opening.mp4';
+        video.load();
+      }
       overlay.classList.remove('fade-out');
       overlay.classList.add('open');
       unmuteBtn.style.display = 'none';
 
-      video.currentTime = 0;
+      try { video.currentTime = 0; } catch (eSeek) {}
       video.onended = function() { finishOpeningVideo(); };
       video.onerror = function() {
         if (!video.dataset.triedRemote) {
@@ -3976,10 +4090,74 @@
       confetti({ particleCount: isBig ? 70 : 30, spread: isBig ? 70 : 50, origin: { y: 0.65 } });
     }
 
+    function syncSoundToggleButtonUI() {
+      const btn = document.getElementById('btnSoundToggle');
+      if (!btn) return;
+      btn.innerHTML = getLineIcon(soundEnabled ? 'soundOn' : 'soundOff', 18);
+      btn.classList.toggle('is-muted', !soundEnabled);
+      btn.setAttribute('aria-pressed', soundEnabled ? 'true' : 'false');
+      const stateTitle = soundEnabled ? '효과음 켜짐 (누르면 꺼짐)' : '효과음 꺼짐 (누르면 켜짐)';
+      btn.setAttribute('title', stateTitle);
+      btn.setAttribute('aria-label', stateTitle);
+    }
+
+    function scrollChipBarRight(barId) {
+      const bar = document.getElementById(barId);
+      if (!bar) return;
+      try {
+        bar.scrollBy({ left: 150, behavior: 'smooth' });
+      } catch (e) {
+        bar.scrollLeft += 150;
+      }
+    }
+
+    function syncChipBarScrollCue(barId, cueId) {
+      const bar = document.getElementById(barId);
+      const cue = document.getElementById(cueId);
+      if (!bar || !cue) return;
+      if (bar.style.display === 'none') {
+        cue.classList.remove('show');
+        bar.classList.remove('has-more-right');
+        return;
+      }
+      const hasOverflow = (bar.scrollWidth - bar.clientWidth) > 8;
+      const atRightEnd = (bar.scrollLeft + bar.clientWidth) >= (bar.scrollWidth - 8);
+      const showMore = hasOverflow && !atRightEnd;
+      cue.classList.toggle('show', showMore);
+      bar.classList.toggle('has-more-right', showMore);
+    }
+
+    function installChipScrollObserversOnce() {
+      [['smartFilterBar', 'smartFilterScrollCue'], ['groupFilterBar', 'groupFilterScrollCue']].forEach(function (pair) {
+        const bar = document.getElementById(pair[0]);
+        if (!bar || bar.dataset.mvScrollCueBound) return;
+        bar.dataset.mvScrollCueBound = '1';
+        bar.addEventListener('scroll', function () {
+          syncChipBarScrollCue(pair[0], pair[1]);
+        }, { passive: true });
+      });
+      window.addEventListener('resize', function () {
+        syncChipBarScrollCue('smartFilterBar', 'smartFilterScrollCue');
+        syncChipBarScrollCue('groupFilterBar', 'groupFilterScrollCue');
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () {
+        syncSoundToggleButtonUI();
+        installChipScrollObserversOnce();
+      });
+    } else {
+      setTimeout(function () {
+        syncSoundToggleButtonUI();
+        installChipScrollObserversOnce();
+      }, 0);
+    }
+
     function toggleSound() {
       soundEnabled = !soundEnabled;
       try { localStorage.setItem('madevoca_sound_on_v71', soundEnabled ? '1' : '0'); } catch (e) {}
-      document.getElementById('btnSoundToggle').innerHTML = getLineIcon(soundEnabled ? 'soundOn' : 'soundOff', 18);
+      syncSoundToggleButtonUI();
       if (soundEnabled && window.MadeVocaSfx && typeof window.MadeVocaSfx.play === 'function') {
         window.MadeVocaSfx.play('COACH_POP');
       }
@@ -3999,7 +4177,7 @@
       setElHtml('bStar2', getStarSvg('SILVER', 16));
       setElHtml('bStar3', getStarSvg('GOLD', 16));
 
-      setElHtml('btnSoundToggle', getLineIcon(soundEnabled ? 'soundOn' : 'soundOff', 18));
+      syncSoundToggleButtonUI();
       setElHtml('questIconBox', getStarSvg('GOLD', 16));
       setElHtml('freezeTitleIcon', getLineIcon('shield', 16));
       setElHtml('searchIconBox', getLineIcon('search', 16));
@@ -4027,10 +4205,15 @@
       const rawHash = window.location.hash ? window.location.hash.substring(1) : '';
       const hashParams = new URLSearchParams(rawHash);
       const queryParams = new URLSearchParams(window.location.search || '');
-      const callbackAuthErr = hashParams.get('auth_error') || queryParams.get('auth_error') || hashParams.get('error_description') || queryParams.get('error_description');
-      if (callbackAuthErr) {
+      const callbackErrCode = hashParams.get('error') || queryParams.get('error') || hashParams.get('auth_error') || queryParams.get('auth_error') || '';
+      const callbackAuthErr = hashParams.get('error_description') || queryParams.get('error_description') || callbackErrCode;
+      if (callbackErrCode || callbackAuthErr) {
         try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
-        setTimeout(() => alert(sanitizeSafeAuthErrorText(callbackAuthErr)), 80);
+        document.documentElement.classList.remove('mv-auth-booting', 'mv-daily-welcome-booting');
+        if (window.MadeVocaLoader && typeof window.MadeVocaLoader.hide === 'function') {
+          window.MadeVocaLoader.hide(true);
+        }
+        showLoginAuthNotice(callbackAuthErr, callbackErrCode);
       }
 
       const hashIdToken = hashParams.get('id_token');
@@ -4216,11 +4399,15 @@
       if (docType === 'TERMS') {
         titleEl.innerText = '메이드보카 서비스 이용약관';
         bodyEl.innerHTML = `
-          <strong>제1조 (목적 및 무료 서비스 운영)</strong><br>본 약관은 메이드보카(MadeVoca)가 무료로 제공하는 국어 어휘 학습 및 고전시가 해독 서비스의 이용 조건과 책임을 규정합니다. 일부 추가 학습 횟수(고전시가 추가 해독, 실전 퀴즈 추가 충전)는 보상형 광고 시청을 통해 무료로 충전할 수 있습니다.<br><br>
-          <strong>제2조 (이용 연령 및 계정 관리)</strong><br>본 서비스는 만 14세 이상 사용자를 대상으로 하며(Google · 네이버 · 이메일 로그인 지원), 이용자는 언제든 앱 내 [내 정보] → [회원 탈퇴] 또는 웹 탈퇴 페이지에서 계정과 모든 데이터를 즉시 영구 삭제할 수 있습니다.<br><br>
-          <strong>제3조 (생성형 AI 활용 고지 및 오류 신고)</strong><br>「인공지능 발전과 신뢰 기반 조성 등에 관한 기본법」에 따라 고지합니다. 본 서비스의 문맥 의미, 유의어·반의어, 고전시가 현대어 풀이 및 작문 피드백은 생성형 인공지능(Google Gemini)에 의해 자동 생성되며 간혹 문법·해석상 오차가 발생할 수 있습니다. 부정확하거나 부적절한 결과는 각 화면의 [ⓘ AI 오류 신고] 버튼으로 즉시 신고할 수 있습니다.<br><br>
-          <strong>제4조 (사전 출처 및 촬영 이미지 저작권 보호)</strong><br>1. 앱 내 국어사전 데이터는 국립국어원 『표준국어대사전』(공공누리 제1유형)을 출처로 합니다.<br>2. 고전시가 탭에서 촬영·선택한 이미지는 개인 학습 보조 목적의 구절 분석에만 일시 메모리 처리된 직후 즉시 폐기되며 서버나 DB에 영구 저장·공유되지 않습니다. 이용자는 제3자의 저작물을 무단 복제·배포해서는 안 됩니다.<br><br>
-          <strong>제5조 (부정 이용 제한)</strong><br>자동화 매크로 등을 이용해 비정상적인 API 과다 호출이나 랭킹 조작을 시도하는 경우 서비스 이용이 제한될 수 있습니다.
+          <div style="font-size:11.5px; color:var(--text-sub); margin-bottom:10px;">시행일자: 2026년 12월 10일 · 최종 개정일: 2026년 12월 15일</div>
+          <strong>제1조 (목적)</strong><br>본 약관은 메이드보카(MadeVoca, https://madevoca.com)가 제공하는 국어 어휘 문해력 4단계 학습, 고전시가 AI 부분 해독 및 실전 복습 퀴즈 서비스의 이용 조건, 절차 및 권리·의무를 규정합니다.<br><br>
+          <strong>제2조 (회원가입 및 계정 관리)</strong><br>1. 본 서비스는 만 14세 이상 이용자를 대상으로 하며, 본인 소유의 Google 또는 네이버 계정 연동을 통해 가입·이용할 수 있습니다(초기 이메일 가입 계정은 웹 계정 삭제 페이지에서 본인 확인 후 탈퇴를 지원합니다).<br>2. 건전한 주간 리그 및 친구 시스템 운영을 위해 가입 후 이름(닉네임) 변경은 계정당 1회로 제한됩니다.<br><br>
+          <strong>제3조 (서비스 제공 및 생성형 AI 투명성 고지)</strong><br>1. 기본 어휘 학습 및 일일 기본 퀴즈·해독은 무료로 제공되며, 추가 학습 횟수는 보상형 광고 시청을 통해 무료 충전할 수 있습니다.<br>2. 「인공지능 발전과 신뢰 기반 조성 등에 관한 기본법」에 따라 고지합니다. 문맥 의미, 유의어·반의어, 고전시가 현대어 풀이 및 예문 피드백은 생성형 AI(Google Gemini)가 자동 생성하며 간혹 해석상 오차가 있을 수 있습니다. 오류 발견 시 각 화면의 [AI 오류 신고]로 즉시 신고할 수 있습니다.<br><br>
+          <strong>제4조 (사전 출처 및 저작권 보호 · 이용자 의무)</strong><br>1. 국어사전 데이터는 국립국어원 『표준국어대사전』(공공누리 제1유형)을 출처로 합니다.<br>2. 고전시가 촬영·선택 이미지는 개인 학습 보조 목적의 구절 분석에만 일시 메모리 처리된 직후 즉시 폐기됩니다. 이용자는 타인의 저작물을 무단 복제·배포하거나 매크로 등 비정상적 자동화 요청으로 서비스 운영을 방해해서는 안 됩니다.<br><br>
+          <strong>제5조 (계약 해지 및 데이터 즉시 파기)</strong><br>이용자는 언제든지 앱 내 [내 정보 → 회원 탈퇴] 또는 웹 계정 삭제 페이지(delete-account.html)에서 이용 계약을 해지할 수 있으며, 탈퇴 실행 즉시 모든 개인정보와 학습 데이터는 유예 기간 없이 영구 파기됩니다.<br><br>
+          <strong>제6조 (서비스 변경 및 책임 제한)</strong><br>1. 서비스는 클라우드·AI API 점검, 천재지변 등 불가피한 사유 발생 시 일시 중단될 수 있습니다.<br>2. 무료로 제공되는 서비스 및 생성형 AI 자동 분석 결과의 참고 활용과 관련하여, 법령에 특별한 규정이 없는 한 서비스 제공자는 간접적·부수적 손해에 대해 책임을 지지 않습니다.<br><br>
+          <strong>제7조 (약관의 변경 및 고지)</strong><br>약관을 개정할 경우 적용일자 및 개정 사유를 명시하여 적용일 7일 전(이용자에게 불리한 변경은 30일 전)부터 서비스 내 공지 또는 약관 페이지를 통해 고지합니다.<br><br>
+          <strong>제8조 (준거법 및 재판관할)</strong><br>본 약관의 해석 및 서비스 이용과 관련한 분쟁에는 대한민국 법률을 적용하며, 분쟁 발생 시 민사소송법에 따른 관할 법원을 제1심 관할 법원으로 합니다.
         `;
       } else {
         titleEl.innerText = '개인정보처리방침 (국외 이전 포함)';
@@ -4538,196 +4725,6 @@
       }
     }
 
-    function openEmailAuthModal(defaultTab = 'SIGNUP') {
-      switchEmailAuthTab(defaultTab);
-      document.getElementById('emailAuthModal').classList.add('open');
-    }
-    function closeEmailAuthModal() { document.getElementById('emailAuthModal').classList.remove('open'); }
-
-    function switchEmailAuthTab(mode) {
-      const isSignup = (mode === 'SIGNUP');
-      document.getElementById('tabBtnEmailSignup').className = 'auth-mode-tab' + (isSignup ? ' active' : '');
-      document.getElementById('tabBtnEmailLogin').className = 'auth-mode-tab' + (!isSignup ? ' active' : '');
-      document.getElementById('emailSignupPane').style.display = isSignup ? 'block' : 'none';
-      document.getElementById('emailLoginPane').style.display = !isSignup ? 'block' : 'none';
-    }
-
-    async function submitDirectEmailSignup() {
-      const suNameEl = document.getElementById('suName');
-      const rawName = suNameEl ? suNameEl.value : '';
-      const email = (document.getElementById('suEmail') ? document.getElementById('suEmail').value : '').trim().toLowerCase();
-      const pw = document.getElementById('suPassword') ? document.getElementById('suPassword').value : '';
-      const pwConfirm = document.getElementById('suPasswordConfirm') ? document.getElementById('suPasswordConfirm').value : '';
-      const ageOk = document.getElementById('chkSuAge14') ? document.getElementById('chkSuAge14').checked : false;
-      const privOk = document.getElementById('chkSuPrivacy') ? document.getElementById('chkSuPrivacy').checked : false;
-
-      const nameValidation = sanitizeAuthNicknameEarly(rawName, email);
-      if (!nameValidation.ok) {
-        alert(rawName.trim() ? nameValidation.msg : '이름 또는 닉네임을 입력해 주세요.');
-        if (suNameEl) suNameEl.focus();
-        return;
-      }
-      const name = nameValidation.value;
-      if (suNameEl) suNameEl.value = name;
-      if (!email || !email.includes('@')) { alert('올바른 이메일 주소를 입력해 주세요.'); return; }
-      if (!pw || pw.length < 6) { alert('비밀번호는 6자리 이상으로 설정해 주세요.'); return; }
-      if (pw !== pwConfirm) { alert('비밀번호와 비밀번호 확인이 일치하지 않습니다.'); return; }
-      if (!ageOk) { alert('만 14세 이상 확인 항목에 체크해 주세요.'); return; }
-      if (!privOk) { alert('이용약관 및 개인정보 처리 동의에 체크해 주세요.'); return; }
-
-      const btn = document.getElementById('btnSubmitDirectSignup');
-      if (btn) { btn.disabled = true; btn.innerText = '가입 처리 중...'; }
-
-      try {
-        const { data, error } = await sb.auth.signUp({
-          email, password: pw,
-          options: {
-            emailRedirectTo: (!isNativeCapacitorApp() && location.protocol === 'https:' && location.hostname !== 'localhost' && !location.hostname.endsWith('github.io')) ? getNormalizedWebRedirectUri() : `${OFFICIAL_WEB_ORIGIN}/`,
-            data: { full_name: name, name_change_count: 0, consent_at: getNowKST().full }
-          }
-        });
-        if (error) throw error;
-        if (btn) { btn.disabled = false; btn.innerText = '시작하기'; }
-
-        if (data && data.session && data.user) {
-          closeEmailAuthModal();
-          await finalizeEmailSignupRecord(email, name);
-        } else {
-          alert('인증 메일이 발송되었습니다. 이메일 확인 링크를 누른 뒤 로그인해 주세요.');
-          switchEmailAuthTab('LOGIN');
-          if (document.getElementById('liEmail')) document.getElementById('liEmail').value = email;
-        }
-      } catch (err) {
-        if (btn) { btn.disabled = false; btn.innerText = '시작하기'; }
-        alert('회원가입 중 오류가 발생했습니다: ' + err.message);
-      }
-    }
-
-    async function finalizeEmailSignupRecord(email, rawName) {
-      const nv = sanitizeAuthNicknameEarly(rawName, email);
-      const name = nv.ok ? nv.value : nv.fallback;
-      const kst = getNowKST();
-      const isAdmin = (await checkIsAdminEmail(email));
-      await sb.from('students').upsert({
-        user_id: email, user_name: name, provider: 'EMAIL', pin: 'EMAIL_AUTH',
-        school_info: '', streak: 1, bonus_xp: 0, last_study_date: kst.date, created_at: kst.full, last_access_at: kst.full
-      });
-      myUser = { userId: email, name, provider: 'EMAIL', schoolInfo: '', nameChangeCount: 0, isAdmin, streak: 1, streakFreezes: 1, bonusXp: 0 };
-      myWords = await fetchUserWords(email, isAdmin);
-      await loadUserGroupsAndMap();
-      await loadUserWrongNotes();
-      await syncDailyQuizUsageFromDb();
-      let pendingRef = '';
-      try { pendingRef = localStorage.getItem('madevoca_pending_referral_v57') || ''; } catch (e) {}
-      let emailRefApplied = null;
-      if (pendingRef && /^@[A-Z0-9]{6}$/.test(pendingRef) && window.MadeVocaFriends && typeof window.MadeVocaFriends.redeemSignupReferral === 'function') {
-        emailRefApplied = await window.MadeVocaFriends.redeemSignupReferral(pendingRef, { fromOnboarding: true });
-      }
-      try { localStorage.removeItem('madevoca_pending_referral_v57'); } catch (e) {}
-
-      setupUserView();
-      checkAndPlayFirstOpening();
-      if (emailRefApplied && emailRefApplied.rewarded) {
-        showToast(`🎁 초대 보상 완료! ${emailRefApplied.inviterName || '친구'}님과 서로 소환권 +10장을 받았어요!`);
-      } else {
-        showToast(`회원가입이 완료되었습니다. 환영합니다, ${name}님!`);
-      }
-    }
-
-    async function loginWithEmailPassword() {
-      const email = document.getElementById('liEmail').value.trim().toLowerCase();
-      const pw = document.getElementById('liPassword').value;
-      if (!email || !pw) { alert('이메일과 비밀번호를 모두 입력해 주세요.'); return; }
-
-      const btn = document.getElementById('btnSubmitEmailLogin');
-      btn.disabled = true; btn.innerText = '로그인 중...';
-      try {
-        const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
-        if (error) throw error;
-        if (data && data.session && data.session.access_token) cachedAccessToken = data.session.access_token;
-        document.getElementById('liPassword').value = '';
-        btn.disabled = false; btn.innerText = '이메일로 로그인하기';
-        closeEmailAuthModal();
-        if (data && data.user) await handleAuthenticatedUser(data.user);
-      } catch (err) {
-        btn.disabled = false; btn.innerText = '이메일로 로그인하기';
-        alert('이메일 또는 비밀번호가 올바르지 않습니다.\n(' + err.message + ')');
-      }
-    }
-
-    async function requestPasswordResetEmail() {
-      const nowMs = Date.now();
-      if (nowMs - lastPwResetReqAt < 30000) {
-        showToast('잠시 후(30초 뒤) 다시 요청할 수 있습니다.');
-        return;
-      }
-      let email = document.getElementById('liEmail').value.trim().toLowerCase();
-      if (!email) {
-        const prompted = prompt('비밀번호 재설정 링크를 받을 가입 이메일 주소를 입력해 주세요:');
-        if (!prompted) return;
-        email = prompted.trim().toLowerCase();
-        document.getElementById('liEmail').value = email;
-      }
-      if (!email.includes('@')) {
-        alert('올바른 이메일 주소를 입력해 주세요.');
-        return;
-      }
-
-      const btn = document.getElementById('btnForgotPw');
-      if (btn) btn.disabled = true;
-      try {
-        const redirectTo = isNativeCapacitorApp()
-          ? APP_OAUTH_REDIRECT_URI
-          : (window.location.origin + window.location.pathname);
-        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
-        if (error) throw error;
-        lastPwResetReqAt = Date.now();
-        alert(`'${email}' 주소로 비밀번호 재설정 링크를 보냈습니다.\n메일함(스팸함 포함)에서 링크를 누르면 새 비밀번호 설정 창이 열립니다.`);
-      } catch (err) {
-        alert('재설정 메일 발송 중 오류가 발생했습니다: ' + (err.message || err));
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-    }
-
-    function openPasswordResetModal() {
-      closeEmailAuthModal();
-      document.getElementById('rstNewPw').value = '';
-      document.getElementById('rstNewPwConfirm').value = '';
-      document.getElementById('passwordResetModal').classList.add('open');
-    }
-
-    function closePasswordResetModal() {
-      document.getElementById('passwordResetModal').classList.remove('open');
-    }
-
-    async function submitNewPasswordReset() {
-      const pw = document.getElementById('rstNewPw').value;
-      const pwConfirm = document.getElementById('rstNewPwConfirm').value;
-      if (!pw || pw.length < 6) {
-        alert('새 비밀번호는 6자리 이상으로 설정해 주세요.');
-        return;
-      }
-      if (pw !== pwConfirm) {
-        alert('새 비밀번호와 비밀번호 확인이 일치하지 않습니다.');
-        return;
-      }
-      const btn = document.getElementById('btnSubmitPwReset');
-      btn.disabled = true; btn.innerText = '변경 중...';
-      try {
-        const { error } = await sb.auth.updateUser({ password: pw });
-        if (error) throw error;
-        document.getElementById('rstNewPw').value = '';
-        document.getElementById('rstNewPwConfirm').value = '';
-        closePasswordResetModal();
-        showToast('새 비밀번호로 안전하게 변경되었습니다!');
-      } catch (err) {
-        alert('비밀번호 변경 중 오류가 발생했습니다: ' + (err.message || err));
-      } finally {
-        btn.disabled = false; btn.innerText = '비밀번호 변경 완료하기';
-      }
-    }
-
     async function syncStudentStreak(existingRow) {
       const kst = getNowKST();
       const fallbackFreezes = (existingRow.streak_freezes != null) ? Number(existingRow.streak_freezes) : 1;
@@ -4878,8 +4875,6 @@
         }
         checkAndPlayFirstOpening();
         autoHealExistingWordMeanings();
-      } else if (provider === 'EMAIL' && metaName) {
-        await finalizeEmailSignupRecord(email, metaName);
       } else {
         pendingOAuthSession = { email, provider, defaultName, isAdmin };
         document.getElementById('regStudentName').value = defaultName;
@@ -5448,6 +5443,29 @@
       saveOrShareCsvFile('메이드보카_단어등록_양식.csv', '\uFEFF' + csvLines.join('\r\n'), 'CSV 기본 양식이 준비되었습니다.');
     }
 
+    let __mvXlsxLoadPromise = null;
+    window.ensureXlsxLoaded = function () {
+      if (typeof window.XLSX !== 'undefined' && window.XLSX && typeof window.XLSX.read === 'function') {
+        return Promise.resolve(window.XLSX);
+      }
+      if (__mvXlsxLoadPromise) return __mvXlsxLoadPromise;
+      __mvXlsxLoadPromise = new Promise(function (resolve, reject) {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+        sc.crossOrigin = 'anonymous';
+        sc.onload = function () {
+          if (window.XLSX) resolve(window.XLSX);
+          else { __mvXlsxLoadPromise = null; reject(new Error('엑셀/CSV 파서를 불러오지 못했습니다.')); }
+        };
+        sc.onerror = function () {
+          __mvXlsxLoadPromise = null;
+          reject(new Error('네트워크 연결을 확인한 뒤 다시 CSV/엑셀 불러오기를 시도해 주세요.'));
+        };
+        document.head.appendChild(sc);
+      });
+      return __mvXlsxLoadPromise;
+    };
+
     async function handleUserCsvImport(inputEl) {
       const file = inputEl.files && inputEl.files[0];
       if (!file || !myUser) return;
@@ -5463,6 +5481,7 @@
       importBtn.disabled = true;
 
       try {
+        await window.ensureXlsxLoaded();
         const buffer = await file.arrayBuffer();
         let wb = null;
         if (file.name.toLowerCase().endsWith('.csv')) {
@@ -6874,6 +6893,11 @@
 
       renderSmartFilterBar();
       renderGroupFilterBar();
+      installChipScrollObserversOnce();
+      requestAnimationFrame(function () {
+        syncChipBarScrollCue('smartFilterBar', 'smartFilterScrollCue');
+        syncChipBarScrollCue('groupFilterBar', 'groupFilterScrollCue');
+      });
 
       const wrongSet = getWrongNoteWordSet();
       const filteredIndexed = [];
@@ -9929,6 +9953,7 @@
       const wordMap = new Map();
 
       try {
+        await window.ensureXlsxLoaded();
         for (let fIdx = 0; fIdx < files.length; fIdx++) {
           const file = files[fIdx];
           statusBox.innerText = `파일 읽는 중 (${fIdx + 1}/${files.length}): ${file.name}...`;
@@ -10106,17 +10131,17 @@
       `).join('');
     }
   </script>
-  <script src="./avatar-parts.js?v=20261214_set89"></script>
-  <script src="./avatar-25d-studio.js?v=20261214_set89"></script>
-  <script src="./avatar-gacha.js?v=20261214_set89"></script>
-  <script src="./league.js?v=20261214_set89"></script>
-  <script src="./ui-minimal.js?v=20261214_set89"></script>
-  <script src="./avatar-ui.js?v=20261214_set89"></script>
-  <script src="./achievements.js?v=20261214_set89"></script>
-  <script src="./friends.js?v=20261214_set89"></script>
-  <script src="./tutorial.js?v=20261214_set89"></script>
-  <script src="./summon-tutorial.js?v=20261214_set89"></script>
-  <script src="./daily-welcome.js?v=20261214_set89"></script>
+  <script src="./avatar-parts.js?v=20261215_set92"></script>
+  <script src="./avatar-25d-studio.js?v=20261215_set92"></script>
+  <script src="./avatar-gacha.js?v=20261215_set92"></script>
+  <script src="./league.js?v=20261215_set92"></script>
+  <script src="./ui-minimal.js?v=20261215_set92"></script>
+  <script src="./avatar-ui.js?v=20261215_set92"></script>
+  <script src="./achievements.js?v=20261215_set92"></script>
+  <script src="./friends.js?v=20261215_set92"></script>
+  <script src="./tutorial.js?v=20261215_set92"></script>
+  <script src="./summon-tutorial.js?v=20261215_set92"></script>
+  <script src="./daily-welcome.js?v=20261215_set92"></script>
 
   <script>
     // =========================================================================
@@ -10735,9 +10760,21 @@
           inpWrap.style.display = 'block';
           inpEl.value = o.defaultValue || '';
           inpEl.placeholder = o.placeholder || '';
+          if (o.requiredExact) {
+            const syncExactLock = function () {
+              btnConfirm.disabled = (inpEl.value.trim() !== o.requiredExact);
+            };
+            syncExactLock();
+            inpEl.oninput = syncExactLock;
+          } else {
+            btnConfirm.disabled = false;
+            inpEl.oninput = null;
+          }
         } else {
           inpWrap.style.display = 'none';
           inpEl.value = '';
+          btnConfirm.disabled = false;
+          inpEl.oninput = null;
         }
 
         activeDialogConfirmCb = function () {
@@ -11376,6 +11413,7 @@
             if (importBtn) importBtn.disabled = true;
 
             try {
+              await window.ensureXlsxLoaded();
               const buffer = await file.arrayBuffer();
               let wb = null;
               if (file.name.toLowerCase().endsWith('.csv')) {
@@ -11514,6 +11552,7 @@
     })();
   </script>
 
-  <script src="./xp-sync-v38.js?v=20261214_set89"></script>
+  <script src="./xp-sync-v38.js?v=20261215_set92"></script>
+  <script src="./qa-vocab-guard-v93.js?v=20261215_set92"></script>
 </body>
 </html>

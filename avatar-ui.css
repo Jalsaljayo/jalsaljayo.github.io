@@ -569,9 +569,9 @@ body.mv-studio-open .bottom-tab-bar {
 }
 /* BUG-08: 소환(ROULETTE) 탭에서도 상단 캐릭터 무대가 빈 여백이 되지 않도록 컴팩트 무대로 유지 */
 .mv-studio-shell.mode-sub .mv-3d-stage-area {
-  height: 25dvh !important;
-  min-height: 168px !important;
-  max-height: 220px !important;
+  height: 27dvh !important;
+  min-height: 196px !important;
+  max-height: 236px !important;
   background: radial-gradient(circle at 50% 44%, #FFFFFF 0%, #FAF9F6 68%, #F3F1EC 100%) !important;
 }
 .mv-studio-shell.mode-sub #mv3DViewportHost {

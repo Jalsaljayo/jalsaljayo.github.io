@@ -6,7 +6,7 @@
   'use strict';
 
   const LEAGUE_ASSET_BASE = './assets/league/';
-  const LEAGUE_ASSET_VER = '?v=20261214_set89';
+  const LEAGUE_ASSET_VER = '?v=20261215_set92';
 
   const LEAGUE_TIERS = [
     { id: 0, name: '루키',         short: '루키',    group: 'ROOKIE',  asset: 'badge_01_rookie',    accent: '#4D7C0F', bg: '#F4FCE3', glow: 'rgba(101, 163, 13, 0.24)' },
@@ -938,7 +938,7 @@
               <span class="league-team-pill">${Number(data.teamNo) || 1}팀 · ${members.length}/20</span>
             </div>
             <div style="font-size:13px; color:var(--text-sub); margin-top:6px; font-weight:600;">
-              <strong style="color:var(--text-main); font-weight:800;">${myRank}위 (${myWeeklyXp} XP)</strong> · ${zoneStatusBadge}
+              <strong style="color:var(--text-main); font-weight:800;" title="이번 주 리그 배정 후 적립한 리그 경험치">${myRank}위 (리그 ${myWeeklyXp} XP)</strong> · ${zoneStatusBadge}
             </div>
           </div>
           <div class="mv-league-hero-emblem-btn" onclick="openLeagueTierGuide()" title="10등급 안내 보기">

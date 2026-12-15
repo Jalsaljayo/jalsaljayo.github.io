@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const ASSET_VER = '?v=20261214_set89';
+  const ASSET_VER = '?v=20261215_set92';
   const LEAGUE_EMBLEM_BASE = './assets/league/';
 
   // 추후 전용 캐릭터 배지 원화(assets/badges/ach_*.webp)를 업로드했을 때 enabled: true로 바꾸면 즉시 전환됩니다.
@@ -83,8 +83,8 @@
       id: 'vocab_scholar',
       name: '어휘 수집가',
       charTitle: '지식의 서적과 황금 깃펜',
-      desc: '직접 학습하며 내 단어장에 등록한 고유 어휘 수',
-      howTo: '새 단어를 등록하고 1·2단계 문맥 의미를 찾아보세요 (단순 CSV 등록 제외)',
+      desc: '직접 학습해 등록한 누적 고유 어휘 수 (삭제 후에도 달성 기록 유지)',
+      howTo: '새 단어를 등록하고 1·2단계 문맥 의미를 찾아보세요 (누적 등록 기준 · 단순 CSV 제외)',
       unit: '개',
       thresholds: [15, 30, 60, 100, 160, 240, 350, 500, 750, 1000],
       persona: { hat: 'school_hat', outfit: 'school_outfit', expr: 'expr_happy' }
@@ -1004,10 +1004,26 @@
         font-weight: 700;
         color: var(--text-sub, #64748B);
         margin-top: 3px;
+        margin-bottom: 5px;
+        line-height: 1.35;
         display: flex;
         justify-content: space-between;
-        align-items: center;
-        gap: 6px;
+        align-items: baseline;
+        flex-wrap: nowrap;
+        gap: 8px;
+      }
+      .mv-rep-prog-meta > span {
+        min-width: 0;
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .mv-rep-prog-meta > strong {
+        white-space: nowrap;
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
+        color: var(--primary-dark, #2C6786);
       }
       .mv-rep-prog-bar {
         width: 100%;
@@ -1705,7 +1721,7 @@
     if (hasRep) {
       const nextHint = info.isMax
         ? '10단계 마스터 최고 등급 달성! (+100 XP 획득)'
-        : `다음 ${info.tier + 1}단계(${getTierMeta(info.tier + 1).name} · +${getBadgeTierStepXp(info.tier + 1)} XP)까지 ${fmtNum(info.remain)}${info.meta.unit}`;
+        : `${info.tier + 1}단계(${getTierMeta(info.tier + 1).name} · +${getBadgeTierStepXp(info.tier + 1)} XP)까지 ${fmtNum(info.remain)}${info.meta.unit}`;
 
       host.innerHTML = `
         <button type="button" class="mv-rep-badge-card" onclick="openAchievementHall()">

@@ -51,7 +51,7 @@
 
       /* 우측/좌측 바닥 소품까지 여유 있게 받쳐주는 와이드 세라믹 단상 */
       .mv-25d-pedestal-wrap {
-        position: absolute; left: 50%; bottom: 17px;
+        position: absolute; left: 50%; top: 47%; margin-top: 149px; bottom: auto;
         width: 252px; height: 50px;
         transform: translateX(-50%);
         pointer-events: none;
@@ -95,12 +95,13 @@
   }
 
   const CAM_PRESETS_25D = {
-    FULL:   { scale: 1.02, panY: 6 },
-    OUTFIT: { scale: 1.02, panY: 6 },
-    HAND:   { scale: 0.99, panY: 8 },
-    HAT:    { scale: 1.22, panY: 44 },
-    HEAD:   { scale: 1.42, panY: 68 },
-    BG:     { scale: 0.92, panY: 14 }
+    FULL:     { scale: 1.02, panY: 6 },
+    OUTFIT:   { scale: 1.02, panY: 6 },
+    HAND:     { scale: 0.99, panY: 8 },
+    HAT:      { scale: 1.22, panY: 44 },
+    HEAD:     { scale: 1.42, panY: 68 },
+    BG:       { scale: 0.92, panY: 14 },
+    ROULETTE: { scale: 0.88, panY: 10 }
   };
 
   async function mountStudioScene(containerEl, initialEquipped) {
@@ -180,10 +181,10 @@
     function resizeViewport() {
       if (disposed || !containerEl) return;
       const w = Math.max(240, containerEl.clientWidth || 360);
-      const h = Math.max(220, containerEl.clientHeight || 360);
+      const h = Math.max(150, containerEl.clientHeight || 360);
       fxCanvas.width = w;
       fxCanvas.height = h;
-      const fitRatio = Math.min(1.04, Math.max(0.74, h / 410));
+      const fitRatio = Math.min(1.04, Math.max(0.44, h / 400));
       camRig.dataset.fitRatio = String(fitRatio);
     }
     resizeViewport();
@@ -379,7 +380,7 @@
       const ty = state.curTiltY + idleY;
 
       const fitRatio = Number(camRig.dataset.fitRatio) || 1;
-      const desiredScale = Math.max(0.72, Math.min(2.1, (state.camTargetScale + state.userPinchScale) * fitRatio));
+      const desiredScale = Math.max(0.42, Math.min(2.1, (state.camTargetScale + state.userPinchScale) * fitRatio));
       state.camCurScale += (desiredScale - state.camCurScale) * Math.min(1, dt * 8.5);
       state.camCurPanY += (state.camTargetPanY - state.camCurPanY) * Math.min(1, dt * 8.5);
 

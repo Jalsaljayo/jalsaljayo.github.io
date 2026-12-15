@@ -2,36 +2,77 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'; img-src 'self' data: https://madevoca.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net;">
-  <title>개인정보처리방침 및 이용약관 - 메이드보카 (MadeVoca)</title>
+  <title>개인정보처리방침 및 서비스 이용약관 - 메이드보카 (MadeVoca)</title>
+  <meta name="description" content="메이드보카(MadeVoca) 개인정보처리방침 및 서비스 이용약관 공식 문서입니다.">
   <link rel="canonical" href="https://madevoca.com/privacy.html">
   <meta property="og:site_name" content="메이드보카">
   <meta property="og:title" content="개인정보처리방침 및 이용약관 - 메이드보카">
   <meta property="og:url" content="https://madevoca.com/privacy.html">
   <link rel="icon" type="image/png" href="./icon-192.png">
-  <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
   <style>
-    :root { --bg: #FAF9F6; --surface: #FFFFFF; --primary: #3B82A6; --text: #1E293B; --sub: #64748B; --border: #E6E4DD; }
-    * { box-sizing: border-box; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.7; padding: 28px 16px 60px; }
-    .wrap { max-width: 720px; margin: 0 auto; }
+    :root { --bg: #FAF9F6; --surface: #FFFFFF; --primary: #3B82A6; --primary-dark: #2C6786; --text: #1E293B; --sub: #475569; --border: #E6E4DD; }
+    * { box-sizing: border-box; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.7; padding: 0 0 60px; }
+    a { color: var(--primary-dark); text-decoration: none; }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(250, 249, 246, 0.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      padding: 12px 16px; border-bottom: 1px solid rgba(25, 31, 40, 0.06);
+    }
+    .topbar-inner {
+      max-width: 720px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap;
+    }
+    .brand-link {
+      display: inline-flex; align-items: center; gap: 8px; color: var(--text);
+      font-weight: 800; font-size: 15.5px; white-space: nowrap; flex-shrink: 0;
+    }
+    .brand-link img { width: 30px; height: 30px; border-radius: 9px; box-shadow: 0 4px 12px rgba(59, 130, 166, 0.16); }
+    .nav-links { display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+    .nav-links a { color: var(--sub); }
+    .nav-cta { background: var(--primary); color: #FFFFFF !important; padding: 7px 12px; border-radius: 9px; font-weight: 800; }
+    @media (max-width: 480px) {
+      .topbar { padding: 10px 12px; }
+      .brand-sub-en { display: none; }
+      .brand-link { font-size: 14.5px; }
+      .nav-links { gap: 8px; font-size: 12px; }
+    }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 22px 16px 0; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 24px 22px; margin-bottom: 18px; }
     h1 { font-size: 22px; margin: 0 0 6px; color: var(--text); }
-    h2 { font-size: 16px; margin: 20px 0 8px; color: var(--primary); }
-    p, li { font-size: 14px; color: var(--text); margin: 6px 0; }
+    h2 { font-size: 16px; margin: 20px 0 8px; color: var(--primary-dark); }
+    h3 { font-size: 14.5px; margin: 16px 0 6px; color: var(--text); }
+    p, li { font-size: 14px; color: var(--text); margin: 6px 0; word-break: keep-all; }
     ul { padding-left: 20px; margin: 6px 0; }
-    .badge { display: inline-block; background: #EBF3F7; color: var(--primary); font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px; margin-bottom: 10px; }
-    .btn { display: inline-block; background: var(--primary); color: #fff; text-decoration: none; font-size: 13px; font-weight: 700; padding: 10px 16px; border-radius: 10px; margin-right: 8px; }
+    .badge { display: inline-block; background: #EBF3F7; color: var(--primary-dark); font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px; margin-bottom: 10px; }
+    .btn { display: inline-flex; align-items: center; background: var(--primary); color: #fff; text-decoration: none; font-size: 13px; font-weight: 700; padding: 11px 16px; min-height: 44px; border-radius: 10px; }
     .btn.danger { background: #FFF5F5; color: #B91C1C; border: 1px solid #FECACA; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="card">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-link" href="https://madevoca.com/">
+        <img src="./icon-192.png" alt="메이드보카 로고">
+        <span>메이드보카<span class="brand-sub-en"> (MadeVoca)</span></span>
+      </a>
+      <nav class="nav-links" aria-label="주요 메뉴">
+        <a href="https://madevoca.com/about.html">서비스 소개</a>
+        <a href="#terms">이용약관</a>
+        <a class="nav-cta" href="https://madevoca.com/">웹앱 실행</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card" id="privacy">
       <span class="badge">메이드보카 (MadeVoca) 공식 정책 문서</span>
       <h1>개인정보처리방침 (Privacy Policy)</h1>
-      <p style="color:var(--sub); font-size:13px;">시행일자: 2026년 12월 10일</p>
+      <p style="color:var(--sub); font-size:13px;">시행일자: 2026년 12월 10일 · 최종 개정일: 2026년 12월 15일</p>
       <p><strong>메이드보카(MadeVoca)</strong>는 「개인정보 보호법」, 「인공지능 발전과 신뢰 기반 조성 등에 관한 기본법」 및 Google Play 개발자 정책을 준수하며, 이용자의 개인정보와 학습 데이터를 안전하게 보호합니다.</p>
 
       <h2>1. 수집하는 개인정보 항목 및 이용 목적</h2>
@@ -39,7 +80,7 @@
         <li><strong>필수 수집 항목:</strong> 이메일 주소, 이름(또는 닉네임), 계정 인증 식별자 및 자동 발급 7자리 고유 아이디(<code>@</code>+영문·숫자 6자리 · 회원 식별, 친구 추가 및 기기 간 단어장 동기화 목적)</li>
         <li><strong>서비스 이용 과정 생성 정보:</strong> 등록 어휘, 출처 문장, 작문 문장, 단어 그룹, 오답 노트 기록, 학습 경험치(XP), 연속 학습(스트릭·방어권), 주간 리그 등급·순위 기록, 마스코트 의상실 도감·장착 기록</li>
         <li><strong>카메라 권한(고전시가 해독):</strong> 고전시가 지문 촬영 및 구절 부분 분석 목적으로만 일시 메모리 처리된 직후 즉시 폐기되며, 촬영 원본 이미지는 서버나 데이터베이스에 영구 저장·공유되지 않습니다.</li>
-        <li><strong>광고 식별자(AD_ID):</strong> 고전시가 추가 해독 및 실전 퀴즈 문제 충전을 위한 보상형 광고(Google AdMob / Google AdSense) 송출 및 부정 클릭 방지 목적으로 기기 광고 ID가 활용될 수 있습니다. 이용자는 기기 설정(안드로이드: 설정 → Google → 광고 / iOS: 설정 → 개인정보 보호 및 보안 → 추적)에서 맞춤형 광고를 언제든 재설정하거나 해제할 수 있습니다.</li>
+        <li><strong>광고 식별자(AD_ID):</strong> 고전시가 추가 해독 및 실전 퀴즈·소환권 충전을 위한 보상형 광고(Google AdMob / Google AdSense) 송출 및 부정 클릭 방지 목적으로 기기 광고 ID가 활용될 수 있습니다. 이용자는 기기 설정(안드로이드: 설정 → Google → 광고 / iOS: 설정 → 개인정보 보호 및 보안 → 추적)에서 맞춤형 광고를 언제든 재설정하거나 해제할 수 있습니다.</li>
       </ul>
 
       <h2>2. 개인정보의 처리 위탁 및 국외 이전 안내</h2>
@@ -53,17 +94,17 @@
       <h2>3. 개인정보의 보유 기간 및 즉시 파기 (회원 탈퇴)</h2>
       <p>이용자의 개인정보는 회원 탈퇴 시까지 보유·이용됩니다. 이용자는 언제든지 아래 두 가지 방법으로 계정과 모든 데이터를 별도 유예 기간 없이 즉시 영구 삭제할 수 있습니다.</p>
       <ul>
-        <li><strong>앱 내부에서 즉시 삭제:</strong> 메이드보카 실행 → 하단 <strong>[내 정보]</strong> 탭 → 하단 <strong>[회원 탈퇴]</strong> 버튼 클릭 즉시 계정·단어장·그룹·오답 노트·주간 리그·의상실 및 경험치 기록 전체 복구 불가능 영구 파기</li>
-        <li><strong>웹에서 즉시 삭제:</strong> 전용 계정 삭제 페이지(<a href="./delete-account.html">계정 및 데이터 삭제 페이지 바로가기</a>)에서 이메일·Google·네이버 로그인 본인 확인 후 즉시 영구 파기</li>
+        <li><strong>앱 내부에서 즉시 삭제:</strong> 메이드보카 실행 → 하단 <strong>[내 정보]</strong> 탭 → 하단 <strong>[회원 탈퇴]</strong> 버튼 클릭 및 확인 문구 입력 즉시 계정·단어장·그룹·오답 노트·주간 리그·의상실 및 경험치 기록 전체 복구 불가능 영구 파기</li>
+        <li><strong>웹에서 즉시 삭제:</strong> 전용 계정 삭제 페이지(<a href="./delete-account.html" style="text-decoration:underline; font-weight:700;">계정 및 데이터 삭제 페이지 바로가기</a>)에서 Google·네이버 계정(또는 초기 이메일 가입 계정) 본인 확인 후 즉시 영구 파기</li>
       </ul>
 
       <h2>4. 만 14세 미만 아동의 개인정보 보호</h2>
-      <p>메이드보카는 만 14세 이상 사용자를 대상으로 운영되며, 회원가입 단계에서 만 14세 이상 여부를 필수로 확인하고 만 14세 미만 아동의 개인정보를 고의로 수집하지 않습니다.</p>
+      <p>메이드보카는 만 14세 이상 사용자를 대상으로 운영되며, 최초 소셜 계정 연동 후 프로필 생성 단계에서 만 14세 이상 여부 및 약관 동의를 필수로 확인하고 만 14세 미만 아동의 개인정보를 고의로 수집하지 않습니다.</p>
 
       <h2>5. 생성형 AI 투명성 고지, 사전 출처 및 저작권 안내</h2>
       <ul>
         <li><strong>국어사전 출처:</strong> 본 서비스의 국어사전 데이터는 국립국어원 『표준국어대사전』(공공누리 제1유형)을 출처로 합니다.</li>
-        <li><strong>생성형 AI 자동 생성 고지:</strong> 앱 내 문맥 의미 추출, 유의어·반의어 분석, 고전시가 현대어 풀이 및 문장 작문 피드백은 생성형 인공지능(Google Gemini)에 의해 자동 생성된 결과물이며 간혹 문법·해석상 오차가 발생할 수 있습니다. 부적절하거나 부정확한 응답은 각 분석 카드 우측의 <strong>[ⓘ AI 오류 신고]</strong> 버튼을 통해 즉시 신고할 수 있습니다.</li>
+        <li><strong>생성형 AI 자동 생성 고지:</strong> 앱 내 문맥 의미 추출, 유의어·반의어 분석, 고전시가 현대어 풀이 및 문장 작문 피드백은 생성형 인공지능(Google Gemini)에 의해 자동 생성된 결과물이며 간혹 문법·해석상 오차가 발생할 수 있습니다. 부적절하거나 부정확한 응답은 각 분석 카드 우측의 <strong>[AI 오류 신고]</strong> 버튼을 통해 즉시 신고할 수 있습니다.</li>
         <li><strong>저작권 보호:</strong> 고전시가 해독 기능은 개인 학습 보조 목적으로만 이용할 수 있으며, 이용자는 제3자의 저작물을 무단 복제·배포해서는 안 됩니다.</li>
       </ul>
 
@@ -78,19 +119,50 @@
         <a class="btn" style="background:#EEF5F9; color:#2C6786;" href="https://madevoca.com/about.html">서비스 공식 소개</a>
         <a class="btn danger" href="https://madevoca.com/delete-account.html">계정 및 데이터 삭제 페이지</a>
       </div>
-    </div>
+    </section>
 
-    <div class="card" id="terms">
+    <section class="card" id="terms">
       <span class="badge">메이드보카 (MadeVoca) 서비스 약관</span>
-      <h2 style="margin-top:0; font-size:20px; color:var(--text);">서비스 이용약관 (Terms of Service)</h2>
-      <p>본 약관은 <strong>메이드보카(MadeVoca, https://madevoca.com)</strong>가 제공하는 국어 문해력 어휘 학습, 고전시가 AI 부분 해독 및 실전 복습 퀴즈 서비스의 이용 조건과 절차를 규정합니다.</p>
+      <h2 style="margin-top:0; font-size:21px; color:var(--text);">서비스 이용약관 (Terms of Service)</h2>
+      <p style="color:var(--sub); font-size:13px;">시행일자: 2026년 12월 10일 · 최종 개정일: 2026년 12월 15일</p>
+
+      <h3>제1조 (목적)</h3>
+      <p>본 약관은 <strong>메이드보카(MadeVoca, https://madevoca.com)</strong>가 제공하는 국어 문해력 4단계 어휘 학습, 고전시가 AI 부분 해독, 실전 복습 퀴즈 및 부가 학습 서비스의 이용 조건과 절차, 운영자와 이용자 간의 권리·의무 및 책임 사항을 규정함을 목적으로 합니다.</p>
+
+      <h3>제2조 (회원가입 및 계정 관리)</h3>
       <ul>
-        <li><strong>서비스 목적:</strong> 메이드보카는 학습자가 국어 어휘의 문맥적 의미와 유의어·반의어를 스스로 학습하고 고전시가 원문을 현대어로 이해할 수 있도록 돕는 교육용 웹·모바일 애플리케이션입니다.</li>
-        <li><strong>계정 관리 및 닉네임 정책:</strong> 회원은 본인 소유의 Google 또는 네이버 계정을 통해 가입할 수 있으며, 건전한 주간 리그 운영을 위해 가입 후 이름(닉네임) 변경은 계정당 1회로 제한됩니다.</li>
-        <li><strong>이용자 의무 및 저작권:</strong> 고전시가 촬영·해독 기능은 개인 학습 보조 목적으로만 사용해야 하며, 타인의 저작물을 무단 배포하거나 비정상적인 자동화 요청으로 서비스 운영을 방해해서는 안 됩니다.</li>
-        <li><strong>계약 해지 및 데이터 삭제:</strong> 회원은 언제든지 앱 내 [내 정보 → 회원 탈퇴] 또는 웹 계정 삭제 페이지를 통해 이용 계약을 해지하고 모든 학습 데이터를 즉시 삭제할 수 있습니다.</li>
+        <li>본 서비스는 만 14세 이상 이용자를 대상으로 하며, 이용자는 본인 소유의 <strong>Google</strong> 또는 <strong>네이버</strong> 공식 계정 연동을 통해 회원가입 및 로그인을 진행할 수 있습니다. (초기 이메일 방식으로 가입한 기존 계정은 웹 계정 삭제 페이지에서 이메일 본인 확인을 통한 데이터 영구 삭제를 지원합니다.)</li>
+        <li>최초 로그인 시 서비스 이용약관, 개인정보처리방침 및 만 14세 이상 확인에 동의하고 표시 이름(닉네임)을 설정함으로써 이용 계약이 성립합니다.</li>
+        <li>건전한 주간 리그 및 친구 시스템 운영을 위해 가입 완료 후 이름(닉네임) 변경은 계정당 1회로 제한됩니다.</li>
       </ul>
-    </div>
-  </div>
+
+      <h3>제3조 (서비스 내용 및 생성형 AI 활용 고지)</h3>
+      <ul>
+        <li>메이드보카는 문맥 기반 어휘 의미 분석, 유의어·반의어 학습, 예문 작문 피드백, 고전시가 부분 해독, 복습 퀴즈 및 학습 동기 부여 기능을 무료로 제공합니다. 일일 기본 제공량을 초과하는 일부 추가 해독·퀴즈·소환 횟수는 보상형 광고 시청을 통해 무료로 충전할 수 있습니다.</li>
+        <li>문맥 의미 추출, 고전시가 현대어 풀이 및 예문 첨삭에는 생성형 인공지능(Google Gemini)이 활용되며, AI 특성상 간혹 문법·해석상 오차가 포함될 수 있으므로 학습 참고용으로 활용해야 합니다.</li>
+      </ul>
+
+      <h3>제4조 (이용자 의무 및 저작권 보호)</h3>
+      <ul>
+        <li>앱 내 기본 국어사전 정의는 국립국어원 『표준국어대사전』(공공누리 제1유형)을 출처로 합니다.</li>
+        <li>고전시가 촬영·해독 기능은 개인 학습 보조 목적으로만 사용해야 하며, 타인의 저작물을 무단 복제·배포하거나 자동화 매크로·비정상적 API 호출로 서비스 운영과 랭킹 공정성을 방해해서는 안 됩니다. 이를 위반할 경우 서비스 이용이 제한될 수 있습니다.</li>
+      </ul>
+
+      <h3>제5조 (계약 해지 및 데이터 즉시 파기)</h3>
+      <p>회원은 언제든지 앱 내 <strong>[내 정보 → 회원 탈퇴]</strong> 또는 웹 전용 <a href="https://madevoca.com/delete-account.html" style="text-decoration:underline; font-weight:700;">계정 및 데이터 삭제 페이지</a>를 통해 이용 계약을 해지할 수 있으며, 탈퇴 실행 즉시 모든 계정 정보와 단어장·학습 기록은 별도 유예 기간 없이 복구 불가능하도록 영구 파기됩니다.</p>
+
+      <h3>제6조 (서비스 제공의 변경 및 책임 제한)</h3>
+      <ul>
+        <li>운영자는 클라우드 서버·외부 AI API 점검, 통신 장애, 천재지변 등 불가피한 사유가 발생한 경우 서비스 제공을 일시적으로 제한하거나 변경할 수 있습니다.</li>
+        <li>무료로 제공되는 학습 서비스의 이용 및 생성형 AI 자동 분석 결과의 참고 활용과 관련하여, 관련 법령에 특별한 규정이 없는 한 운영자는 이용자에게 발생한 간접적·부수적 손해에 대하여 책임을 부담하지 않습니다.</li>
+      </ul>
+
+      <h3>제7조 (약관의 변경 및 고지 절차)</h3>
+      <p>운영자가 본 약관을 개정할 경우 적용일자 및 개정 사유를 명시하여 현행 약관과 함께 적용일자 7일 전(이용자에게 불리하거나 중대한 사항의 변경은 30일 전)부터 서비스 내 공지 또는 본 페이지를 통해 고지합니다. 개정 약관 시행일 이후에도 서비스를 계속 이용하는 경우 개정 약관에 동의한 것으로 봅니다.</p>
+
+      <h3>제8조 (준거법 및 재판관할)</h3>
+      <p>본 약관의 해석 및 서비스 이용과 관련하여 발생한 분쟁에 대하여는 대한민국 법률을 준거법으로 하며, 분쟁 발생 시 민사소송법상의 관할 법원을 제1심 전속 관할 법원으로 합니다.</p>
+    </section>
+  </main>
 </body>
 </html>

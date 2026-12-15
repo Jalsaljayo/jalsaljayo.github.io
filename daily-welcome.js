@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const ASSET_VER = '?v=20261214_set89';
+  const ASSET_VER = '?v=20261215_set92';
   const DAILY_SEEN_PREFIX = 'madevoca_daily_welcome_v84_';
 
   const CHARACTER_META = {
@@ -1705,7 +1705,7 @@
             <div id="mvDwCharHalo" class="mv-dw-char-halo"></div>
             <div id="mvDwCharWrap" class="mv-dw-char-wrap">
               <div class="mv-dw-char-shadow"></div>
-              <img id="mvDwCharImg" class="mv-dw-char-img" src="./assets/welcome/ttokki_wave.webp${ASSET_VER}" alt="메이드보카 캐릭터" decoding="sync" />
+              <img id="mvDwCharImg" class="mv-dw-char-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="메이드보카 캐릭터" decoding="async" />
             </div>
           </div>
         </div>
@@ -1737,17 +1737,16 @@
             <span class="mv-dw-choice-arrow">›</span>
           </button>
 
-          <button type="button" class="mv-dw-choice-btn accent" data-dw-route="EXPR_UP">
+          <button type="button" class="mv-dw-choice-btn accent is-upcoming" disabled aria-disabled="true" style="opacity:0.64; cursor:not-allowed; background:var(--surface-muted, #F3F1EC); color:var(--text-sub, #64748B);">
             <span class="mv-dw-choice-left">
-              <span class="mv-dw-choice-icon">
+              <span class="mv-dw-choice-icon" style="background:rgba(25,31,40,0.06); color:var(--text-sub, #64748B);">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M3 12h18"/><path d="m18.36 5.64-12.72 12.72"/><path d="m5.64 5.64 12.72 12.72"/></svg>
               </span>
               <span class="mv-dw-choice-texts">
-                <span class="mv-dw-choice-title">오늘 표현업 풀기</span>
-                <span class="mv-dw-choice-sub">상황에 딱 맞는 국어 어휘·관용 표현 챌린지</span>
+                <span class="mv-dw-choice-title">오늘의 표현업 <span style="font-size:11px; font-weight:800; padding:2px 7px; border-radius:99px; background:rgba(25,31,40,0.08); margin-left:4px;">준비 중</span></span>
+                <span class="mv-dw-choice-sub">상황에 꼭 맞는 어휘·관용 표현 챌린지 오픈 예정</span>
               </span>
             </span>
-            <span class="mv-dw-choice-arrow">›</span>
           </button>
         </div>
       </div>
